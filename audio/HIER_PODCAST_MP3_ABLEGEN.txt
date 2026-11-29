@@ -1,0 +1,5 @@
+Lege hier echte Podcast-Audiodateien ab, z.B.:
+- gdi-vl-01.mp3
+- gdi-vl-02.mp3
+- soop-vl-01.mp3
+Sie erscheinen automatisch im Audio-Player der jeweiligen Vorlesung!

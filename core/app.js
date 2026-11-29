@@ -1,0 +1,1797 @@
+/* =========================================================================
+   CORE/APP.JS — UNIFIED MULTI-SUBJECT STUDY & CODE TRAINER (v5)
+   Unterstützt: SOOP (Java IDE + JACK + Debugger + Linter + Autocomplete + .java Export)
+   sowie GdI (EVA Exam), Grundlagen der Mathematik & BWL (MC & Freitext-Aufgaben)
+   ========================================================================= */
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function copyTextToClipboard(text, label = 'Kopiert!') {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(label, 'success')).catch(() => fallbackCopy(text, label));
+  } else {
+    fallbackCopy(text, label);
+  }
+}
+
+function fallbackCopy(text, label) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); showToast(label, 'success'); }
+  catch (e) { showToast('Kopieren fehlgeschlagen', 'error'); }
+  document.body.removeChild(ta);
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  const styles = {
+    success: 'bg-ide-surface border-ide-green/60 text-ide-green',
+    error: 'bg-ide-surface border-ide-red/60 text-ide-red',
+    warn: 'bg-ide-surface border-ide-yellow/60 text-ide-yellow',
+    info: 'bg-ide-surface border-ide-blue/60 text-ide-blue',
+  };
+  el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl transition-all duration-300 ${styles[type] || styles.info}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0'; el.style.transform = 'translateY(8px)';
+    setTimeout(() => el.remove(), 300);
+  }, 2600);
+}
+
+function highlightJava(code) {
+  const tokens = [];
+  let i = 0;
+  const keywords = new Set([
+    'public', 'private', 'protected', 'static', 'class', 'extends', 'void', 'return',
+    'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default', 'new', 'import',
+    'final', 'true', 'false', 'null', 'break', 'continue', 'this', 'super', 'throw', 'instanceof'
+  ]);
+  const types = new Set([
+    'int', 'long', 'double', 'float', 'boolean', 'char', 'String', 'Scanner',
+    'System', 'Character', 'Math', 'Integer', 'Double', 'Arrays', 'ArrayList', 'StringBuilder'
+  ]);
+  while (i < code.length) {
+    if (code[i] === '/' && code[i + 1] === '/') {
+      let end = code.indexOf('\n', i); if (end === -1) end = code.length;
+      tokens.push(`<span class="tok-com">${escapeHtml(code.slice(i, end))}</span>`); i = end; continue;
+    }
+    if (code[i] === '/' && code[i + 1] === '*') {
+      let end = code.indexOf('*/', i + 2); end = end === -1 ? code.length : end + 2;
+      tokens.push(`<span class="tok-com">${escapeHtml(code.slice(i, end))}</span>`); i = end; continue;
+    }
+    if (code[i] === '"' || code[i] === "'") {
+      const q = code[i]; let j = i + 1;
+      while (j < code.length && code[j] !== q) { if (code[j] === '\\') j++; j++; }
+      j = Math.min(j + 1, code.length);
+      tokens.push(`<span class="tok-str">${escapeHtml(code.slice(i, j))}</span>`); i = j; continue;
+    }
+    if (/[0-9]/.test(code[i]) && (i === 0 || !/[a-zA-Z0-9_]/.test(code[i - 1]))) {
+      let j = i; while (j < code.length && /[0-9.]/.test(code[j])) j++;
+      tokens.push(`<span class="tok-num">${escapeHtml(code.slice(i, j))}</span>`); i = j; continue;
+    }
+    if (/[a-zA-Z_]/.test(code[i])) {
+      let j = i; while (j < code.length && /[a-zA-Z0-9_]/.test(code[j])) j++;
+      const w = code.slice(i, j);
+      if (keywords.has(w)) tokens.push(`<span class="tok-kw">${escapeHtml(w)}</span>`);
+      else if (types.has(w)) tokens.push(`<span class="tok-type">${escapeHtml(w)}</span>`);
+      else if (code[j] === '(') tokens.push(`<span class="tok-fn">${escapeHtml(w)}</span>`);
+      else tokens.push(escapeHtml(w));
+      i = j; continue;
+    }
+    tokens.push(escapeHtml(code[i])); i++;
+  }
+  return tokens.join('');
+}
+
+/* =========================================================================
+   STATE & STORAGE
+   ========================================================================= */
+const STORAGE_KEY = 'study_code_trainer_v5';
+const PROPOSALS_KEY = 'study_code_trainer_snippet_proposals_v1';
+
+const state = {
+  mainView: 'cheatsheet',
+  returnView: 'exercises',
+  workspaceMode: 'single',   // 'single' | 'timed'
+  timedKind: 'exam',         // 'exam' | 'klausur'
+  activeTimedItem: null,
+  activeTimedTaskIdx: 0,
+  timedSubmitted: false,
+  timedStatuses: {},
+
+  singleList: [],
+  singleIdx: 0,
+  singleCategoryLabel: '',
+
+  exSection: 'all',
+  exDiff: 'Alle',
+  exTag: 'Alle',
+  activeLectureId: null,
+  activeExamGroup: null,
+  klausurLevel: 'all',
+  activeSheetId: null,
+  activeProjectId: null,
+
+  userCode: {},
+  quizAnswers: {},           // { key: { selectedIdx: number|null, text: string } }
+  solvedTaskKeys: {},
+
+  timerTotalSeconds: 20 * 60,
+  timerSeconds: 20 * 60,
+  timerRunning: false,
+  timerInterval: null,
+
+  examScores: {},
+  klausurScores: {},
+  solvedIds: {},
+};
+
+let snippetProposals = [];
+let currentDiagnostics = [];
+let linterTimer = null;
+let activeBottomTab = 'terminal';
+
+function activeSubject() { return SubjectRegistry.getActive(); }
+
+function loadStorage() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    state.examScores = raw.examScores || {};
+    state.klausurScores = raw.klausurScores || {};
+    state.solvedIds = raw.solvedIds || {};
+  } catch (e) {}
+  try {
+    snippetProposals = JSON.parse(localStorage.getItem(PROPOSALS_KEY) || '[]');
+  } catch (e) { snippetProposals = []; }
+}
+
+function persistStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      examScores: state.examScores,
+      klausurScores: state.klausurScores,
+      solvedIds: state.solvedIds,
+    }));
+  } catch (e) {}
+  updateGlobalBadges();
+}
+
+function saveSnippetProposals() {
+  try { localStorage.setItem(PROPOSALS_KEY, JSON.stringify(snippetProposals)); } catch (e) {}
+  updateProposalBadge();
+}
+
+function updateProposalBadge() {
+  const b = document.getElementById('nav-proposals-badge');
+  if (!b) return;
+  b.textContent = String(snippetProposals.length);
+  b.classList.toggle('hidden', snippetProposals.length === 0);
+}
+
+function updateGlobalBadges() {
+  const subj = activeSubject();
+  if (!subj) return;
+  const exs = subj.getExercises();
+  const solvedEx = exs.filter(e => state.solvedIds[e.id]).length;
+  const exBadge = document.getElementById('nav-exercises-badge');
+  if (exBadge) exBadge.textContent = `${solvedEx}/${exs.length}`;
+
+  const kls = subj.getKlausuren();
+  const passedKl = kls.filter(k => (state.klausurScores[k.id]?.bestScore ?? -1) >= 50).length;
+  const klEl = document.getElementById('klausur-passed-count');
+  if (klEl) klEl.textContent = `${passedKl} / ${kls.length}`;
+}
+
+/* =========================================================================
+   SUBJECT SWITCHING & NAVIGATION
+   ========================================================================= */
+function renderSubjectSwitcher() {
+  const sel = document.getElementById('subject-switcher');
+  const all = SubjectRegistry.getAll();
+  const cur = activeSubject();
+  sel.innerHTML = all.map(s => `<option value="${s.id}" ${cur && s.id === cur.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+}
+
+function applySubjectLabels() {
+  const subj = activeSubject();
+  document.getElementById('nav-exams-label').textContent = subj.navLabels.exams;
+  document.getElementById('nav-sheets-label').textContent = subj.navLabels.sheets;
+  document.getElementById('nav-projects-label').textContent = subj.navLabels.projects;
+  document.getElementById('nav-info')?.classList.toggle('hidden', subj.mode !== 'code-java');
+  const vls = LECTURES_BY_SUBJECT[subj.id] || [];
+  const lb = document.getElementById('nav-lectures-badge'); if (lb) lb.textContent = String(vls.length);
+
+  document.getElementById('cs-hero-title').textContent = subj.hero.cheatsheetTitle;
+  document.getElementById('cs-hero-sub').textContent = subj.hero.cheatsheetSub;
+  document.getElementById('ex-hero-title').textContent = subj.hero.exercisesTitle;
+  document.getElementById('ex-hero-sub').textContent = subj.hero.exercisesSub;
+  document.getElementById('exams-hero-title').textContent = subj.hero.examsTitle;
+  document.getElementById('exams-hero-sub').textContent = subj.hero.examsSub;
+  document.getElementById('kl-hero-title').textContent = subj.hero.klausurenTitle;
+  document.getElementById('kl-hero-sub').textContent = subj.hero.klausurenSub;
+  document.getElementById('sheets-hero-title').textContent = subj.hero.sheetsTitle;
+  document.getElementById('sheets-hero-sub').textContent = subj.hero.sheetsSub;
+  document.getElementById('projects-hero-title').textContent = subj.hero.projectsTitle;
+  document.getElementById('projects-hero-sub').textContent = subj.hero.projectsSub;
+
+  document.getElementById('soop-pyramid-tools').classList.toggle('hidden', !subj.hasPyramids);
+}
+
+function onSubjectChange(id) {
+  saveCurrentEditorCode();
+  stopTimer();
+  JavaDebugger.stop();
+  SubjectRegistry.setActive(id);
+  const subj = activeSubject();
+  PodcastPlayer.stop();
+  state.exSection = 'all';
+  state.exDiff = 'Alle';
+  state.exTag = 'Alle';
+  state.activeLectureId = null;
+  state.klausurLevel = 'all';
+  const groups = subj.getExamGroups();
+  state.activeExamGroup = groups.length ? groups[0].id : null;
+  const sheets = subj.getSheets();
+  state.activeSheetId = sheets.length ? sheets[0].id : null;
+  const projects = subj.getProjects();
+  state.activeProjectId = projects.length ? projects[0].id : null;
+
+  applySubjectLabels();
+  renderCheatsheetCards();
+  updateGlobalBadges();
+  switchMainView(state.mainView === 'workspace' || (state.mainView === 'info' && subj.mode !== 'code-java') ? 'cheatsheet' : state.mainView);
+  showToast(`Fach gewechselt: ${subj.name}`, 'info');
+}
+
+function switchMainView(view) {
+  if (state.mainView === 'workspace' && view !== 'workspace') {
+    saveCurrentEditorCode();
+    stopTimer();
+  }
+  state.mainView = view;
+
+  if (view !== 'lectures') PodcastPlayer.stop();
+  closeMobileDrawer();
+  document.getElementById('app-sidebar')?.classList.toggle('xl:hidden', view === 'workspace');
+
+  ['cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'sync', 'info', 'workspace'].forEach(v => {
+    const el = document.getElementById(`view-${v}`);
+    if (el) el.classList.toggle('hidden', v !== view);
+  });
+
+  const activeCls = 'w-full px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 shrink-0 bg-ide-blue/15 text-ide-blue border border-ide-blue/45 shadow-sm';
+  const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2 shrink-0 text-ide-muted hover:text-white hover:bg-ide-surface/80 border border-transparent';
+  const navHighlight = view === 'workspace' ? state.returnView : view;
+
+  ['cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'sync', 'info'].forEach(n => {
+    const btn = document.getElementById(`nav-${n}`);
+    if (btn) btn.className = navHighlight === n ? activeCls : idleCls;
+  });
+
+  // Mobile bottom nav highlight
+  ['cheatsheet', 'lectures', 'exercises', 'flashcards', 'klausuren'].forEach(m => {
+    const mb = document.getElementById(`mnav-${m}`);
+    if (mb) mb.className = navHighlight === m
+      ? 'flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-ide-blue'
+      : 'flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-ide-muted';
+  });
+
+  if (view === 'cheatsheet') renderCheatsheetCards();
+  if (view === 'lectures') renderLecturesView();
+  if (view === 'flashcards') FlashcardsHub.render();
+  if (view === 'glossary') renderGlossaryView();
+  if (view === 'exercises') renderExercisesView();
+  if (view === 'exams') renderExamsView();
+  if (view === 'klausuren') renderKlausurenView();
+  if (view === 'sheets') renderSheetsView();
+  if (view === 'projects') renderProjectsView();
+  if (view === 'sync') ContentSync.renderSyncView();
+  if (view === 'info') renderInfoView();
+}
+
+/* =========================================================================
+   PYRAMID CONFIGURATORS & CHEATSHEET CARDS
+   ========================================================================= */
+const pyrConfig = { height: 5, align: 'center', style: 'hollow', dir: 'normal' };
+let currentPyrJavaCode = '';
+let activeComplexIdx = 0;
+let complexPyrHeight = 5;
+
+function setPyrConfig(key, value) { pyrConfig[key] = value; renderPyramidConfigurator(); }
+
+function generatePyramidAscii(cfg) {
+  const h = cfg.height, lines = [];
+  const start = cfg.dir === 'normal' ? 1 : h, end = cfg.dir === 'normal' ? h : 1, step = cfg.dir === 'normal' ? 1 : -1;
+  for (let i = start; cfg.dir === 'normal' ? i <= end : i >= end; i += step) {
+    let line = (cfg.align === 'right' || cfg.align === 'center') ? ' '.repeat(h - i) : '';
+    const maxStars = cfg.align === 'center' ? 2 * i - 1 : i;
+    for (let j = 1; j <= maxStars; j++) line += (cfg.style === 'filled' || j === 1 || j === maxStars || i === h) ? '*' : ' ';
+    lines.push(line);
+  }
+  return lines.join('\n');
+}
+
+function generatePyramidJava(cfg) {
+  const outer = cfg.dir === 'normal' ? 'for (int i = 1; i <= hoehe; i++) {' : 'for (int i = hoehe; i >= 1; i--) {';
+  const spaces = (cfg.align === 'right' || cfg.align === 'center') ? `        for (int leer = 1; leer <= hoehe - i; leer++) System.out.print(" ");\n` : '';
+  const maxExpr = cfg.align === 'center' ? '2 * i - 1' : 'i';
+  const inner = cfg.style === 'filled'
+    ? `        for (int j = 1; j <= ${maxExpr}; j++) System.out.print("*");`
+    : `        for (int j = 1; j <= ${maxExpr}; j++) {\n            if (j == 1 || j == ${maxExpr} || i == hoehe) System.out.print("*");\n            else System.out.print(" ");\n        }`;
+  return `public static void pyramide(int hoehe) {\n    ${outer}\n${spaces}${inner}\n        System.out.println();\n    }\n}`;
+}
+
+function renderPyramidConfigurator() {
+  [['pyr-height-group', String(pyrConfig.height)], ['pyr-align-group', pyrConfig.align], ['pyr-style-group', pyrConfig.style], ['pyr-dir-group', pyrConfig.dir]]
+    .forEach(([gid, val]) => {
+      document.querySelectorAll(`#${gid} .pyr-btn`).forEach(btn => {
+        const active = btn.dataset.val === val;
+        btn.className = active
+          ? 'pyr-btn flex-1 py-1 rounded-lg text-xs font-semibold border transition bg-ide-blue/20 text-ide-blue border-ide-blue/60'
+          : 'pyr-btn flex-1 py-1 rounded-lg text-xs font-semibold border transition bg-ide-surface text-ide-muted border-ide-border hover:text-white';
+      });
+    });
+  currentPyrJavaCode = generatePyramidJava(pyrConfig);
+  document.getElementById('pyr-ascii-output').textContent = generatePyramidAscii(pyrConfig);
+  document.getElementById('pyr-java-code').innerHTML = highlightJava(currentPyrJavaCode);
+  const labels = { left: 'Links', right: 'Rechts', center: 'Zentriert', filled: 'Befüllt', hollow: 'Hohl', normal: 'Normal', inverted: 'Verkehrt' };
+  document.getElementById('pyr-summary-badge').textContent = `h=${pyrConfig.height} · ${labels[pyrConfig.align]} · ${labels[pyrConfig.style]} · ${labels[pyrConfig.dir]}`;
+}
+
+function copyPyramidCode() { copyTextToClipboard(currentPyrJavaCode, 'Pyramiden-Code kopiert!'); }
+function selectComplexPyramid(idx) { activeComplexIdx = idx; renderComplexPyramids(); }
+function setComplexPyrHeight(val) {
+  complexPyrHeight = Math.max(3, Math.min(14, parseInt(val, 10) || 5));
+  document.getElementById('complex-pyr-height-val').textContent = complexPyrHeight;
+  renderComplexPyramids();
+}
+
+function renderComplexPyramids() {
+  document.getElementById('complex-pyr-tabs').innerHTML = COMPLEX_PYRAMIDS.map((item, idx) => `
+    <button onclick="selectComplexPyramid(${idx})" class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${
+      idx === activeComplexIdx ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60' : 'bg-ide-surface text-ide-muted border-ide-border hover:text-white'
+    }">${escapeHtml(item.label)}</button>
+  `).join('');
+  const cur = COMPLEX_PYRAMIDS[activeComplexIdx];
+  document.getElementById('complex-pyr-formula').innerHTML = cur.formulaHtml;
+  document.getElementById('complex-pyr-ascii').textContent = cur.generate(complexPyrHeight);
+  document.getElementById('complex-pyr-code').innerHTML = highlightJava(cur.code);
+}
+
+function copyComplexPyramidCode() { copyTextToClipboard(COMPLEX_PYRAMIDS[activeComplexIdx].code, 'Code kopiert!'); }
+
+function renderCheatsheetCards() {
+  const subj = activeSubject();
+  const cards = subj.getCheatsheetCards();
+  const badgeStyles = {
+    purple: 'bg-ide-purple/15 text-ide-purple border-ide-purple/30',
+    blue: 'bg-ide-blue/15 text-ide-blue border-ide-blue/30',
+    green: 'bg-ide-green/15 text-ide-green border-ide-green/30',
+    yellow: 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30',
+    red: 'bg-ide-red/15 text-ide-red border-ide-red/30',
+  };
+  document.getElementById('cheatsheet-cards').innerHTML = cards.map((card, idx) => `
+    <article class="${card.fullWidth ? 'lg:col-span-2' : ''} rounded-2xl bg-ide-surface border border-ide-border overflow-hidden flex flex-col">
+      <div class="px-5 py-3 border-b border-ide-border bg-ide-elevated/50 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border shrink-0 ${badgeStyles[card.badgeColor] || badgeStyles.blue}">${card.badge}</span>
+          <h3 class="text-sm font-bold text-white truncate">${escapeHtml(card.title)}</h3>
+        </div>
+        <button onclick="copyCheatsheetCard(${idx})" class="px-2.5 py-1 rounded-lg bg-ide-hover hover:bg-ide-border text-[11px] font-semibold border border-ide-border transition shrink-0">📋</button>
+      </div>
+      <div class="p-4 flex-1 flex flex-col">
+        ${card.htmlBefore || ''}
+        <div class="rounded-xl bg-ide-bg border border-ide-border p-3.5 overflow-x-auto mt-auto">
+          <pre class="font-mono text-xs leading-relaxed text-ide-text whitespace-pre-wrap">${subj.mode === 'code-java' ? highlightJava(card.code) : escapeHtml(card.code)}</pre>
+        </div>
+      </div>
+    </article>
+  `).join('');
+}
+
+function copyCheatsheetCard(idx) {
+  const cards = activeSubject().getCheatsheetCards();
+  if (cards[idx]) copyTextToClipboard(cards[idx].code, 'Kopiert!');
+}
+
+/* =========================================================================
+   VIEW 2: ÜBUNGEN
+   ========================================================================= */
+function setExerciseSection(secId) { state.exSection = secId; state.exTag = 'Alle'; renderExercisesView(); }
+function setExerciseDiffFilter(diff) { state.exDiff = diff; renderExercisesView(); }
+function setExerciseTagFilter(tag) { state.exTag = state.exTag === tag ? 'Alle' : tag; renderExercisesView(); }
+
+function renderExercisesView() {
+  const subj = activeSubject();
+  const allEx = subj.getExercises();
+  const sections = subj.getExerciseSections();
+
+  document.getElementById('ex-section-tabs').innerHTML = sections.map(sec => {
+    const pool = sec.id === 'all' ? allEx : allEx.filter(e => e.section === sec.id);
+    const solved = pool.filter(e => state.solvedIds[e.id]).length;
+    const active = state.exSection === sec.id;
+    return `
+      <button onclick="setExerciseSection('${sec.id}')"
+        class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+          active ? 'bg-ide-purple/25 text-white border-ide-purple' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
+        }">
+        <span>${sec.icon}</span><span>${sec.label}</span>
+        <span class="font-mono text-[10px] ${solved === pool.length && pool.length ? 'text-ide-green' : 'text-ide-muted'}">${solved}/${pool.length}</span>
+      </button>`;
+  }).join('');
+
+  document.getElementById('ex-diff-filters').innerHTML = ['Alle', 'Leicht', 'Mittel', 'Schwer'].map(d => `
+    <button onclick="setExerciseDiffFilter('${d}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+      state.exDiff === d ? 'bg-ide-blue/20 text-ide-blue border-ide-blue/60' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
+    }">${d}</button>
+  `).join('');
+
+  // Collect top tags from current section pool
+  const sectionPool = state.exSection === 'all' ? allEx : allEx.filter(e => e.section === state.exSection);
+  const tagCounts = new Map();
+  sectionPool.forEach(e => (e.tags || []).forEach(t => tagCounts.set(t, (tagCounts.get(t) || 0) + 1)));
+  const topTags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  const tagContainer = document.getElementById('ex-tag-filters');
+  if (tagContainer) {
+    tagContainer.innerHTML = `<span class="text-[11px] text-ide-muted self-center mr-1">Tags:</span>` +
+      `<button onclick="setExerciseTagFilter('Alle')" class="px-2 py-0.5 rounded-lg text-[11px] border transition ${state.exTag === 'Alle' ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60 font-semibold' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'}">Alle</button>` +
+      topTags.map(([t, cnt]) => `
+        <button onclick="setExerciseTagFilter('${t.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-lg text-[11px] border transition ${
+          state.exTag === t ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60 font-semibold' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
+        }">#${escapeHtml(t)} <span class="opacity-60 font-mono text-[10px]">${cnt}</span></button>`).join('');
+  }
+
+  const q = (document.getElementById('ex-search-input')?.value || '').trim().toLowerCase();
+  const filtered = allEx.filter(e =>
+    (state.exSection === 'all' || e.section === state.exSection) &&
+    (state.exDiff === 'Alle' || e.difficulty === state.exDiff) &&
+    (state.exTag === 'Alle' || (e.tags || []).includes(state.exTag)) &&
+    (!q || e.title.toLowerCase().includes(q) || e.description.toLowerCase().includes(q) || (e.tags || []).some(t => t.toLowerCase().includes(q)))
+  );
+
+  const solvedInFilter = filtered.filter(e => state.solvedIds[e.id]).length;
+  document.getElementById('ex-progress-text').textContent = `${solvedInFilter} / ${filtered.length}`;
+  document.getElementById('ex-progress-bar').style.width = filtered.length ? `${Math.round((solvedInFilter / filtered.length) * 100)}%` : '0%';
+
+  const diffBadge = {
+    Leicht: 'bg-ide-green/15 text-ide-green border-ide-green/30',
+    Mittel: 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30',
+    Schwer: 'bg-ide-red/15 text-ide-red border-ide-red/30',
+  };
+
+  state._lastFilteredExercises = filtered;
+  const grid = document.getElementById('exercises-grid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-ide-muted">Keine Aufgaben für diese Filter gefunden.</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((ex, idx) => {
+    const solved = Boolean(state.solvedIds[ex.id]);
+    const tagsHtml = (ex.tags || []).slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded bg-ide-bg border border-ide-border text-[10px] text-ide-muted">#${escapeHtml(t)}</span>`).join('');
+    return `
+      <div class="rounded-2xl bg-ide-surface border ${solved ? 'border-ide-green/50' : 'border-ide-border hover:border-ide-purple/60'} transition p-4 flex flex-col justify-between gap-3">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${diffBadge[ex.difficulty] || diffBadge.Mittel}">${ex.difficulty}</span>
+            ${solved ? '<span class="text-[11px] font-mono font-bold text-ide-green">✓ Gelöst</span>' : `<span class="text-[10px] font-mono text-ide-muted">${escapeHtml(ex.section || '')}</span>`}
+          </div>
+          <h3 class="text-sm font-bold text-white leading-snug">${escapeHtml(ex.title)}</h3>
+          <p class="text-xs text-ide-muted line-clamp-2 leading-relaxed">${escapeHtml(ex.description)}</p>
+          ${tagsHtml ? `<div class="flex flex-wrap gap-1 pt-0.5">${tagsHtml}</div>` : ''}
+        </div>
+        <div class="pt-2.5 border-t border-ide-border flex items-center justify-between gap-2">
+          <code class="text-[11px] font-mono text-ide-blue truncate">${escapeHtml(ex.methodName || (ex.qType === 'mc' ? 'Multiple-Choice' : (ex.qType === 'text' ? 'Freitext' : ex.className)))}</code>
+          <button onclick="openExerciseFromFiltered(${idx})" class="shrink-0 px-3 py-1 rounded-lg bg-ide-purple/20 hover:bg-ide-purple text-ide-purple hover:text-ide-bg border border-ide-purple/40 text-xs font-bold transition">${solved ? 'Nochmal' : 'Starten →'}</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openExerciseFromFiltered(idx) {
+  openSingleTaskWorkspace('exercises', state._lastFilteredExercises, idx, `${activeSubject().name} · Übung`);
+}
+
+/* =========================================================================
+   VIEW 3: PROBE-TESTATE / CHECKS
+   ========================================================================= */
+function selectExamGroup(gid) { state.activeExamGroup = gid; renderExamsView(); }
+
+function renderExamsView() {
+  const subj = activeSubject();
+  const groups = subj.getExamGroups();
+  if (!state.activeExamGroup || !groups.some(g => g.id === state.activeExamGroup)) {
+    state.activeExamGroup = groups[0]?.id || null;
+  }
+
+  document.getElementById('exam-group-selector').innerHTML = groups.map(g => {
+    const exams = subj.getExamsByGroup(g.id);
+    const passed = exams.filter(e => (state.examScores[e.id]?.bestScore ?? -1) >= 50).length;
+    const active = state.activeExamGroup === g.id;
+    return `
+      <button onclick="selectExamGroup('${g.id}')" class="rounded-2xl p-4 text-left border transition flex flex-col justify-between gap-1.5 ${
+        active ? 'bg-ide-elevated border-ide-blue' : 'bg-ide-surface border-ide-border hover:border-ide-blue/40'
+      }">
+        <div class="flex items-center justify-between gap-2 w-full">
+          <span class="text-sm font-bold text-white">${g.icon} ${escapeHtml(g.title)}</span>
+          <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold border ${passed === exams.length ? 'bg-ide-green/15 text-ide-green border-ide-green/30' : 'bg-ide-bg text-ide-blue border-ide-border'}">${passed}/${exams.length}</span>
+        </div>
+        <span class="text-[11px] text-ide-muted">${escapeHtml(g.subtitle)}</span>
+      </button>`;
+  }).join('');
+
+  const exams = subj.getExamsByGroup(state.activeExamGroup);
+  const diffBadges = { green: 'bg-ide-green/15 text-ide-green border-ide-green/30', yellow: 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30', red: 'bg-ide-red/15 text-ide-red border-ide-red/30' };
+
+  document.getElementById('exam-list-grid').innerHTML = exams.map((exam, idx) => {
+    const saved = state.examScores[exam.id];
+    const hasScore = saved && typeof saved.bestScore === 'number';
+    const passed = hasScore && saved.bestScore >= 50;
+    return `
+      <div class="rounded-2xl bg-ide-surface border ${passed ? 'border-ide-green/40' : 'border-ide-border hover:border-ide-blue/60'} transition p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold border ${diffBadges[exam.diffColor] || diffBadges.yellow}">#${exam.number} · ${exam.difficulty}</span>
+            ${hasScore ? `<span class="font-mono text-xs font-bold ${passed ? 'text-ide-green' : 'text-ide-red'}">Best: ${saved.bestScore}/100</span>` : '<span class="text-[11px] font-mono text-ide-muted">Offen</span>'}
+          </div>
+          <h3 class="text-base font-bold text-white">${escapeHtml(exam.title)}</h3>
+          <p class="text-xs text-ide-muted leading-relaxed">${escapeHtml(exam.description)}</p>
+        </div>
+        <div class="pt-3 border-t border-ide-border flex items-center justify-between">
+          <span class="text-xs font-mono text-ide-muted">⏱ ${exam.timeMinutes}:00 Min</span>
+          <button onclick="startProbeExam(${idx})" class="px-4 py-1.5 rounded-xl bg-ide-blue hover:bg-blue-400 text-ide-bg text-xs font-bold transition">${hasScore ? 'Erneut →' : 'Starten →'}</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function startProbeExam(idx) {
+  const exam = activeSubject().getExamsByGroup(state.activeExamGroup)[idx];
+  if (exam) startTimedAssessment('exam', exam);
+}
+
+/* =========================================================================
+   VIEW 4: PROBEKLAUSUREN
+   ========================================================================= */
+function setKlausurLevelFilter(lvl) { state.klausurLevel = lvl; renderKlausurenView(); }
+
+function renderKlausurenView() {
+  updateGlobalBadges();
+  const kls = activeSubject().getKlausuren();
+  const levels = Array.from(new Set(kls.map(k => k.level))).sort((a, b) => a - b);
+
+  document.getElementById('klausur-level-filters').innerHTML = [
+    `<button onclick="setKlausurLevelFilter('all')" class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${state.klausurLevel === 'all' ? 'bg-ide-orange/20 text-ide-orange border-ide-orange/60' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'}">Alle (${kls.length})</button>`,
+    ...levels.map(l => `<button onclick="setKlausurLevelFilter(${l})" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition ${state.klausurLevel === l ? 'bg-ide-orange/20 text-ide-orange border-ide-orange/60' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'}">Stufe ${l}</button>`)
+  ].join('');
+
+  const list = state.klausurLevel === 'all' ? kls : kls.filter(k => k.level === state.klausurLevel);
+  document.getElementById('klausuren-grid').innerHTML = list.map(kl => {
+    const saved = state.klausurScores[kl.id];
+    const hasScore = saved && typeof saved.bestScore === 'number';
+    const passed = hasScore && saved.bestScore >= 50;
+    return `
+      <div class="rounded-2xl bg-ide-surface border ${passed ? 'border-ide-green/40' : 'border-ide-border hover:border-ide-orange/60'} transition p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold border bg-ide-orange/15 text-ide-orange border-ide-orange/30">Stufe ${kl.level}/10 · ${kl.tag}</span>
+            ${hasScore ? `<span class="font-mono text-xs font-bold ${passed ? 'text-ide-green' : 'text-ide-red'}">Best: ${saved.bestScore}/100</span>` : '<span class="text-[11px] font-mono text-ide-muted">Offen</span>'}
+          </div>
+          <h3 class="text-base font-bold text-white">${escapeHtml(kl.title)}</h3>
+          <p class="text-xs text-ide-muted leading-relaxed">${escapeHtml(kl.description)}</p>
+        </div>
+        <div class="pt-3 border-t border-ide-border flex items-center justify-between">
+          <span class="text-xs font-mono text-ide-muted">⏱ ${kl.timeMinutes}:00 Min</span>
+          <button onclick="startProbeklausurById('${kl.id}')" class="px-4 py-1.5 rounded-xl bg-ide-orange hover:bg-orange-400 text-ide-bg text-xs font-bold transition">${hasScore ? 'Erneut →' : 'Starten →'}</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function startProbeklausurById(id) {
+  const kl = activeSubject().getKlausuren().find(k => k.id === id);
+  if (kl) startTimedAssessment('klausur', kl);
+}
+
+/* =========================================================================
+   VIEW 5: ÜBUNGSBLÄTTER & VIEW 6: PROJEKTE
+   ========================================================================= */
+function selectSheet(id) { state.activeSheetId = id; renderSheetsView(); }
+
+function renderSheetsView() {
+  const sheets = activeSubject().getSheets();
+  if (!state.activeSheetId || !sheets.some(s => s.id === state.activeSheetId)) state.activeSheetId = sheets[0]?.id;
+
+  document.getElementById('sheet-tabs').innerHTML = sheets.map(s => {
+    const solved = s.tasks.filter(t => state.solvedIds[t.id]).length;
+    const active = state.activeSheetId === s.id;
+    return `
+      <button onclick="selectSheet('${s.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+        active ? 'bg-ide-blue/20 text-ide-blue border-ide-blue/60' : 'bg-ide-surface text-ide-muted border-ide-border hover:text-white'
+      }"><span>${escapeHtml(s.tabLabel)}</span><span class="font-mono text-[10px] ${solved === s.tasks.length ? 'text-ide-green' : 'text-ide-muted'}">${solved}/${s.tasks.length}</span></button>`;
+  }).join('');
+
+  const sDrop = document.getElementById('sheet-dropdown');
+  if (sDrop) sDrop.innerHTML = sheets.map(s => `<option value="${s.id}" ${s.id === state.activeSheetId ? 'selected' : ''}>${escapeHtml(s.title)}</option>`).join('');
+  const cur = sheets.find(s => s.id === state.activeSheetId) || sheets[0];
+  document.getElementById('sheet-header').innerHTML = `<h3 class="text-base font-bold text-white">${escapeHtml(cur.title)}</h3><p class="text-xs text-ide-muted mt-1">${escapeHtml(cur.summary)}</p>`;
+
+  document.getElementById('sheet-tasks-grid').innerHTML = cur.tasks.map((t, idx) => `
+    <div class="rounded-2xl bg-ide-surface border ${state.solvedIds[t.id] ? 'border-ide-green/50' : 'border-ide-border hover:border-ide-blue/60'} p-4 flex flex-col justify-between gap-3">
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <code class="text-xs font-mono text-ide-cyan">${escapeHtml(t.className || 'Aufgabe')}</code>
+          ${state.solvedIds[t.id] ? '<span class="text-xs font-mono font-bold text-ide-green">✓ Gelöst</span>' : ''}
+        </div>
+        <h4 class="text-sm font-bold text-white">${escapeHtml(t.title)}</h4>
+        <p class="text-xs text-ide-muted line-clamp-3">${escapeHtml(t.description)}</p>
+      </div>
+      <div class="pt-2.5 border-t border-ide-border flex justify-end">
+        <button onclick="openSheetTask(${idx})" class="px-3.5 py-1.5 rounded-xl bg-ide-blue hover:bg-blue-400 text-ide-bg text-xs font-bold transition">Üben &amp; Musterlösung →</button>
+      </div>
+    </div>`).join('');
+}
+
+function openSheetTask(idx) {
+  const cur = activeSubject().getSheets().find(s => s.id === state.activeSheetId);
+  if (cur) openSingleTaskWorkspace('sheets', cur.tasks, idx, cur.title);
+}
+
+function selectProject(id) { state.activeProjectId = id; renderProjectsView(); }
+
+function renderProjectsView() {
+  const projects = activeSubject().getProjects();
+  if (!state.activeProjectId || !projects.some(p => p.id === state.activeProjectId)) state.activeProjectId = projects[0]?.id;
+
+  document.getElementById('project-tabs').innerHTML = projects.map(p => {
+    const solved = p.tasks.filter(t => state.solvedIds[t.id]).length;
+    const active = state.activeProjectId === p.id;
+    return `
+      <button onclick="selectProject('${p.id}')" class="rounded-2xl p-4 text-left border transition flex flex-col justify-between gap-1 ${
+        active ? 'bg-ide-elevated border-ide-cyan' : 'bg-ide-surface border-ide-border hover:border-ide-cyan/40'
+      }">
+        <div class="flex items-center justify-between w-full">
+          <span class="text-sm font-bold text-white">${escapeHtml(p.title)}</span>
+          <span class="text-[11px] font-mono ${solved === p.tasks.length ? 'text-ide-green' : 'text-ide-cyan'}">${solved}/${p.tasks.length}</span>
+        </div>
+        <span class="text-[11px] text-ide-muted">${escapeHtml(p.subtitle)}</span>
+      </button>`;
+  }).join('');
+
+  const pDrop = document.getElementById('project-dropdown');
+  if (pDrop) pDrop.innerHTML = projects.map(p => `<option value="${p.id}" ${p.id === state.activeProjectId ? 'selected' : ''}>${escapeHtml(p.title)}</option>`).join('');
+  const cur = projects.find(p => p.id === state.activeProjectId) || projects[0];
+  document.getElementById('project-banner').innerHTML = cur.bannerHtml;
+  document.getElementById('project-tasks-grid').innerHTML = cur.tasks.map((t, idx) => `
+    <div class="rounded-2xl bg-ide-surface border ${state.solvedIds[t.id] ? 'border-ide-green/50' : 'border-ide-border hover:border-ide-cyan/60'} p-4 flex flex-col justify-between gap-3">
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <code class="text-xs font-mono text-ide-cyan">${escapeHtml(t.className || 'Aufgabe')}</code>
+          ${state.solvedIds[t.id] ? '<span class="text-xs font-mono font-bold text-ide-green">✓ Gelöst</span>' : ''}
+        </div>
+        <h4 class="text-sm font-bold text-white">${escapeHtml(t.title)}</h4>
+        <p class="text-xs text-ide-muted line-clamp-3">${escapeHtml(t.description)}</p>
+      </div>
+      <div class="pt-2.5 border-t border-ide-border flex justify-end">
+        <button onclick="openProjectTask(${idx})" class="px-3.5 py-1.5 rounded-xl bg-ide-cyan hover:bg-cyan-400 text-ide-bg text-xs font-bold transition">Öffnen →</button>
+      </div>
+    </div>`).join('');
+}
+
+function openProjectTask(idx) {
+  const cur = activeSubject().getProjects().find(p => p.id === state.activeProjectId);
+  if (cur) openSingleTaskWorkspace('projects', cur.tasks, idx, cur.title);
+}
+
+/* =========================================================================
+   WORKSPACE (DUAL: JAVA CODE IDE + THEORY/EVA-EXAM QUIZ)
+   ========================================================================= */
+function getCurrentTaskAndKey() {
+  if (state.workspaceMode === 'timed') {
+    const task = state.activeTimedItem.tasks[state.activeTimedTaskIdx];
+    return { task, key: `timed-${state.activeTimedItem.id}-${state.activeTimedTaskIdx}` };
+  }
+  const task = state.singleList[state.singleIdx];
+  return { task, key: `single-${task.id}` };
+}
+
+function openSingleTaskWorkspace(returnView, list, index, categoryLabel) {
+  stopTimer();
+  state.workspaceMode = 'single';
+  state.returnView = returnView;
+  state.singleList = list;
+  state.singleIdx = index;
+  state.singleCategoryLabel = categoryLabel;
+
+  document.getElementById('ws-timed-controls').classList.add('hidden');
+  document.getElementById('ws-single-controls').classList.remove('hidden');
+  document.getElementById('ws-task-tabs').classList.add('hidden');
+
+  switchMainView('workspace');
+  loadCurrentTaskIntoWorkspace();
+  clearTerminal();
+}
+
+function startTimedAssessment(kind, item) {
+  state.workspaceMode = 'timed';
+  state.timedKind = kind;
+  state.returnView = kind === 'exam' ? 'exams' : 'klausuren';
+  state.activeTimedItem = item;
+  state.activeTimedTaskIdx = 0;
+  state.timedSubmitted = false;
+  state.timedStatuses = {};
+
+  item.tasks.forEach((t, i) => {
+    const key = `timed-${item.id}-${i}`;
+    if (t.kind === 'theory') state.quizAnswers[key] = { selectedIdx: null, text: '' };
+    else state.userCode[key] = JavaFormatter.format(t.template || '');
+    state.timedStatuses[i] = 'open';
+    state.solvedTaskKeys[key] = false;
+  });
+
+  stopTimer();
+  state.timerTotalSeconds = (item.timeMinutes || 20) * 60;
+  state.timerSeconds = state.timerTotalSeconds;
+  state.timerRunning = true;
+  updateTimerUI();
+  state.timerInterval = setInterval(tickTimer, 1000);
+
+  document.getElementById('ws-timed-controls').classList.remove('hidden');
+  document.getElementById('ws-single-controls').classList.add('hidden');
+  document.getElementById('ws-task-tabs').classList.remove('hidden');
+  document.getElementById('ws-submit-btn-label').textContent = kind === 'exam' ? 'Abgeben' : 'Klausur abgeben';
+
+  switchMainView('workspace');
+  renderTimedTaskTabs();
+  loadCurrentTaskIntoWorkspace();
+  clearTerminal();
+}
+
+function navigateSingleTask(delta) {
+  if (state.workspaceMode !== 'single' || !state.singleList.length) return;
+  saveCurrentEditorCode();
+  state.singleIdx = (state.singleIdx + delta + state.singleList.length) % state.singleList.length;
+  loadCurrentTaskIntoWorkspace();
+  clearTerminal();
+}
+
+function exitWorkspace() {
+  saveCurrentEditorCode();
+  stopTimer();
+  JavaDebugger.stop();
+  switchMainView(state.returnView);
+}
+
+function renderTimedTaskTabs() {
+  const tasks = state.activeTimedItem.tasks;
+  const stMap = {
+    open: { text: 'Offen', cls: 'bg-ide-hover text-ide-muted' },
+    ran: { text: 'Bearbeitet', cls: 'bg-ide-blue/15 text-ide-blue' },
+    passed: { text: 'Korrekt', cls: 'bg-ide-green/15 text-ide-green' },
+    error: { text: 'Prüfen', cls: 'bg-ide-red/15 text-ide-red' },
+  };
+  document.getElementById('ws-task-tabs').innerHTML = tasks.map((t, idx) => {
+    const active = idx === state.activeTimedTaskIdx;
+    const st = stMap[state.timedStatuses[idx] || 'open'];
+    return `
+      <button onclick="selectTimedTask(${idx})" class="px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 ${
+        active ? 'bg-ide-elevated border-ide-blue text-white' : 'bg-ide-surface border-ide-border text-ide-muted hover:text-white'
+      }">
+        <span class="text-xs font-bold truncate">Aufgabe ${idx + 1}</span>
+        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${st.cls}">${st.text}</span>
+      </button>`;
+  }).join('');
+}
+
+function selectTimedTask(idx) {
+  saveCurrentEditorCode();
+  state.activeTimedTaskIdx = idx;
+  renderTimedTaskTabs();
+  loadCurrentTaskIntoWorkspace();
+}
+
+function saveCurrentEditorCode() {
+  if (state.mainView !== 'workspace') return;
+  const { task, key } = getCurrentTaskAndKey();
+  if (!task) return;
+  if (task.kind === 'theory') {
+    const cur = state.quizAnswers[key] || { selectedIdx: null, text: '' };
+    const ta = document.getElementById('quiz-text-input');
+    if (ta) cur.text = ta.value;
+    state.quizAnswers[key] = cur;
+  } else {
+    state.userCode[key] = document.getElementById('code-editor').value;
+  }
+}
+
+function updateExportButtonVisibility() {
+  const { task, key } = getCurrentTaskAndKey();
+  if (!task || task.kind === 'theory') return;
+  const isSolved = Boolean(state.solvedTaskKeys[key]) || (state.workspaceMode === 'single' && Boolean(state.solvedIds[task.id]));
+  document.getElementById('btn-export-java').classList.toggle('hidden', !isSolved);
+}
+
+function loadCurrentTaskIntoWorkspace() {
+  setWorkspaceMobilePane('prompt');
+  const { task, key } = getCurrentTaskAndKey();
+  const isTheory = task.kind === 'theory';
+
+  document.getElementById('ws-code-panel').classList.toggle('hidden', isTheory);
+  document.getElementById('ws-quiz-panel').classList.toggle('hidden', !isTheory);
+  document.getElementById('btn-load-sol').classList.toggle('hidden', isTheory);
+
+  if (state.workspaceMode === 'timed') {
+    const it = state.activeTimedItem;
+    document.getElementById('ws-mode-title').textContent = it.title;
+    document.getElementById('ws-mode-badge').className = 'px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-ide-orange/15 text-ide-orange border border-ide-orange/30';
+    document.getElementById('ws-mode-badge').textContent = state.timedKind === 'exam' ? (it.difficulty || 'Check') : `Stufe ${it.level}/10`;
+    document.getElementById('ws-mode-subtitle').textContent = `${it.tasks.length} Aufgaben · 100 Punkte`;
+    document.getElementById('ws-task-label').textContent = `Aufgabe ${state.activeTimedTaskIdx + 1} / ${it.tasks.length}`;
+  } else {
+    document.getElementById('ws-mode-title').textContent = `${state.singleCategoryLabel} (${state.singleIdx + 1}/${state.singleList.length})`;
+    document.getElementById('ws-mode-badge').className = 'px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 bg-ide-purple/15 text-ide-purple border border-ide-purple/30';
+    document.getElementById('ws-mode-badge').textContent = task.difficulty || 'Praxis';
+    document.getElementById('ws-mode-subtitle').textContent = isTheory ? 'EVA-Exam / Theorie-Modus' : 'Java IDE · JACK-Simulator';
+    document.getElementById('ws-task-label').textContent = isTheory ? (task.category || 'Theorie') : `${task.className}.java`;
+  }
+
+  document.getElementById('ws-task-title').textContent = task.title;
+  document.getElementById('ws-task-desc').innerHTML = GlossaryEngine.annotateText(task.description);
+  document.getElementById('ws-task-sig').innerHTML = isTheory ? escapeHtml(task.signature || '') : highlightJava(task.signature || `class ${task.className}`);
+  document.getElementById('ws-task-main-req').textContent = task.mainRequirement || '';
+
+  const hintEl = document.getElementById('ws-task-hint');
+  hintEl.textContent = task.hint || 'Keine zusätzlichen Hinweise.';
+  hintEl.classList.add('hidden');
+  document.getElementById('ws-hint-arrow').textContent = '▾';
+
+  // Examples (Java only)
+  const exWrap = document.getElementById('ws-examples-wrap');
+  const exContainer = document.getElementById('ws-task-examples');
+  const visibleTests = (task.tests || []).filter(t => t.visible);
+  if (!isTheory && visibleTests.length > 0) {
+    exWrap.classList.remove('hidden');
+    exContainer.innerHTML = visibleTests.map(t => {
+      const argStr = formatArgs(t.args);
+      if (task.returnType === 'void') {
+        return `<div class="rounded-xl bg-ide-bg border border-ide-border p-3 font-mono text-xs"><div class="text-ide-muted mb-1">${task.methodName}(<span class="text-ide-blue">${escapeHtml(argStr)}</span>)</div><pre class="text-ide-green leading-snug overflow-x-auto whitespace-pre">${escapeHtml(t.expected)}</pre></div>`;
+      }
+      return `<div class="rounded-xl bg-ide-bg border border-ide-border px-3 py-2 font-mono text-xs flex justify-between gap-2"><span>${task.methodName}(<span class="text-ide-blue">${escapeHtml(argStr)}</span>)</span><span class="text-ide-green font-bold">→ ${escapeHtml(formatVal(t.expected))}</span></div>`;
+    }).join('');
+  } else if (!isTheory && task.harnessTests && task.harnessTests.length > 0) {
+    exWrap.classList.remove('hidden');
+    exContainer.innerHTML = task.harnessTests.slice(0, 3).map(h => `<div class="rounded-xl bg-ide-bg border border-ide-border px-3 py-2 font-mono text-xs text-ide-cyan">✓ ${escapeHtml(h.name)}</div>`).join('');
+  } else if (!isTheory && task.mainTests && task.mainTests.length > 0) {
+    exWrap.classList.remove('hidden');
+    exContainer.innerHTML = task.mainTests.slice(0, 2).map(m => `<div class="rounded-xl bg-ide-bg border border-ide-border p-3 font-mono text-xs"><div class="text-ide-muted mb-1">Input: <span class="text-ide-cyan">${escapeHtml(m.stdin.replace(/\n/g, ' ↵ ') || '(leer)')}</span></div><pre class="text-ide-green whitespace-pre overflow-x-auto">${escapeHtml(m.expected)}</pre></div>`).join('');
+  } else {
+    exWrap.classList.add('hidden');
+  }
+
+  // Solution box
+  const showSol = state.workspaceMode === 'single' || state.timedSubmitted;
+  const solBox = document.getElementById('ws-solution-actions');
+  const solPre = document.getElementById('ws-inline-solution');
+  solPre.classList.add('hidden');
+  solPre.innerHTML = isTheory
+    ? escapeHtml(`Lösung: ${task.sampleAnswer}\n\nErklärung: ${task.explanation}`)
+    : highlightJava(JavaFormatter.format(task.solution || ''));
+  solBox.classList.toggle('hidden', !showSol);
+
+  if (isTheory) {
+    renderTheoryQuizPanel(task, key);
+  } else {
+    document.getElementById('ws-filename').textContent = `${task.className}.java`;
+    const editor = document.getElementById('code-editor');
+    editor.value = state.userCode[key] ?? JavaFormatter.format(task.template || '');
+    editor.scrollTop = 0;
+    JavaDebugger.stop();
+    renderDebuggerPanel();
+    switchBottomTab('terminal');
+    updateEditorVisuals();
+    document.getElementById('stdin-input').value = task.exampleStdin || '';
+    updateExportButtonVisibility();
+  }
+}
+
+function renderTheoryQuizPanel(task, key) {
+  const ans = state.quizAnswers[key] || { selectedIdx: null, text: '' };
+  const optsBox = document.getElementById('quiz-options-box');
+  const textBox = document.getElementById('quiz-text-box');
+  const fbBox = document.getElementById('quiz-feedback-box');
+  fbBox.classList.add('hidden');
+
+  if (task.qType === 'mc') {
+    optsBox.classList.remove('hidden');
+    textBox.classList.add('hidden');
+    optsBox.innerHTML = `<div class="text-xs font-semibold text-ide-cyan mb-2">Wähle die zutreffende Antwort (EVA-Exam):</div>` +
+      task.options.map((opt, idx) => {
+        const selected = ans.selectedIdx === idx;
+        return `
+          <button onclick="selectQuizOption(${idx})"
+            class="w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm transition flex items-start gap-3 ${
+              selected ? 'bg-ide-blue/15 border-ide-blue text-white font-medium' : 'bg-ide-bg border-ide-border text-ide-text hover:bg-ide-hover'
+            }">
+            <span class="w-5 h-5 rounded-full border flex items-center justify-center text-[11px] font-mono shrink-0 mt-0.5 ${
+              selected ? 'bg-ide-blue border-ide-blue text-ide-bg font-bold' : 'border-ide-muted text-ide-muted'
+            }">${String.fromCharCode(65 + idx)}</span>
+            <span>${escapeHtml(opt)}</span>
+          </button>`;
+      }).join('');
+  } else {
+    optsBox.classList.add('hidden');
+    textBox.classList.remove('hidden');
+    document.getElementById('quiz-text-input').value = ans.text || '';
+  }
+}
+
+function selectQuizOption(idx) {
+  const { task, key } = getCurrentTaskAndKey();
+  state.quizAnswers[key] = { ...(state.quizAnswers[key] || {}), selectedIdx: idx };
+  if (state.workspaceMode === 'timed') {
+    state.timedStatuses[state.activeTimedTaskIdx] = 'ran';
+    renderTimedTaskTabs();
+  }
+  renderTheoryQuizPanel(task, key);
+}
+
+function evaluateTheoryTask(task, key) {
+  const ans = state.quizAnswers[key] || { selectedIdx: null, text: '' };
+  if (task.qType === 'mc') {
+    const ok = ans.selectedIdx !== null && (task.correctIndices || []).includes(ans.selectedIdx);
+    return {
+      passed: ok,
+      points: ok ? 25 : 0,
+      feedback: ok
+        ? `<div class="text-ide-green font-bold">✓ Richtig! (25/25 Punkte)</div><div class="text-ide-text mt-1">${escapeHtml(task.explanation)}</div>`
+        : `<div class="text-ide-red font-bold">✗ Noch nicht richtig (0/25 Punkte)</div><div class="text-ide-muted mt-1">Korrekt: <span class="text-ide-green font-semibold">${escapeHtml(task.sampleAnswer)}</span></div><div class="text-ide-text mt-1">${escapeHtml(task.explanation)}</div>`
+    };
+  }
+  const userText = (ans.text || '').trim();
+  const hasAttempt = userText.length >= 2;
+  const norm = (s) => s.toLowerCase().replace(/\s+/g, '');
+  const exactMatch = hasAttempt && norm(userText).includes(norm(task.sampleAnswer.split('|')[0]));
+  return {
+    passed: hasAttempt,
+    points: exactMatch ? 25 : (hasAttempt ? 20 : 0),
+    feedback: `
+      <div class="${hasAttempt ? 'text-ide-blue' : 'text-ide-yellow'} font-bold">${exactMatch ? '✓ Treffer! (25/25 Pkt)' : (hasAttempt ? 'ℹ Selbstabgleich mit Musterlösung (20/25 Pkt)' : '⚠ Bitte gib zuerst deine Lösung ein.')}</div>
+      <div class="mt-2 p-3 rounded-lg bg-ide-surface border border-ide-border"><div class="text-[10px] uppercase text-ide-muted mb-1">Musterlösung</div><div class="font-mono text-ide-green">${escapeHtml(task.sampleAnswer)}</div></div>
+      <div class="text-ide-text mt-1">${escapeHtml(task.explanation)}</div>`
+  };
+}
+
+function checkCurrentSingleTask() {
+  saveCurrentEditorCode();
+  const { task, key } = getCurrentTaskAndKey();
+  if (task.kind === 'theory') {
+    const ev = evaluateTheoryTask(task, key);
+    const fb = document.getElementById('quiz-feedback-box');
+    fb.innerHTML = ev.feedback;
+    fb.classList.remove('hidden');
+    if (ev.passed) {
+      state.solvedIds[task.id] = true;
+      persistStorage();
+      showToast('✓ Aufgabe als gelöst markiert!', 'success');
+    }
+    return;
+  }
+  checkCurrentSingleTaskJack(false);
+}
+
+function fillExampleStdin() {
+  const { task } = getCurrentTaskAndKey();
+  document.getElementById('stdin-input').value = task.exampleStdin || '';
+}
+
+function formatArgs(args) {
+  return args.map(a => Array.isArray(a) ? JSON.stringify(a) : (typeof a === 'string' ? (a.length === 1 && !/^\s$/.test(a) ? `'${a}'` : `"${a}"`) : String(a))).join(', ');
+}
+function formatVal(v) { return Array.isArray(v) ? JSON.stringify(v) : (typeof v === 'string' ? `"${v}"` : (v === undefined ? 'void' : String(v))); }
+function toggleHint() { const el = document.getElementById('ws-task-hint'); document.getElementById('ws-hint-arrow').textContent = el.classList.toggle('hidden') ? '▾' : '▴'; }
+function toggleInlineSolution() { document.getElementById('ws-inline-solution').classList.toggle('hidden'); }
+
+function loadCurrentSolutionIntoEditor() {
+  const { task } = getCurrentTaskAndKey();
+  if (task.kind === 'theory') return;
+  document.getElementById('code-editor').value = JavaFormatter.format(task.solution);
+  saveCurrentEditorCode();
+  updateEditorVisuals();
+  showToast('Musterlösung geladen!', 'info');
+}
+
+function resetCurrentTaskCode() {
+  const { task } = getCurrentTaskAndKey();
+  document.getElementById('code-editor').value = JavaFormatter.format(task.template || '');
+  saveCurrentEditorCode();
+  updateEditorVisuals();
+  showToast('Vorlage wiederhergestellt', 'info');
+}
+
+function formatEditorCode() {
+  const editor = document.getElementById('code-editor');
+  const formatted = JavaFormatter.format(editor.value);
+  if (formatted && formatted !== editor.value) {
+    editor.value = formatted; saveCurrentEditorCode(); updateEditorVisuals();
+    showToast('✨ Code formatiert', 'success');
+  }
+}
+
+function clearTerminal() {
+  const el = document.getElementById('panel-terminal');
+  if (el) el.innerHTML = `<span class="text-ide-muted">Bereit. Nutze <span class="text-ide-blue font-semibold">▶ Run</span>, <span class="text-ide-orange font-semibold">🐞 Debug</span> oder <span class="text-ide-purple font-semibold">⚡ Tests</span>.</span>`;
+}
+
+/* =========================================================================
+   TIMER
+   ========================================================================= */
+function tickTimer() {
+  if (!state.timerRunning) return;
+  state.timerSeconds--;
+  updateTimerUI();
+  if (state.timerSeconds <= 0) {
+    stopTimer();
+    showToast('⏱ Zeit abgelaufen — automatische Auswertung!', 'warn');
+    submitTimedAssessment(true);
+  }
+}
+function stopTimer() { state.timerRunning = false; if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; } }
+function toggleTimer() {
+  if (state.timerSeconds <= 0) return;
+  state.timerRunning = !state.timerRunning;
+  if (state.timerRunning && !state.timerInterval) state.timerInterval = setInterval(tickTimer, 1000);
+  updateTimerUI();
+}
+function updateTimerUI() {
+  const m = Math.floor(Math.max(0, state.timerSeconds) / 60), s = Math.max(0, state.timerSeconds) % 60;
+  const el = document.getElementById('timer-display'), box = document.getElementById('timer-box'), btn = document.getElementById('timer-toggle-btn');
+  el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  btn.textContent = state.timerRunning ? 'Pause' : 'Start';
+  el.className = state.timerSeconds < 60 ? 'text-sm font-bold text-ide-red animate-pulse' : (state.timerSeconds < 300 ? 'text-sm font-bold text-ide-yellow' : 'text-sm font-bold text-ide-text');
+  box.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-ide-bg border border-ide-border font-mono';
+}
+
+/* =========================================================================
+   JAVA EXECUTION, JACK EVALUATION & TIMED SUBMISSION
+   ========================================================================= */
+function runMainInteractive() {
+  saveCurrentEditorCode();
+  switchBottomTab('terminal');
+  const { task, key } = getCurrentTaskAndKey();
+  const code = state.userCode[key] || '';
+  const stdin = document.getElementById('stdin-input').value;
+  const term = document.getElementById('panel-terminal');
+
+  let program;
+  try { program = compileJavaProgram(code, { methodName: task.methodName, providedCode: task.providedCode }); }
+  catch (err) { term.innerHTML = `<div class="text-ide-red font-bold">❌ Kompilierungsfehler:</div><div class="text-ide-red/90 mt-1">${escapeHtml(err.message)}</div>`; return; }
+
+  if (!program.hasMain) {
+    term.innerHTML = `<div class="text-ide-yellow font-bold">ℹ Keine main()-Methode vorhanden.</div><div class="text-ide-muted mt-1">Nutze <span class="text-ide-purple font-bold">⚡ Tests</span> oder <span class="text-ide-green font-bold">✅ Prüfen</span> für OOP-Klassen.</div>`;
+    return;
+  }
+
+  try {
+    const { stdout, scannerCount } = program.runMain(stdin);
+    const warn = (task.singleScanner && scannerCount > 1) ? `<div class="mt-2 p-2 rounded bg-ide-red/15 text-ide-red">⚠ ${scannerCount} Scanner angelegt — JACK erlaubt nur 1!</div>` : '';
+    term.innerHTML = `<div class="text-ide-blue font-bold mb-1.5">▶ ${escapeHtml(task.className)}.main()</div><pre class="p-3 rounded-lg bg-ide-surface border border-ide-border text-ide-text whitespace-pre overflow-x-auto">${escapeHtml(stdout || '(keine Ausgabe)')}</pre>${warn}`;
+  } catch (err) {
+    term.innerHTML = `<div class="text-ide-red font-bold">❌ Laufzeitfehler:</div><div class="text-ide-red/90 mt-1">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function evaluateTaskFull(task, code) {
+  const res = { compileError: null, warnings: [], details: [], passedCount: 0, totalCount: 0, totalPoints: 0 };
+  let program;
+  try { program = compileJavaProgram(code, { methodName: task.methodName, providedCode: task.providedCode }); }
+  catch (err) { res.compileError = err.message; return res; }
+
+  if (task.forbidArrayList && program.usesArrayList) res.warnings.push('JACK-Verstoß: ArrayList verwendet, obwohl echte Arrays gefordert sind (-10 Pkt).');
+
+  if (task.harnessTests && task.harnessTests.length) {
+    task.harnessTests.forEach((ht, idx) => {
+      res.totalCount++;
+      try {
+        const ok = Boolean(program.runHarness(ht.fn));
+        if (ok) res.passedCount++;
+        res.details.push({ kind: 'OOP/Test', index: idx + 1, label: ht.name, passed: ok, expected: 'true', actual: String(ok) });
+      } catch (e) {
+        res.details.push({ kind: 'OOP/Test', index: idx + 1, label: ht.name, passed: false, expected: 'ok', actual: e.message });
+      }
+    });
+  }
+  if (task.tests && task.tests.length) {
+    task.tests.forEach((t, idx) => {
+      res.totalCount++;
+      if (!program.hasTarget) { res.details.push({ kind: t.visible ? 'Sichtbar' : 'Versteckt', index: idx + 1, label: task.methodName, passed: false, expected: formatVal(t.expected), actual: 'Methode fehlt' }); return; }
+      try {
+        const { result, stdout } = program.runMethod(t.args);
+        const passed = task.returnType === 'void' ? normalizeMultiline(stdout) === normalizeMultiline(t.expected) : deepValuesEqual(result, t.expected);
+        if (passed) res.passedCount++;
+        res.details.push({
+          kind: t.visible ? 'Sichtbar' : 'Versteckt', index: idx + 1, label: `${task.methodName}(${formatArgs(t.args)})`,
+          passed, expected: task.returnType === 'void' ? normalizeMultiline(t.expected) : formatVal(t.expected),
+          actual: task.returnType === 'void' ? normalizeMultiline(stdout) : formatVal(result), multiline: task.returnType === 'void'
+        });
+      } catch (e) {
+        res.details.push({ kind: t.visible ? 'Sichtbar' : 'Versteckt', index: idx + 1, label: `${task.methodName}(${formatArgs(t.args)})`, passed: false, expected: formatVal(t.expected), actual: e.message });
+      }
+    });
+  }
+  if (task.mainTests && task.mainTests.length) {
+    task.mainTests.forEach((mt, idx) => {
+      res.totalCount++;
+      if (!program.hasMain) { res.details.push({ kind: 'main()', index: idx + 1, label: 'main', passed: false, expected: mt.expected, actual: 'main() fehlt' }); return; }
+      try {
+        const { stdout, scannerCount } = program.runMain(mt.stdin);
+        if (task.singleScanner && scannerCount > 1) res.warnings.push(`JACK-Fehler: ${scannerCount} Scanner-Instanzen angelegt.`);
+        const m = matchMainOutput(stdout, mt.expected, task.returnType);
+        if (m.passed) res.passedCount++;
+        res.details.push({ kind: 'main()', index: idx + 1, label: `Input: ${mt.stdin.replace(/\n/g, ' ↵ ') || '(leer)'}`, passed: m.passed, expected: m.expected, actual: m.actual, multiline: String(mt.expected).includes('\n') });
+      } catch (e) {
+        res.details.push({ kind: 'main()', index: idx + 1, label: 'main', passed: false, expected: mt.expected, actual: e.message });
+      }
+    });
+  }
+
+  if (res.totalCount > 0) res.totalPoints = Math.round((res.passedCount / res.totalCount) * 25);
+  if (task.forbidArrayList && program.usesArrayList) res.totalPoints = Math.max(0, res.totalPoints - 10);
+  if (task.singleScanner && res.warnings.some(w => w.includes('Scanner-Instanzen'))) res.totalPoints = Math.max(0, res.totalPoints - 10);
+  return res;
+}
+
+function renderEvalHtml(ev) {
+  if (ev.compileError) return `<div class="p-3 rounded-lg bg-ide-red/10 border border-ide-red/40 text-ide-red">❌ ${escapeHtml(ev.compileError)}</div>`;
+  const warns = ev.warnings.map(w => `<div class="mb-2 p-2 rounded bg-ide-yellow/15 border border-ide-yellow/40 text-ide-yellow">⚠ ${escapeHtml(w)}</div>`).join('');
+  return warns + `<div class="space-y-1.5">` + ev.details.map(d => `
+    <div class="px-2.5 py-1.5 rounded-lg border flex flex-wrap items-center justify-between gap-2 ${d.passed ? 'border-ide-green/25 bg-ide-green/5' : 'border-ide-red/35 bg-ide-red/5'}">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="${d.passed ? 'text-ide-green' : 'text-ide-red'} font-bold shrink-0">${d.passed ? '✓' : '✗'} #${d.index}</span>
+        <span class="text-ide-text truncate">${escapeHtml(d.label)}</span>
+      </div>
+      <div class="text-[11px]">${d.passed ? '<span class="text-ide-green font-semibold">PASS</span>' : `<span class="text-ide-muted">Erw: <span class="text-ide-green">${escapeHtml(d.expected)}</span> · Ist: <span class="text-ide-red">${escapeHtml(d.actual)}</span></span>`}</div>
+    </div>`).join('') + `</div>`;
+}
+
+function runVisibleMethodTests() { checkCurrentSingleTaskJack(true); }
+
+function checkCurrentSingleTaskJack(isQuickRun = false) {
+  saveCurrentEditorCode();
+  switchBottomTab('terminal');
+  const { task, key } = getCurrentTaskAndKey();
+  const ev = evaluateTaskFull(task, state.userCode[key] || '');
+  const perfect = ev.totalPoints === 25 && ev.totalCount > 0;
+  if (perfect) {
+    state.solvedTaskKeys[key] = true;
+    if (state.workspaceMode === 'single') { state.solvedIds[task.id] = true; persistStorage(); }
+    else { state.timedStatuses[state.activeTimedTaskIdx] = 'passed'; renderTimedTaskTabs(); }
+    updateExportButtonVisibility();
+    showToast('🎉 25/25 Punkte! Lösung kann jetzt als .java gespeichert werden.', 'success');
+  } else if (state.workspaceMode === 'timed') {
+    state.timedStatuses[state.activeTimedTaskIdx] = ev.compileError ? 'error' : 'ran';
+    renderTimedTaskTabs();
+  }
+  document.getElementById('panel-terminal').innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-ide-border">
+      <span class="font-bold text-white">🏛️ ${escapeHtml(task.title)}</span>
+      <span class="px-2 py-0.5 rounded font-bold border ${perfect ? 'bg-ide-green/15 text-ide-green border-ide-green/30' : 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30'}">${ev.totalPoints} / 25 Pkt</span>
+    </div>
+    ${renderEvalHtml(ev)}`;
+}
+
+function submitTimedAssessment(isAutoTimeout) {
+  saveCurrentEditorCode();
+  stopTimer();
+  state.timedSubmitted = true;
+
+  const item = state.activeTimedItem;
+  const results = [];
+  let rawSum = 0;
+
+  item.tasks.forEach((task, idx) => {
+    const key = `timed-${item.id}-${idx}`;
+    if (task.kind === 'theory') {
+      const ev = evaluateTheoryTask(task, key);
+      rawSum += ev.points;
+      state.timedStatuses[idx] = ev.passed ? 'passed' : 'error';
+      results.push({ task, idx, points: ev.points, html: ev.feedback });
+    } else {
+      const ev = evaluateTaskFull(task, state.userCode[key] || '');
+      rawSum += ev.totalPoints;
+      state.timedStatuses[idx] = ev.totalPoints === 25 ? 'passed' : 'error';
+      if (ev.totalPoints === 25) state.solvedTaskKeys[key] = true;
+      results.push({ task, idx, points: ev.totalPoints, html: renderEvalHtml(ev) });
+    }
+  });
+
+  const maxRaw = item.tasks.length * 25;
+  const totalScore = maxRaw > 0 ? Math.round((rawSum / maxRaw) * 100) : 0;
+
+  const store = state.timedKind === 'exam' ? state.examScores : state.klausurScores;
+  const prev = store[item.id];
+  const bestScore = prev ? Math.max(prev.bestScore, totalScore) : totalScore;
+  store[item.id] = { bestScore, lastScore: totalScore, date: new Date().toISOString() };
+  persistStorage();
+
+  renderTimedTaskTabs();
+  loadCurrentTaskIntoWorkspace();
+
+  const passed = totalScore >= 50;
+  const usedSec = Math.max(0, state.timerTotalSeconds - state.timerSeconds);
+  document.getElementById('jack-score-num').textContent = totalScore;
+  document.getElementById('jack-score-circle').className = `w-20 h-20 rounded-2xl border-2 flex flex-col items-center justify-center shrink-0 ${passed ? 'border-ide-green bg-ide-green/15 text-ide-green' : 'border-ide-red bg-ide-red/15 text-ide-red'}`;
+  const b = document.getElementById('jack-status-badge');
+  b.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold mb-1 ${passed ? 'bg-ide-green/20 text-ide-green' : 'bg-ide-red/20 text-ide-red'}`;
+  b.textContent = passed ? '✅ Bestanden' : '❌ Nicht bestanden (< 50 Pkt)';
+  document.getElementById('jack-summary-text').textContent = `${item.title}${isAutoTimeout ? ' (Zeit abgelaufen)' : ''}`;
+  document.getElementById('jack-time-used').textContent = `Zeit: ${String(Math.floor(usedSec/60)).padStart(2,'0')}:${String(usedSec%60).padStart(2,'0')} Min · Best: ${bestScore}/100`;
+
+  document.getElementById('jack-results-body').innerHTML = results.map(r => `
+    <div class="rounded-xl bg-ide-bg border border-ide-border overflow-hidden">
+      <div class="px-4 py-2.5 bg-ide-elevated/70 border-b border-ide-border flex items-center justify-between gap-2">
+        <span class="font-bold text-xs sm:text-sm text-white">Aufgabe ${r.idx + 1}: ${escapeHtml(r.task.title)}</span>
+        <span class="font-mono text-xs font-bold ${r.points >= 20 ? 'text-ide-green' : 'text-ide-yellow'}">${r.points}/25 Pkt</span>
+      </div>
+      <div class="p-3.5 text-xs font-mono">${r.html}</div>
+    </div>`).join('');
+
+  document.getElementById('jack-modal').classList.remove('hidden');
+}
+
+function closeJackModal() { document.getElementById('jack-modal').classList.add('hidden'); }
+
+/* =========================================================================
+   .JAVA EXPORT & CONFIRM RESET
+   ========================================================================= */
+function openJavaExportModal() {
+  saveCurrentEditorCode();
+  const { task, key } = getCurrentTaskAndKey();
+  const code = state.userCode[key] || '';
+  const m = code.match(/\bpublic\s+class\s+([A-Za-z_][A-Za-z0-9_]*)/);
+  const input = document.getElementById('export-class-name');
+  input.value = m ? m[1] : task.className;
+  document.getElementById('export-name-warning').classList.add('hidden');
+  document.getElementById('java-export-modal').classList.remove('hidden');
+  setTimeout(() => { input.focus(); input.select(); }, 40);
+}
+function closeJavaExportModal() { document.getElementById('java-export-modal').classList.add('hidden'); }
+function confirmDownloadJavaFile() {
+  const newName = document.getElementById('export-class-name').value.trim().replace(/\.java$/i, '');
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(newName)) { document.getElementById('export-name-warning').classList.remove('hidden'); return; }
+  const { key } = getCurrentTaskAndKey();
+  let code = state.userCode[key] || '';
+  const clsMatch = code.match(/\bpublic\s+class\s+([A-Za-z_][A-Za-z0-9_]*)/);
+  if (clsMatch && clsMatch[1] !== newName) {
+    code = code.replace(new RegExp(`\\bpublic\\s+class\\s+${clsMatch[1]}\\b`), `public class ${newName}`);
+    code = code.replace(new RegExp(`\\b(public|private|protected)\\s+${clsMatch[1]}\\s*\\(`, 'g'), `$1 ${newName}(`);
+  } else if (!clsMatch) {
+    code = `public class ${newName} {\n${code}\n}\n`;
+  }
+  const blob = new Blob([code], { type: 'text/x-java-source;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `${newName}.java`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  closeJavaExportModal();
+  showToast(`✅ ${newName}.java gespeichert!`, 'success');
+}
+
+function resetAllProgressModal() {
+  document.getElementById('confirm-title').textContent = 'Gesamten Fortschritt zurücksetzen?';
+  document.getElementById('confirm-msg').textContent = 'Alle gespeicherten Ergebnisse aus allen Fächern werden gelöscht.';
+  document.getElementById('confirm-ok-btn').onclick = () => {
+    state.examScores = {}; state.klausurScores = {}; state.solvedIds = {}; state.solvedTaskKeys = {};
+    persistStorage(); renderExamsView(); closeConfirmModal();
+    showToast('Fortschritt zurückgesetzt', 'info');
+  };
+  document.getElementById('confirm-modal').classList.remove('hidden');
+}
+function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); }
+
+/* =========================================================================
+   EDITOR, LINTER, DEBUGGER & SNIPPET REVIEW QUEUE
+   ========================================================================= */
+const codeEditorEl = document.getElementById('code-editor');
+const lineNumbersEl = document.getElementById('editor-line-numbers');
+
+function switchBottomTab(tab) {
+  activeBottomTab = tab;
+  ['terminal', 'problems', 'debugger'].forEach(t => {
+    document.getElementById(`panel-${t}`)?.classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById(`btab-${t}`);
+    if (btn) btn.className = t === tab
+      ? 'px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 bg-ide-bg text-white border border-ide-border'
+      : 'px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 text-ide-muted hover:text-white';
+  });
+}
+
+function updateLineNumbers() {
+  const linesCount = Math.max(codeEditorEl.value.split('\n').length, 16);
+  const bps = JavaDebugger.getBreakpoints();
+  const dbgLine = JavaDebugger.getCurrentStep()?.line || -1;
+  const diagByLine = new Map();
+  currentDiagnostics.forEach(d => { const p = diagByLine.get(d.line); if (!p || d.severity === 'error') diagByLine.set(d.line, d.severity); });
+
+  let html = '';
+  for (let i = 1; i <= linesCount; i++) {
+    const hasBp = bps.has(i), sev = diagByLine.get(i), isDbg = i === dbgLine;
+    let rowCls = 'gutter-row';
+    if (isDbg) rowCls += ' gutter-row-dbg';
+    else if (sev === 'error') rowCls += ' gutter-row-err';
+    else if (sev === 'warning') rowCls += ' gutter-row-warn';
+    const dot = hasBp ? '<span class="bp-dot bg-ide-red"></span>'
+      : (isDbg ? '<span class="bp-dot bg-ide-orange"></span>'
+      : (sev === 'error' ? '<span class="bp-dot bg-ide-red/80"></span>'
+      : (sev === 'warning' ? '<span class="bp-dot bg-ide-yellow/80"></span>' : '<span class="bp-dot"></span>')));
+    html += `<div class="${rowCls}" onclick="toggleEditorBreakpoint(${i})">${dot}<span>${i}</span></div>`;
+  }
+  lineNumbersEl.innerHTML = html;
+  lineNumbersEl.scrollTop = codeEditorEl.scrollTop;
+}
+
+function runLiveLinter() {
+  const task = state.mainView === 'workspace' ? getCurrentTaskAndKey().task : null;
+  if (task && task.kind === 'theory') return;
+  currentDiagnostics = JavaLinter.analyze(codeEditorEl.value, task);
+  const errs = currentDiagnostics.filter(d => d.severity === 'error').length;
+  const warns = currentDiagnostics.filter(d => d.severity === 'warning').length;
+
+  const eEl = document.getElementById('pill-err-count'), wEl = document.getElementById('pill-warn-count'), bEl = document.getElementById('btab-problems-badge');
+  if (eEl) { eEl.textContent = `✗ ${errs}`; eEl.className = errs ? 'text-ide-red font-bold' : 'text-ide-muted'; }
+  if (wEl) { wEl.textContent = `⚠ ${warns}`; wEl.className = warns ? 'text-ide-yellow font-bold' : 'text-ide-muted'; }
+  if (bEl) bEl.textContent = String(errs + warns);
+
+  const panel = document.getElementById('panel-problems');
+  if (panel) {
+    panel.innerHTML = currentDiagnostics.length === 0
+      ? '<div class="text-ide-green">✓ Keine Fehler oder Warnungen gefunden.</div>'
+      : '<div class="space-y-1.5">' + currentDiagnostics.map(d => `
+          <div onclick="jumpToEditorLine(${d.line})" class="cursor-pointer px-2.5 py-1.5 rounded-lg border flex justify-between gap-2 ${
+            d.severity === 'error' ? 'border-ide-red/35 bg-ide-red/10 text-ide-red' : 'border-ide-yellow/35 bg-ide-yellow/10 text-ide-yellow'
+          }"><span><strong>${d.severity === 'error' ? '✗' : '⚠'}</strong> <span class="text-ide-text">${escapeHtml(d.message)}</span></span><span class="text-[11px] text-ide-muted shrink-0">Z. ${d.line}</span></div>`).join('') + '</div>';
+  }
+  updateLineNumbers();
+}
+
+function updateEditorVisuals() {
+  updateLineNumbers();
+  clearTimeout(linterTimer);
+  linterTimer = setTimeout(runLiveLinter, 150);
+}
+
+function jumpToEditorLine(lineNo) {
+  const lines = codeEditorEl.value.split('\n');
+  let offset = 0;
+  for (let i = 0; i < Math.min(lineNo - 1, lines.length - 1); i++) offset += lines[i].length + 1;
+  codeEditorEl.focus();
+  codeEditorEl.selectionStart = codeEditorEl.selectionEnd = offset;
+  codeEditorEl.scrollTop = Math.max(0, (lineNo - 4) * 24);
+  lineNumbersEl.scrollTop = codeEditorEl.scrollTop;
+}
+
+function toggleEditorBreakpoint(lineNo) {
+  const added = JavaDebugger.toggleBreakpoint(lineNo);
+  updateLineNumbers();
+  showToast(added ? `🔴 Breakpoint in Zeile ${lineNo}` : `Breakpoint in Zeile ${lineNo} entfernt`, 'info');
+}
+
+function startDebugger() {
+  saveCurrentEditorCode();
+  const { task, key } = getCurrentTaskAndKey();
+  const res = JavaDebugger.start(state.userCode[key] || '', document.getElementById('stdin-input').value, { methodName: task.methodName, providedCode: task.providedCode });
+  switchBottomTab('debugger');
+  if (!res.ok) {
+    document.getElementById('btab-debug-status').classList.add('hidden');
+    document.getElementById('panel-debugger').innerHTML = `<div class="p-3 rounded bg-ide-red/10 text-ide-red">❌ ${escapeHtml(res.error)}</div>`;
+    return;
+  }
+  document.getElementById('btab-debug-status').classList.remove('hidden');
+  renderDebuggerPanel(); updateLineNumbers();
+  if (res.step) jumpToEditorLine(res.step.line);
+}
+
+function debugStepOver() { const r = JavaDebugger.stepOver(); renderDebuggerPanel(r?.done); updateLineNumbers(); if (r?.step) jumpToEditorLine(r.step.line); }
+function debugStepBack() { const r = JavaDebugger.stepBack(); renderDebuggerPanel(false); updateLineNumbers(); if (r?.step) jumpToEditorLine(r.step.line); }
+function debugContinue() { const r = JavaDebugger.continueRun(); renderDebuggerPanel(r?.done); updateLineNumbers(); if (r?.step) jumpToEditorLine(r.step.line); }
+function debugStop() { JavaDebugger.stop(); document.getElementById('btab-debug-status').classList.add('hidden'); renderDebuggerPanel(); updateLineNumbers(); }
+
+function renderDebuggerPanel(finished = false) {
+  const panel = document.getElementById('panel-debugger');
+  const st = JavaDebugger.getStatus();
+  if (!st.active || !st.step) {
+    panel.innerHTML = '<div class="text-ide-muted">Klicke links auf eine Zeilennummer für Breakpoints und dann auf <span class="text-ide-orange font-bold">🐞 Debug</span>.</div>';
+    return;
+  }
+  const entries = Object.entries(st.step.vars);
+  const varsHtml = entries.length === 0 ? '<div class="text-ide-muted">Keine lokalen Variablen im Scope.</div>'
+    : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">' + entries.map(([k, v]) => `
+        <div class="px-2.5 py-1 rounded bg-ide-surface border border-ide-border flex justify-between gap-2">
+          <span class="text-ide-cyan font-bold">${escapeHtml(k)}</span>
+          <span class="text-ide-green truncate">${escapeHtml(Array.isArray(v) ? JSON.stringify(v) : String(v))}</span>
+        </div>`).join('') + '</div>';
+  panel.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-ide-border">
+      <div class="flex gap-1.5">
+        <button onclick="debugContinue()" class="px-2.5 py-1 rounded bg-ide-green/20 text-ide-green font-bold text-[11px]">▶ Weiter</button>
+        <button onclick="debugStepOver()" class="px-2.5 py-1 rounded bg-ide-blue/20 text-ide-blue font-bold text-[11px]">↷ Step</button>
+        <button onclick="debugStepBack()" class="px-2.5 py-1 rounded bg-ide-purple/20 text-ide-purple font-bold text-[11px]">↶ Zurück</button>
+        <button onclick="debugStop()" class="px-2.5 py-1 rounded bg-ide-red/20 text-ide-red font-bold text-[11px]">⏹ Stopp</button>
+      </div>
+      <span class="text-[11px] text-ide-orange font-bold">Zeile ${st.step.line} · Schritt ${st.stepIndex + 1}/${st.totalSteps}${finished ? ' (Ende)' : ''}</span>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
+      <div class="md:col-span-7">${varsHtml}</div>
+      <div class="md:col-span-5"><pre class="p-2 rounded bg-ide-surface border border-ide-border text-ide-text whitespace-pre overflow-x-auto min-h-[50px]">${escapeHtml(st.step.stdout || '(keine Ausgabe)')}</pre></div>
+    </div>`;
+}
+
+const AUTO_PAIRS = { '(': ')', '{': '}', '[': ']', '"': '"', "'": "'" };
+const CLOSERS = new Set([')', '}', ']', '"', "'"]);
+
+codeEditorEl.addEventListener('input', () => { saveCurrentEditorCode(); updateEditorVisuals(); });
+codeEditorEl.addEventListener('scroll', () => { lineNumbersEl.scrollTop = codeEditorEl.scrollTop; });
+codeEditorEl.addEventListener('keydown', (e) => {
+  if (JavaAutocomplete.handleKeyDown(e)) return;
+  const start = codeEditorEl.selectionStart, end = codeEditorEl.selectionEnd, val = codeEditorEl.value;
+
+  if (e.shiftKey && e.altKey && (e.key === 'F' || e.key === 'f')) { e.preventDefault(); formatEditorCode(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runMainInteractive(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+    e.preventDefault();
+    const ls = val.lastIndexOf('\n', start - 1) + 1;
+    let le = val.indexOf('\n', end); if (le === -1) le = val.length;
+    const lines = val.slice(ls, le).split('\n');
+    const allCom = lines.every(l => /^\s*\/\//.test(l) || !l.trim());
+    const upd = lines.map(l => !l.trim() ? l : (allCom ? l.replace(/^(\s*)\/\/\s?/, '$1') : l.replace(/^(\s*)/, '$1// '))).join('\n');
+    codeEditorEl.value = val.slice(0, ls) + upd + val.slice(le);
+    codeEditorEl.selectionStart = ls; codeEditorEl.selectionEnd = ls + upd.length;
+    saveCurrentEditorCode(); updateEditorVisuals(); return;
+  }
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault();
+    const lines = val.split('\n'), cur = val.slice(0, start).split('\n').length - 1, tgt = e.key === 'ArrowUp' ? cur - 1 : cur + 1;
+    if (tgt >= 0 && tgt < lines.length) {
+      [lines[cur], lines[tgt]] = [lines[tgt], lines[cur]];
+      codeEditorEl.value = lines.join('\n');
+      let pos = 0; for (let i = 0; i < tgt; i++) pos += lines[i].length + 1;
+      codeEditorEl.selectionStart = codeEditorEl.selectionEnd = pos;
+      saveCurrentEditorCode(); updateEditorVisuals();
+    }
+    return;
+  }
+  if (e.key === 'Tab' && e.shiftKey) {
+    e.preventDefault();
+    const ls = val.lastIndexOf('\n', start - 1) + 1;
+    const m = val.slice(ls).match(/^( {1,4}|\t)/);
+    if (m) {
+      codeEditorEl.value = val.slice(0, ls) + val.slice(ls + m[1].length);
+      codeEditorEl.selectionStart = codeEditorEl.selectionEnd = Math.max(ls, start - m[1].length);
+      saveCurrentEditorCode(); updateEditorVisuals();
+    }
+    return;
+  }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    codeEditorEl.value = val.slice(0, start) + '    ' + val.slice(end);
+    codeEditorEl.selectionStart = codeEditorEl.selectionEnd = start + 4;
+    saveCurrentEditorCode(); updateEditorVisuals(); return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const ls = val.lastIndexOf('\n', start - 1) + 1;
+    const indent = (val.slice(ls, start).match(/^(\s*)/) || ['', ''])[1];
+    if (val[start - 1] === '{' && val[end] === '}') {
+      codeEditorEl.value = val.slice(0, start) + `\n${indent}    \n${indent}` + val.slice(end);
+      codeEditorEl.selectionStart = codeEditorEl.selectionEnd = start + indent.length + 5;
+    } else {
+      const ins = `\n${indent}${val[start - 1] === '{' ? '    ' : ''}`;
+      codeEditorEl.value = val.slice(0, start) + ins + val.slice(end);
+      codeEditorEl.selectionStart = codeEditorEl.selectionEnd = start + ins.length;
+    }
+    saveCurrentEditorCode(); updateEditorVisuals(); return;
+  }
+  if (e.key === 'Backspace' && start === end && start > 0 && AUTO_PAIRS[val[start - 1]] === val[start]) {
+    e.preventDefault();
+    codeEditorEl.value = val.slice(0, start - 1) + val.slice(start + 1);
+    codeEditorEl.selectionStart = codeEditorEl.selectionEnd = start - 1;
+    saveCurrentEditorCode(); updateEditorVisuals(); return;
+  }
+  if (CLOSERS.has(e.key) && start === end && val[start] === e.key) {
+    e.preventDefault(); codeEditorEl.selectionStart = codeEditorEl.selectionEnd = start + 1; return;
+  }
+  if (AUTO_PAIRS[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if ((e.key === '"' || e.key === "'") && start > 0 && /[a-zA-Z0-9_]/.test(val[start - 1]) && start === end) return;
+    e.preventDefault();
+    const sel = val.slice(start, end);
+    codeEditorEl.value = val.slice(0, start) + e.key + sel + AUTO_PAIRS[e.key] + val.slice(end);
+    codeEditorEl.selectionStart = start + 1; codeEditorEl.selectionEnd = start + 1 + sel.length;
+    saveCurrentEditorCode(); updateEditorVisuals();
+  }
+});
+
+/* =========================================================================
+   INFO & SNIPPET REVIEW QUEUE
+   ========================================================================= */
+function renderInfoView() {
+  const builtIn = JavaAutocomplete.getBuiltInSnippets();
+  const custom = JavaAutocomplete.getCustomSnippets();
+  const card = (s, isCustom) => `
+    <div class="rounded-xl bg-ide-bg border ${isCustom ? 'border-ide-green/40' : 'border-ide-border'} p-3 space-y-1.5">
+      <div class="flex items-center justify-between">
+        <code class="px-2 py-0.5 rounded bg-ide-purple/20 text-ide-purple font-mono text-xs font-bold">${escapeHtml(s.trigger)}</code>
+        ${isCustom ? `<button onclick="deleteCustomSnippet('${s.id}')" class="text-[11px] text-ide-red hover:underline">Entfernen</button>` : '<span class="text-[10px] text-ide-muted">VS Code</span>'}
+      </div>
+      <div class="text-[11px] text-ide-muted">${escapeHtml(s.detail)}</div>
+      <pre class="p-2 rounded bg-ide-surface border border-ide-border font-mono text-[11px] overflow-x-auto">${highlightJava(s.insert.replace('$0', '|'))}</pre>
+    </div>`;
+  document.getElementById('info-snippets-list').innerHTML = [...custom.map(s => card(s, true)), ...builtIn.map(s => card(s, false))].join('');
+
+  document.getElementById('review-queue-count').textContent = `${snippetProposals.length} offen`;
+  const qEl = document.getElementById('snippet-proposals-list');
+  if (!snippetProposals.length) { qEl.innerHTML = '<div class="text-xs text-ide-muted py-6 text-center">Keine offenen Vorschläge.</div>'; return; }
+  qEl.innerHTML = snippetProposals.map(p => `
+    <div class="rounded-xl bg-ide-bg border border-ide-yellow/40 p-3.5 space-y-2">
+      <div class="flex justify-between items-center"><code class="px-2 py-0.5 rounded bg-ide-yellow/20 text-ide-yellow font-mono text-xs font-bold">${escapeHtml(p.trigger)}</code><span class="text-[11px] text-ide-muted">${escapeHtml(p.detail)}</span></div>
+      ${p.reason ? `<p class="text-[11px] text-ide-muted">${escapeHtml(p.reason)}</p>` : ''}
+      <pre class="p-2 rounded bg-ide-surface border border-ide-border font-mono text-xs overflow-x-auto">${highlightJava(p.insert.replace('$0', '|'))}</pre>
+      <div class="flex justify-end gap-2">
+        <button onclick="rejectSnippetProposal('${p.id}')" class="px-3 py-1 rounded-lg bg-ide-red/15 text-ide-red text-xs font-bold">Ablehnen</button>
+        <button onclick="approveSnippetProposal('${p.id}')" class="px-3 py-1 rounded-lg bg-ide-green text-ide-bg text-xs font-bold">Annehmen</button>
+      </div>
+    </div>`).join('');
+}
+
+function submitSnippetProposal() {
+  const trigger = document.getElementById('prop-trigger').value.trim();
+  const detail = document.getElementById('prop-detail').value.trim();
+  const insert = document.getElementById('prop-code').value;
+  const reason = document.getElementById('prop-reason').value.trim();
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(trigger) || !insert.trim()) { showToast('Bitte gültiges Kürzel & Code eingeben.', 'error'); return; }
+  snippetProposals.unshift({ id: 'prop-' + Date.now(), trigger, detail: detail || 'Eigenes Snippet', insert, reason });
+  saveSnippetProposals();
+  ['prop-trigger', 'prop-detail', 'prop-code', 'prop-reason'].forEach(id => document.getElementById(id).value = '');
+  renderInfoView();
+  showToast(`Vorschlag "${trigger}" eingereicht!`, 'info');
+}
+function approveSnippetProposal(id) {
+  const p = snippetProposals.find(x => x.id === id); if (!p) return;
+  JavaAutocomplete.addCustomSnippet(p);
+  snippetProposals = snippetProposals.filter(x => x.id !== id);
+  saveSnippetProposals(); renderInfoView();
+  showToast(`✅ "${p.trigger}" aktiviert!`, 'success');
+}
+function rejectSnippetProposal(id) { snippetProposals = snippetProposals.filter(x => x.id !== id); saveSnippetProposals(); renderInfoView(); }
+function deleteCustomSnippet(id) { JavaAutocomplete.removeCustomSnippet(id); renderInfoView(); }
+
+/* =========================================================================
+   BOOTSTRAP
+   ========================================================================= */
+
+/* =========================================================================
+   RESPONSIVE DRAWER & MOBILE/SPLIT-SCREEN WORKSPACE PANE TOGGLE
+   ========================================================================= */
+function toggleMobileDrawer() {
+  const sb = document.getElementById('app-sidebar');
+  const bd = document.getElementById('drawer-backdrop');
+  if (!sb || !bd) return;
+  const open = sb.classList.contains('-translate-x-full');
+  sb.classList.toggle('-translate-x-full', !open);
+  bd.classList.toggle('hidden', !open);
+}
+
+function closeMobileDrawer() {
+  const sb = document.getElementById('app-sidebar');
+  const bd = document.getElementById('drawer-backdrop');
+  if (sb) sb.classList.add('-translate-x-full');
+  if (bd) bd.classList.add('hidden');
+}
+
+function setWorkspaceMobilePane(pane) {
+  const pCol = document.getElementById('ws-prompt-col');
+  const wCol = document.getElementById('ws-work-col');
+  const bPrompt = document.getElementById('ws-pane-btn-prompt');
+  const bWork = document.getElementById('ws-pane-btn-work');
+  if (!pCol || !wCol) return;
+
+  // Only hide on < lg (Tailwind lg:flex always overrides!)
+  pCol.classList.toggle('hidden', pane !== 'prompt');
+  pCol.classList.add('lg:flex');
+  wCol.classList.toggle('hidden', pane !== 'work');
+  wCol.classList.add('lg:flex');
+
+  if (bPrompt && bWork) {
+    bPrompt.className = pane === 'prompt'
+      ? 'py-2 rounded-lg text-xs font-bold transition bg-ide-blue/20 text-ide-blue border border-ide-blue/50'
+      : 'py-2 rounded-lg text-xs font-semibold transition text-ide-muted hover:text-white';
+    bWork.className = pane === 'work'
+      ? 'py-2 rounded-lg text-xs font-bold transition bg-ide-purple/20 text-ide-purple border border-ide-purple/50'
+      : 'py-2 rounded-lg text-xs font-semibold transition text-ide-muted hover:text-white';
+  }
+}
+
+/* =========================================================================
+   VORLESUNGEN (DROPDOWN + ECHTER PODCAST-PLAYER)
+   ========================================================================= */
+function selectLecture(id) {
+  PodcastPlayer.stop();
+  state.activeLectureId = id;
+  renderLecturesView();
+}
+
+function getActiveLecture() {
+  const vls = LECTURES_BY_SUBJECT[activeSubject().id] || [];
+  return vls.find(v => v.id === state.activeLectureId) || vls[0] || null;
+}
+
+function copyActivePodcastPrompt() {
+  const vl = getActiveLecture();
+  if (vl) PodcastPlayer.copyPodcastPrompt(vl);
+}
+
+function downloadActiveLectureScript() {
+  const vl = getActiveLecture();
+  if (vl) PodcastPlayer.downloadScript(vl);
+}
+
+function renderLecturesView() {
+  const subj = activeSubject();
+  const vls = LECTURES_BY_SUBJECT[subj.id] || [];
+  document.getElementById('lec-hero-title').textContent = `${subj.name} — Vorlesungen & Podcasts`;
+
+  const dropEl = document.getElementById('lecture-dropdown');
+  if (!vls.length) {
+    if (dropEl) dropEl.innerHTML = '<option>Keine Vorlesungen</option>';
+    document.getElementById('lecture-list').innerHTML = '';
+    document.getElementById('lecture-detail').innerHTML = '<div class="rounded-2xl bg-ide-surface border border-ide-border p-6 text-sm text-ide-muted">Noch keine Vorlesungen hinterlegt — füge sie einfach unter „Update &amp; Teilen“ hinzu.</div>';
+    return;
+  }
+
+  if (!state.activeLectureId || !vls.some(v => v.id === state.activeLectureId)) {
+    state.activeLectureId = vls[0].id;
+  }
+  const active = getActiveLecture();
+
+  // Populate compact dropdown (< xl)
+  if (dropEl) {
+    dropEl.innerHTML = vls.map(vl => `<option value="${vl.id}" ${vl.id === active.id ? 'selected' : ''}>VL ${String(vl.number).padStart(2, '0')} — ${escapeHtml(vl.title.replace(/^VL \d+:\s*/, ''))}</option>`).join('');
+  }
+
+  // Populate wide desktop sidebar (>= xl)
+  document.getElementById('lecture-list').innerHTML = vls.map(vl => {
+    const isSel = vl.id === active.id;
+    return `
+      <button onclick="selectLecture('${vl.id}')" class="w-full text-left p-3.5 rounded-2xl border transition flex items-start justify-between gap-2 ${
+        isSel ? 'bg-ide-elevated border-ide-blue text-white shadow' : 'bg-ide-surface border-ide-border text-ide-muted hover:text-white hover:border-ide-purple/40'
+      }">
+        <div class="min-w-0">
+          <div class="text-[11px] font-mono ${isSel ? 'text-ide-blue font-bold' : 'text-ide-muted'}">Vorlesung ${String(vl.number).padStart(2, '0')}</div>
+          <div class="text-xs sm:text-sm font-bold leading-snug mt-0.5">${escapeHtml(vl.title.replace(/^VL \d+:\s*/, ''))}</div>
+        </div>
+        <span class="text-[10px] font-mono text-ide-muted shrink-0">~${vl.durationMin || 6}m</span>
+      </button>`;
+  }).join('');
+
+  document.getElementById('lecture-detail').innerHTML = `
+    <div class="rounded-2xl bg-ide-surface border border-ide-border overflow-hidden">
+      <div class="p-5 border-b border-ide-border bg-ide-elevated/60 space-y-4">
+        <div>
+          <span class="text-[11px] font-mono text-ide-purple font-bold">${escapeHtml(active.subtitle || subj.name)}</span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">${escapeHtml(active.title)}</h3>
+        </div>
+
+        <!-- Real Podcast Audio Player -->
+        <div class="rounded-2xl bg-ide-bg border border-ide-border p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="pod-play-btn" onclick="PodcastPlayer.togglePlay()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#ff5e9c] to-[#ff9e64] text-[#0b0816] text-xs font-extrabold transition flex items-center gap-1.5">
+                <span>▶</span><span>Abspielen</span>
+              </button>
+              <button onclick="PodcastPlayer.skip(-15)" class="px-2 py-1.5 rounded-lg bg-ide-surface hover:bg-ide-hover border border-ide-border text-[11px] font-mono text-ide-text">-15s</button>
+              <button onclick="PodcastPlayer.skip(15)" class="px-2 py-1.5 rounded-lg bg-ide-surface hover:bg-ide-hover border border-ide-border text-[11px] font-mono text-ide-text">+15s</button>
+              <button id="pod-rate-btn" onclick="PodcastPlayer.cycleRate()" class="px-2 py-1.5 rounded-lg bg-ide-surface hover:bg-ide-hover border border-ide-border text-[11px] font-mono text-ide-blue font-bold">1×</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label class="px-2.5 py-1.5 rounded-lg bg-ide-surface hover:bg-ide-hover border border-ide-border text-[11px] font-semibold text-ide-blue cursor-pointer transition">
+                🎧 MP3 laden
+                <input type="file" accept="audio/*" onchange="PodcastPlayer.loadLocalAudioFile(this.files[0])" class="hidden" />
+              </label>
+              <button onclick="copyActivePodcastPrompt()" class="px-2.5 py-1.5 rounded-lg bg-ide-surface hover:bg-ide-hover border border-ide-border text-[11px] text-ide-purple font-semibold transition">🎙️ Podcast-Prompt</button>
+              <button onclick="downloadActiveLectureScript()" class="px-2.5 py-1.5 rounded-lg bg-ide-surface hover:bg-ide-hover border border-ide-border text-[11px] text-ide-muted hover:text-white transition">📄 Skript</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 text-[11px] font-mono text-ide-muted">
+            <span id="pod-cur-time">00:00</span>
+            <input id="pod-seek" type="range" min="0" max="100" value="0" step="0.5" oninput="PodcastPlayer.seekPercent(this.value)" class="flex-1 accent-[#ff5e9c] cursor-pointer" />
+            <span id="pod-dur-time">00:00</span>
+          </div>
+          <div id="pod-status" class="text-[11px] text-ide-muted">Erwartet <code class="font-mono text-ide-blue">audio/${escapeHtml(active.id)}.mp3</code> — oder lade direkt eine eigene Podcast-MP3.</div>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="rounded-xl bg-ide-blue/10 border border-ide-blue/30 p-4">
+          <div class="text-xs font-bold text-ide-blue mb-2">🎯 Lernziele dieser Vorlesung</div>
+          <ul class="space-y-1 text-xs sm:text-sm text-ide-text/90 list-disc pl-5">
+            ${(active.learningGoals || []).map(g => `<li>${GlossaryEngine.annotateText(g)}</li>`).join('')}
+          </ul>
+        </div>
+
+        ${(active.sections || []).map(sec => `
+          <div class="space-y-2">
+            <h4 class="text-sm sm:text-base font-bold text-white">${escapeHtml(sec.heading)}</h4>
+            <p class="text-xs sm:text-sm text-ide-text/90 leading-relaxed">${GlossaryEngine.annotateText(sec.body)}</p>
+            ${sec.formula ? `<pre class="p-3.5 rounded-xl bg-ide-bg border border-ide-border font-mono text-xs text-ide-green overflow-x-auto whitespace-pre-wrap">${escapeHtml(sec.formula)}</pre>` : ''}
+          </div>
+        `).join('')}
+
+        ${(active.examTraps && active.examTraps.length) ? `
+          <div class="rounded-xl bg-ide-red/10 border border-ide-red/30 p-4 space-y-1.5">
+            <div class="text-xs font-bold text-ide-red">⚠ Typische Prüfungsfallen &amp; Klausur-Tipps</div>
+            <ul class="space-y-1 text-xs text-ide-text/90 list-disc pl-5">
+              ${active.examTraps.map(t => `<li>${GlossaryEngine.annotateText(t)}</li>`).join('')}
+            </ul>
+          </div>` : ''}
+      </div>
+    </div>`;
+
+  PodcastPlayer.bindLecture(active);
+}
+
+function renderGlossaryView() {
+  const scope = document.getElementById('gloss-scope-select')?.value || 'current';
+  const q = (document.getElementById('gloss-search-input')?.value || '').trim().toLowerCase();
+  const curId = activeSubject().id;
+  const subjNames = { 'soop-java': 'SOOP', gdi: 'GdI', mathe: 'Mathe', bwl: 'BWL' };
+
+  const items = GLOSSARY_TERMS.filter(g => {
+    if (scope === 'current' && g.subjectId !== curId) return false;
+    if (!q) return true;
+    const hay = `${g.term} ${(g.aliases || []).join(' ')} ${g.category} ${g.short} ${g.detail}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  const grid = document.getElementById('glossary-grid');
+  if (!items.length) {
+    grid.innerHTML = '<div class="col-span-full text-center py-10 text-sm text-ide-muted">Keine passenden Glossar-Einträge gefunden.</div>';
+    return;
+  }
+
+  grid.innerHTML = items.map(g => `
+    <div onclick="GlossaryEngine.openDetailModal('${g.id}')" class="cursor-pointer rounded-2xl bg-ide-surface border border-ide-border hover:border-ide-cyan/60 transition p-4 flex flex-col justify-between gap-3">
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-ide-cyan/15 text-ide-cyan border border-ide-cyan/30">${escapeHtml(g.category)}</span>
+          <span class="text-[10px] font-mono text-ide-muted">${escapeHtml(subjNames[g.subjectId] || g.subjectId)}</span>
+        </div>
+        <h3 class="text-base font-bold text-white">${escapeHtml(g.term)}</h3>
+        <p class="text-xs text-ide-muted leading-relaxed">${escapeHtml(g.short)}</p>
+      </div>
+      <div class="pt-2 border-t border-ide-border flex items-center justify-between text-[11px]">
+        <span class="text-ide-muted truncate">${(g.aliases || []).slice(0, 3).join(' · ')}</span>
+        <span class="text-ide-cyan font-semibold shrink-0">Details →</span>
+      </div>
+    </div>`).join('');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  loadStorage();
+  ContentSync.loadAndMerge();
+  GlossaryEngine.init();
+  FlashcardsHub.init();
+  updateProposalBadge();
+  renderSubjectSwitcher();
+  applySubjectLabels();
+  renderPyramidConfigurator();
+  renderComplexPyramids();
+  renderCheatsheetCards();
+  updateGlobalBadges();
+  switchBottomTab('terminal');
+  JavaAutocomplete.init(codeEditorEl, document.getElementById('autocomplete-popup'), document.getElementById('autocomplete-list'));
+  switchMainView('cheatsheet');
+});
