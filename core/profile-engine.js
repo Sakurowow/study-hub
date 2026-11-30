@@ -884,18 +884,68 @@
     }
   }
 
+  // --- NETFLIX-LIKE FULLSCREEN PROFILE GATE ---
+  function openProfileSelectorScreen() {
+    ensureModalContainers();
+    var root = document.getElementById('pe-profile-modal-root');
+    if (!root) return;
+
+    var cardsHtml = state.profiles.map(function (p) {
+      var badge = computeBadgeLevel(p);
+      var solved = Object.keys((p.data && p.data.solvedIds) || {}).length;
+      return (
+        '<button type="button" data-pe-netflix="' + escHtml(p.id) + '" ' +
+          'class="group flex flex-col items-center gap-3 p-5 rounded-3xl bg-ide-surface/80 hover:bg-ide-elevated border-2 border-ide-border hover:border-ide-blue transition-all duration-200 hover:-translate-y-1.5 w-44 sm:w-48 shadow-xl">' +
+          '<div class="relative w-24 h-24 rounded-2xl flex items-center justify-center text-5xl border-2 transition-transform group-hover:scale-105" ' +
+            'style="background:' + escHtml(p.color) + '22; border-color:' + escHtml(p.color) + '66;">' +
+            escHtml(p.avatar) +
+            (p.pinHash ? '<span class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-ide-bg border border-ide-border text-xs flex items-center justify-center" title="PIN-geschützt">🔒</span>' : '') +
+          '</div>' +
+          '<div class="text-center">' +
+            '<div class="font-display font-bold text-base text-white group-hover:text-ide-blue truncate max-w-[150px]">' + escHtml(p.name) + '</div>' +
+            '<div class="text-[11px] text-ide-muted mt-0.5">' + escHtml(badge) + ' · ' + solved + ' gelöst</div>' +
+          '</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    root.innerHTML =
+      '<div class="fixed inset-0 z-[85] bg-[#0b0816] flex flex-col items-center justify-center p-6 overflow-y-auto">' +
+        '<div class="max-w-4xl w-full text-center space-y-8">' +
+          '<div class="space-y-2">' +
+            '<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ide-blue/10 border border-ide-blue/30 text-ide-blue text-xs font-bold">Study Hub · 1. Semester</div>' +
+            '<h1 class="font-display text-3xl sm:text-5xl font-extrabold text-white tracking-tight">Wer lernt heute?</h1>' +
+            '<p class="text-sm text-ide-muted">Wähle dein Profil aus, um deinen persönlichen Lernfortschritt zu laden.</p>' +
+          '</div>' +
+          '<div class="flex flex-wrap items-center justify-center gap-5">' +
+            cardsHtml +
+            '<button type="button" id="pe-netflix-add" ' +
+              'class="group flex flex-col items-center justify-center gap-3 p-5 rounded-3xl bg-ide-bg/60 hover:bg-ide-surface border-2 border-dashed border-ide-border hover:border-ide-purple transition-all duration-200 hover:-translate-y-1.5 w-44 sm:w-48 h-[204px]">' +
+              '<div class="w-16 h-16 rounded-2xl bg-ide-elevated group-hover:bg-ide-purple/20 flex items-center justify-center text-3xl text-ide-muted group-hover:text-ide-purple transition">+</div>' +
+              '<span class="font-display font-bold text-sm text-ide-muted group-hover:text-white">Neues Profil</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    root.querySelectorAll('[data-pe-netflix]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        requestSwitchProfile(btn.getAttribute('data-pe-netflix'));
+      });
+    });
+    var addBtn = document.getElementById('pe-netflix-add');
+    if (addBtn) {
+      addBtn.addEventListener('click', function () {
+        openProfileModal('create');
+      });
+    }
+  }
+
   function init(onProfileActivated) {
     onActivatedCallback = onProfileActivated || null;
     loadState();
     ensureModalContainers();
-    var active = getActiveProfile();
-    if (state.lockedProfileId && state.lockedProfileId === active.id && active.pinHash) {
-      promptLockedProfile(active);
-    } else {
-      if (typeof onActivatedCallback === 'function') {
-        onActivatedCallback(active);
-      }
-    }
+    openProfileSelectorScreen();
   }
 
   global.ProfileEngine = {
@@ -908,6 +958,7 @@
     setSetting: setSetting,
     recordEvent: recordEvent,
     openProfileModal: openProfileModal,
+    openProfileSelectorScreen: openProfileSelectorScreen,
     closeProfileModal: closeProfileModal,
     lockCurrentProfile: lockCurrentProfile,
     renderHeaderBadge: renderHeaderBadge

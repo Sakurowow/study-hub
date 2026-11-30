@@ -1,4 +1,4 @@
-/* Verified 220 Flashcards for Grundlagen der Informatik */
+/* Verified 255 Flashcards for Grundlagen der Informatik (VL 01–14 + EvaExam) */
 const GDI_FLASHCARDS = [
   {
     "id": "fc-gdi-001",
@@ -2198,6 +2198,356 @@ const GDI_FLASHCARDS = [
     "difficulty": "Leicht",
     "front": "Was macht der Befehl HLT im Assembler?",
     "back": "Hält die Ausführung der CPU an (Halt).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-221",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Leicht",
+    "front": "Wie lautet die hierarchische Taxonomie von KI, ML, DL und LLMs?",
+    "back": "KI ⊇ ML ⊇ DL ⊇ LLM (LLMs sind riesige Deep-Learning-Modelle auf Textdaten).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-222",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Mittel",
+    "front": "Welche 3 Schritte durchläuft das Training eines neuronalen Netzes (Supervised Learning)?",
+    "back": "1. Forward Pass (Vorhersage), 2. Loss Function (Fehlervergleich mit Wahrheit), 3. Backpropagation (Gewichtsanpassung).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-223",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Mittel",
+    "front": "Welche zwei Hauptprobleme hatten Recurrent Neural Networks (RNNs) vor dem Transformer?",
+    "back": "1. Bottleneck / Langzeit-Vergessen (ganzer Satz in einen Context Vector gequetscht), 2. Sequentielle Verarbeitung -> keine GPU-Parallelisierung.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-224",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Leicht",
+    "front": "Welches Paper von 2017 (Google Brain) führte die Transformer-Architektur ein?",
+    "back": "„Attention is All You Need“ — ermöglichte massive Parallelisierung auf GPUs und lange Kontexte.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-225",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Leicht",
+    "front": "Welches Kernkonzept steckt hinter einem Large Language Model (LLM)?",
+    "back": "Next Token Prediction (probabilistisches Modell statt Datenbank): Berechnet Wahrscheinlichkeiten für das nächste Token.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-226",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Mittel",
+    "front": "Warum nutzen moderne LLMs Subword-Tokenization (z.B. BPE) statt ganzer Wörter?",
+    "back": "Löst das Out-of-Vocabulary-(OOV-)Problem bei neuen/zusammengesetzten Wörtern & Tippfehlern und hält das Vokabular kompakt (Faustregel: 1 Token ≈ 0,75 Wörter / 4 Zeichen).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-227",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Mittel",
+    "front": "Warum sind Dense Vectors (Embeddings) dem One-Hot-Encoding überlegen?",
+    "back": "One-Hot-Vektoren sind riesig und stehen alle orthogonal (90°) zueinander. Embeddings sind kompakte Float-Vektoren im semantischen Raum (z.B. König − Mann + Frau ≈ Königin).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-228",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Mittel",
+    "front": "Wie ist der 3D-Input-Tensor eines LLMs aufgebaut?",
+    "back": "[Batch_Size, Sequence_Length, Embedding_Dimension] (z.B. 4 Sätze × 128 Tokens × 768 Dimensionen).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-229",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Mittel",
+    "front": "Wie misst man semantische Ähnlichkeit zwischen zwei Embedding-Vektoren a und b?",
+    "back": "Kosinus-Ähnlichkeit: Sim(a, b) = cos(θ) = (a · b) / (||a|| · ||b||). Kleiner Winkel = hohe Ähnlichkeit.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-230",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Mittel",
+    "front": "Was sind Logits und welche Aufgabe hat die Softmax-Funktion am Ende eines LLMs?",
+    "back": "Logits sind die rohen Scores pro Vokabular-Token aus dem Unembedding-Layer. Softmax wandelt sie in eine Wahrscheinlichkeitsverteilung (Werte 0..1, Summe = 1) um.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-231",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Mittel",
+    "front": "Wie wird aus einem Pre-trained LLM („Auto-Complete“) ein dialogfähiger Assistent?",
+    "back": "Durch Supervised Fine-Tuning (SFT: Instruktion -> perfekte Antwort) und RLHF (Reinforcement Learning from Human Feedback: Ranking durch Menschen).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-232",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "KI & LLM (VL 11)",
+    "difficulty": "Leicht",
+    "front": "Was bedeutet der Begriff „Emergenz“ (vs. „stochastische Papageien“) bei LLMs?",
+    "back": "Emergenz: Ab großer Parameter-/Datenmenge („Scale is all you need“) entstehen sprunghaft unprogrammierte Fähigkeiten (Logik, Code). Kritik: nur Musterreproduktion („stochastische Papageien“).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-233",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Leicht",
+    "front": "Nenne alle 7 Schichten des ISO-OSI-Modells von unten (1) nach oben (7).",
+    "back": "1 Bitübertragung (Physical), 2 Sicherung (Data Link), 3 Vermittlung (Network), 4 Transport, 5 Sitzung/Kommunikation (Session), 6 Darstellung (Presentation), 7 Anwendung (Application).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-234",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Mittel",
+    "front": "Wichtige Fangfrage bei Durchsatz: Bedeutet 100 MBit/s Zweier- oder Zehnerpotenzen?",
+    "back": "IMMER Zehnerpotenzen (100 MBit/s = 10^8 Bit/s)! Bei Datenübertragungsraten werden nie Zweierpotenzen verwendet.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-235",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Mittel",
+    "front": "Wie hoch ist die Mindestlatenz über einen geostationären Satelliten (36.000 km Höhe)?",
+    "back": "240 ms: Hin- und Rückweg = 72.000 km; 72.000 km / 300.000 km/s = 0,24 s = 240 ms.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-236",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Mittel",
+    "front": "Was ist der Unterschied zwischen Bit/s und Baud sowie wozu dient Manchester-Codierung?",
+    "back": "Baud ist die Symbolrate (Signaländerungen/s), nicht Bit/s. Manchester-Codierung ist selbstsynchronisierend (Pegelsprung innerhalb jedes Bits löst Taktproblem).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-237",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Mittel",
+    "front": "Wie lang ist eine MAC-Adresse, was kodieren die ersten 24 Bit und wie lautet die Broadcast-MAC?",
+    "back": "48 Bit (Layer 2); erste 24 Bit = Hersteller; Broadcast-MAC = FF-FF-FF-FF-FF-FF.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-238",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Schwer",
+    "front": "Warum endet die Ethernet-Präambel (7× 0x55) auf das SFD-Byte 0xD5?",
+    "back": "Bytes werden seriell vom LSB aufwärts gesendet: 0x55 -> 10101010, 0xD5 -> 10101011. Das Ende „...1011“ signalisiert synchronisiert den Start der Ziel-MAC-Adresse.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-239",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Mittel",
+    "front": "Wie unterscheiden sich Ethernet (IEEE 802.3) und WLAN (IEEE 802.11) bei Kollisionen?",
+    "back": "Ethernet (Halbduplex): CSMA/CD (Collision Detection) — heute Vollduplex-Switche. WLAN: CSMA/CA (Collision Avoidance) + RTS/CTS gegen versteckte Endgeräte.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-240",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Mittel",
+    "front": "Auf welchen OSI-Schichten arbeiten Hub, Bridge, Switch und Router?",
+    "back": "Hub/Repeater: Layer 1 (Halbduplex, Signalregenerator). Bridge & Switch: Layer 2 (MAC-Adressen, eigene Kollisionsdomänen). Router: Layer 3 (IP, Routing).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-241",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Mittel",
+    "front": "Was ist der Unterschied zwischen Cut-Through und Store-and-Forward bei Switches?",
+    "back": "Cut-Through leitet schon nach Lesen der Ziel-MAC schnell weiter; Store-and-Forward liest und prüft (CRC) den ganzen Frame erst (höhere Latenz, filtert defekte Frames).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-242",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: OSI & Layer 1–2",
+    "difficulty": "Mittel",
+    "front": "Probeklausur-Falle: Wozu führt das Ersetzen eines Hubs durch einen Switch regelmäßig?",
+    "back": "Zu einem höheren Durchsatz pro Teilnehmer (und Wegfall von Kollisionen im Vollduplex) — NICHT zwingend zu geringerer Latenz!",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-243",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: IP, TCP & Protokolle",
+    "difficulty": "Mittel",
+    "front": "Wie berechnet man Netzadresse, Host-Teil und max. Host-Anzahl bei IPv4/CIDR (z.B. /27)?",
+    "back": "Netzadresse = IP AND Maske; Host-Teil = IP AND (NOT Maske). Max. Hosts = 2^(32−n) − 2 (bei /27: 2^5 − 2 = 30, da Netzadresse und Broadcast reserviert sind).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-244",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: IP, TCP & Protokolle",
+    "difficulty": "Mittel",
+    "front": "Welche Änderungen nimmt ein Router (ohne NAT) beim Weiterleiten eines Pakets vor?",
+    "back": "Er ersetzt die Layer-2-MAC-Adresse (für den nächsten Hop) und vermindert den TTL-Wert — Ziel-IP und TCP-Port bleiben unverändert!",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-245",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: IP, TCP & Protokolle",
+    "difficulty": "Mittel",
+    "front": "Wie funktioniert IP-Fragmentierung mit MTU, MF-Flag und Fragment Offset (FO)?",
+    "back": "Ist Paket > MTU, wird Nutzlast geteilt: MF=1 bei weiteren Fragmenten, MF=0 beim letzten; FO zählt in 8-Byte-Schritten ab 0 (z.B. ab Byte 512 -> FO = 64).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-246",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: IP, TCP & Protokolle",
+    "difficulty": "Leicht",
+    "front": "Wozu dient ARP (Address Resolution Protocol) und wie arbeitet es?",
+    "back": "Interface zwischen Layer 2 & 3: ermittelt MAC-Adresse zu bekannter IP per Layer-2-Broadcast („Who-has ...?“); Antwort per Unicast und Speicherung im ARP-Cache.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-247",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: IP, TCP & Protokolle",
+    "difficulty": "Leicht",
+    "front": "Nenne die zwei in VL 14 behandelten privaten IPv4-Netze (RFC 1918) und die 4 DHCP-Schritte.",
+    "back": "Privat (RFC 1918): 10.0.0.0/8 und 192.168.0.0/16 (nicht öffentlich geroutet). DHCP (RFC 2131): 1. Discovery (Broadcast), 2. Offer, 3. Request, 4. Acknowledge (DORA).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-248",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: IP, TCP & Protokolle",
+    "difficulty": "Mittel",
+    "front": "Wie definiert sich eine TCP-Verbindung (4-Tupel) und wie läuft der Drei-Wege-Handshake ab?",
+    "back": "4-Tupel: (Quell-IP, Quell-Port, Ziel-IP, Ziel-Port). 3-Wege-Handshake: 1. SYN (seq=x), 2. SYN-ACK (ack=x+1, seq=y), 3. ACK (ack=y+1, seq=x+1).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-249",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: IP, TCP & Protokolle",
+    "difficulty": "Leicht",
+    "front": "Worin unterscheiden sich TCP (RFC 793), UDP (RFC 768) und ICMP (RFC 792)?",
+    "back": "TCP: verbindungsorientiert, zuverlässig, Reihenfolge, Flusskontrolle. UDP: verbindungslos, unzuverlässig, verzögerungsarm (Telefonie, DNS). ICMP: Diagnose/Fehler (Ping, Traceroute).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-250",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: IP, TCP & Protokolle",
+    "difficulty": "Leicht",
+    "front": "Ordne die Standard-TCP-Ports zu: SSH, FTP (Data/Ctrl), SMTP, HTTP, POP3, IMAP.",
+    "back": "FTP-Data: 20, FTP-Ctrl: 21, SSH: 22, SMTP: 25, HTTP: 80, POP3: 110, IMAP: 143 (Low Ports < 1024 benötigen Systemprivilegien).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-251",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computernetze: IP, TCP & Protokolle",
+    "difficulty": "Mittel",
+    "front": "Wozu dient MIME bei E-Mails und wie arbeitet Base64?",
+    "back": "SMTP überträgt klassisch nur 7-Bit-ASCII. MIME ergänzt Content-Types sowie quoted-printable (=FC für ü) und Base64 (wandelt 3×8 Bit in 4×6 Bit aus 64 ASCII-Zeichen).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-252",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Fallen & Bash",
+    "difficulty": "Schwer",
+    "front": "EvaExam-Falle: Was ergibt MOV A, 10011b; MUL 2; ADD A, 255; ADD A, 5 im 8-Bit-Assembler?",
+    "back": "A = 42! 10011b = 19 -> *2 = 38 -> +255 = 293 mod 256 = 37 (8-Bit-Überlauf entspricht -1!) -> +5 = 42!",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-253",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Fallen & Bash",
+    "difficulty": "Mittel",
+    "front": "EvaExam-Falle: Kann ein DEA ohne Zustände existieren oder ein NEA unendlich viele Zustände haben?",
+    "back": "Beides FALSCH! Ein DEA hat immer mindestens einen Startzustand s0 (also nie 0 Zustände), und jeder endliche Automat (DEA wie NEA) hat stets ENDLICH viele Zustände.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-254",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Fallen & Bash",
+    "difficulty": "Mittel",
+    "front": "EvaExam-Falle: Welche Datenmenge haben 1000 Festplatten mit je 1 GiB?",
+    "back": "Weniger als 1 TiB! (1 TiB = 1024 GiB, also sind 1000 GiB < 1 TiB, aber größer als 1000 GB).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-255",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Fallen & Bash",
+    "difficulty": "Leicht",
+    "front": "Was ist der Unterschied zwischen > und >> sowie zwischen rm -r und rmdir in der Bash?",
+    "back": "> überschreibt eine Datei (ohne Rückfrage), >> hängt an. rmdir löscht nur leere Verzeichnisse; rm -r löscht Verzeichnisse rekursiv samt Inhalt (ohne Papierkorb!).",
     "isCustom": false
   }
 ];

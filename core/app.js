@@ -44,6 +44,40 @@ function showToast(msg, type = 'info') {
   }, 2600);
 }
 
+function formatJavaForDisplay(code) {
+  if (!code) return '';
+  try {
+    if (typeof JavaFormatter !== 'undefined' && typeof JavaFormatter.format === 'function') {
+      const formatted = JavaFormatter.format(code);
+      if (formatted && formatted.trim()) return formatted;
+    }
+  } catch (e) {}
+  return String(code).trim();
+}
+
+function renderFormattedCodeBlock(code, isJava) {
+  const clean = isJava ? formatJavaForDisplay(code) : String(code || '').trim();
+  const lines = clean.split('\n');
+  const gutter = lines.map((_, idx) => `<div class="select-none text-right pr-3 text-ide-muted/45">${idx + 1}</div>`).join('');
+  const body = isJava ? highlightJava(clean) : escapeHtml(clean);
+  return `
+    <div class="rounded-xl bg-[#090612] border border-ide-border/90 overflow-hidden mt-auto">
+      <div class="px-3 py-1.5 border-b border-ide-border/70 bg-ide-elevated/50 flex items-center justify-between text-[10px] font-mono text-ide-muted">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-ide-red/70"></span>
+          <span class="w-2 h-2 rounded-full bg-ide-yellow/70"></span>
+          <span class="w-2 h-2 rounded-full bg-ide-green/70"></span>
+          <span class="ml-1.5 uppercase tracking-wider text-ide-blue/80 font-semibold">${isJava ? 'Java' : 'Übersicht'}</span>
+        </div>
+        <span>${lines.length} ${lines.length === 1 ? 'Zeile' : 'Zeilen'}</span>
+      </div>
+      <div class="p-3.5 overflow-x-auto flex font-mono text-xs leading-6">
+        <div class="border-r border-ide-border/50 mr-3 shrink-0">${gutter}</div>
+        <pre class="whitespace-pre text-ide-text m-0">${body}</pre>
+      </div>
+    </div>`;
+}
+
 function highlightJava(code) {
   const tokens = [];
   let i = 0;
@@ -96,7 +130,7 @@ const STORAGE_KEY = 'study_code_trainer_v5';
 const PROPOSALS_KEY = 'study_code_trainer_snippet_proposals_v1';
 
 const state = {
-  mainView: 'cheatsheet',
+  mainView: 'home',
   returnView: 'exercises',
   workspaceMode: 'single',   // 'single' | 'timed'
   timedKind: 'exam',         // 'exam' | 'klausur'
@@ -224,6 +258,11 @@ function applySubjectLabels() {
   document.getElementById('nav-sheets-label').textContent = subj.navLabels.sheets;
   document.getElementById('nav-projects-label').textContent = subj.navLabels.projects;
   document.getElementById('nav-info')?.classList.toggle('hidden', subj.mode !== 'code-java');
+  const hasExams = (subj.getExamGroups() || []).length > 0;
+  const hasKlausuren = (subj.getKlausuren() || []).length > 0;
+  document.getElementById('nav-exams')?.classList.toggle('hidden', !hasExams);
+  document.getElementById('nav-klausuren')?.classList.toggle('hidden', !hasKlausuren);
+  document.querySelectorAll('#view-cheatsheet button[onclick*="klausuren"]').forEach(b => b.classList.toggle('hidden', !hasKlausuren));
   const vls = (window.LECTURES_BY_SUBJECT && window.LECTURES_BY_SUBJECT[subj.id]) || [];
   const lb = document.getElementById('nav-lectures-badge'); if (lb) lb.textContent = String(vls.length);
 
@@ -247,6 +286,8 @@ function applySubjectLabels() {
   document.getElementById('projects-hero-sub').textContent = subj.hero.projectsSub;
 
   document.getElementById('soop-pyramid-tools').classList.toggle('hidden', !subj.hasPyramids);
+  const sbPill = document.getElementById('sidebar-subject-pill');
+  if (sbPill) sbPill.textContent = `${subj.icon ? subj.icon + ' ' : ''}${subj.name}`;
 }
 
 function onSubjectChange(id) {
@@ -276,6 +317,11 @@ function onSubjectChange(id) {
 }
 
 function switchMainView(view) {
+  const curSubj = activeSubject();
+  if (curSubj) {
+    if (view === 'exams' && (curSubj.getExamGroups() || []).length === 0) view = 'exercises';
+    if (view === 'klausuren' && (curSubj.getKlausuren() || []).length === 0) view = 'exercises';
+  }
   if (state.mainView === 'workspace' && view !== 'workspace') {
     saveCurrentEditorCode();
     stopTimer();
@@ -284,9 +330,40 @@ function switchMainView(view) {
 
   if (view !== 'lectures') PodcastPlayer.stop();
   closeMobileDrawer();
-  document.getElementById('app-sidebar')?.classList.toggle('xl:hidden', view === 'workspace');
 
-  ['cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'calendar', 'stats', 'sync', 'info', 'workspace'].forEach(v => {
+  const isHome = view === 'home';
+  const isGlobalTool = ['flashcards', 'calendar', 'stats', 'sync'].includes(view);
+  const isSubjectView = !isHome && !isGlobalTool;
+
+  // Sidebar nur innerhalb eines Fachs anzeigen (und im Workspace auf Desktop ausblenden)
+  const sidebarEl = document.getElementById('app-sidebar');
+  if (sidebarEl) {
+    sidebarEl.classList.toggle('hidden', !isSubjectView);
+    sidebarEl.classList.toggle('xl:block', isSubjectView && view !== 'workspace');
+    sidebarEl.classList.toggle('xl:hidden', !isSubjectView || view === 'workspace');
+  }
+
+  // Drawer-Button & Fach-Switcher & Erklärmodus nur in Fach-Ansichten anzeigen
+  const drawerBtn = document.getElementById('btn-drawer-toggle');
+  if (drawerBtn) {
+    drawerBtn.classList.toggle('hidden', !isSubjectView);
+    drawerBtn.classList.toggle('flex', isSubjectView);
+  }
+  const subjWrap = document.getElementById('header-subject-wrap');
+  if (subjWrap) {
+    subjWrap.classList.toggle('hidden', !isSubjectView);
+    subjWrap.classList.toggle('flex', isSubjectView);
+  }
+  const explainBtn = document.getElementById('btn-explain-mode');
+  if (explainBtn) {
+    explainBtn.classList.toggle('hidden', isHome);
+    explainBtn.classList.toggle('flex', !isHome);
+  }
+
+  // Zurück-zur-Startseite-Leiste bei fachübergreifenden Tools
+  document.getElementById('global-back-bar')?.classList.toggle('hidden', !isGlobalTool);
+
+  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'calendar', 'stats', 'sync', 'info', 'workspace'].forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle('hidden', v !== view);
   });
@@ -295,19 +372,20 @@ function switchMainView(view) {
   const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2 shrink-0 text-ide-muted hover:text-white hover:bg-ide-surface/80 border border-transparent';
   const navHighlight = view === 'workspace' ? state.returnView : view;
 
-  ['cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'calendar', 'stats', 'sync', 'info'].forEach(n => {
+  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'calendar', 'stats', 'sync', 'info'].forEach(n => {
     const btn = document.getElementById(`nav-${n}`);
     if (btn) btn.className = navHighlight === n ? activeCls : idleCls;
   });
 
   // Mobile bottom nav highlight
-  ['cheatsheet', 'lectures', 'exercises', 'flashcards', 'klausuren'].forEach(m => {
+  ['home', 'lectures', 'exercises', 'flashcards', 'klausuren'].forEach(m => {
     const mb = document.getElementById(`mnav-${m}`);
     if (mb) mb.className = navHighlight === m
       ? 'flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-ide-blue'
       : 'flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-ide-muted';
   });
 
+  if (view === 'home') renderHomeView();
   if (view === 'cheatsheet') renderCheatsheetCards();
   if (view === 'lectures') renderLecturesView();
   if (view === 'flashcards') FlashcardsHub.render();
@@ -365,7 +443,7 @@ function renderPyramidConfigurator() {
           : 'pyr-btn flex-1 py-1 rounded-lg text-xs font-semibold border transition bg-ide-surface text-ide-muted border-ide-border hover:text-white';
       });
     });
-  currentPyrJavaCode = generatePyramidJava(pyrConfig);
+  currentPyrJavaCode = formatJavaForDisplay(generatePyramidJava(pyrConfig));
   document.getElementById('pyr-ascii-output').textContent = generatePyramidAscii(pyrConfig);
   document.getElementById('pyr-java-code').innerHTML = highlightJava(currentPyrJavaCode);
   const labels = { left: 'Links', right: 'Rechts', center: 'Zentriert', filled: 'Befüllt', hollow: 'Hohl', normal: 'Normal', inverted: 'Verkehrt' };
@@ -389,10 +467,10 @@ function renderComplexPyramids() {
   const cur = COMPLEX_PYRAMIDS[activeComplexIdx];
   document.getElementById('complex-pyr-formula').innerHTML = cur.formulaHtml;
   document.getElementById('complex-pyr-ascii').textContent = cur.generate(complexPyrHeight);
-  document.getElementById('complex-pyr-code').innerHTML = highlightJava(cur.code);
+  document.getElementById('complex-pyr-code').innerHTML = highlightJava(formatJavaForDisplay(cur.code));
 }
 
-function copyComplexPyramidCode() { copyTextToClipboard(COMPLEX_PYRAMIDS[activeComplexIdx].code, 'Code kopiert!'); }
+function copyComplexPyramidCode() { copyTextToClipboard(formatJavaForDisplay(COMPLEX_PYRAMIDS[activeComplexIdx].code), 'Code kopiert!'); }
 
 function renderCheatsheetCards() {
   const subj = activeSubject();
@@ -415,9 +493,7 @@ function renderCheatsheetCards() {
       </div>
       <div class="p-4 flex-1 flex flex-col">
         ${card.htmlBefore || ''}
-        <div class="rounded-xl bg-ide-bg border border-ide-border p-3.5 overflow-x-auto mt-auto">
-          <pre class="font-mono text-xs leading-relaxed text-ide-text whitespace-pre-wrap">${subj.mode === 'code-java' ? highlightJava(card.code) : escapeHtml(card.code)}</pre>
-        </div>
+        ${renderFormattedCodeBlock(card.code, subj.mode === 'code-java')}
       </div>
     </article>
   `).join('');
@@ -425,7 +501,7 @@ function renderCheatsheetCards() {
 
 function copyCheatsheetCard(idx) {
   const cards = activeSubject().getCheatsheetCards();
-  if (cards[idx]) copyTextToClipboard(cards[idx].code, 'Kopiert!');
+  if (cards[idx]) copyTextToClipboard(activeSubject().mode === 'code-java' ? formatJavaForDisplay(cards[idx].code) : cards[idx].code, 'Kopiert!');
 }
 
 /* =========================================================================
@@ -1780,12 +1856,21 @@ function renderDebuggerPanel(finished = false) {
     return;
   }
   const entries = Object.entries(st.step.vars);
+  const prevVars = (st.prev && st.prev.vars) ? st.prev.vars : {};
   const varsHtml = entries.length === 0 ? '<div class="text-ide-muted">Keine lokalen Variablen im Scope.</div>'
-    : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">' + entries.map(([k, v]) => `
-        <div class="px-2.5 py-1 rounded bg-ide-surface border border-ide-border flex justify-between gap-2">
+    : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">' + entries.map(([k, v]) => {
+        const valStr = Array.isArray(v) ? JSON.stringify(v) : String(v);
+        const prevStr = prevVars[k] !== undefined ? (Array.isArray(prevVars[k]) ? JSON.stringify(prevVars[k]) : String(prevVars[k])) : null;
+        const changed = prevStr !== null && prevStr !== valStr;
+        return `
+        <div class="px-2.5 py-1 rounded bg-ide-surface border ${changed ? 'border-ide-green/70 bg-ide-green/10' : 'border-ide-border'} flex justify-between gap-2">
           <span class="text-ide-cyan font-bold">${escapeHtml(k)}</span>
-          <span class="text-ide-green truncate">${escapeHtml(Array.isArray(v) ? JSON.stringify(v) : String(v))}</span>
-        </div>`).join('') + '</div>';
+          <span class="${changed ? 'text-ide-green font-bold' : 'text-ide-text'} truncate">${escapeHtml(valStr)}${changed ? ' ●' : ''}</span>
+        </div>`;
+      }).join('') + '</div>';
+  const codeLineHtml = st.step.codeLine !== undefined
+    ? `<div class="px-2.5 py-1.5 rounded-lg bg-ide-orange/10 border border-ide-orange/35 text-xs font-mono text-ide-text truncate"><span class="text-ide-orange font-bold mr-2">Z.${st.step.line} →</span>${escapeHtml(st.step.codeLine.trim())}</div>`
+    : '';
   panel.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-ide-border">
       <div class="flex gap-1.5">
@@ -1796,6 +1881,7 @@ function renderDebuggerPanel(finished = false) {
       </div>
       <span class="text-[11px] text-ide-orange font-bold">Zeile ${st.step.line} · Schritt ${st.stepIndex + 1}/${st.totalSteps}${finished ? ' (Ende)' : ''}</span>
     </div>
+    ${codeLineHtml}
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
       <div class="md:col-span-7">${varsHtml}</div>
       <div class="md:col-span-5"><pre class="p-2 rounded bg-ide-surface border border-ide-border text-ide-text whitespace-pre overflow-x-auto min-h-[50px]">${escapeHtml(st.step.stdout || '(keine Ausgabe)')}</pre></div>
@@ -2137,7 +2223,7 @@ function renderLecturesView() {
           <div class="space-y-2">
             <h4 class="text-sm sm:text-base font-bold text-white">${escapeHtml(sec.heading)}</h4>
             <p class="text-xs sm:text-sm text-ide-text/90 leading-relaxed">${GlossaryEngine.annotateText(sec.body)}</p>
-            ${sec.formula ? `<pre class="p-3.5 rounded-xl bg-ide-bg border border-ide-border font-mono text-xs text-ide-green overflow-x-auto whitespace-pre-wrap">${escapeHtml(sec.formula)}</pre>` : ''}
+            ${sec.formula ? (subj.mode === 'code-java' ? renderFormattedCodeBlock(sec.formula, true) : `<pre class="p-3.5 rounded-xl bg-ide-bg border border-ide-border font-mono text-xs text-ide-green overflow-x-auto whitespace-pre">${escapeHtml(sec.formula)}</pre>`) : ''}
           </div>
         `).join('')}
 
@@ -2208,6 +2294,164 @@ function updateHeaderNextEvent() {
   }
 }
 
+function enterSubject(subjectId, targetView = 'cheatsheet') {
+  if (activeSubject()?.id !== subjectId) {
+    SubjectRegistry.setActive(subjectId);
+    const subj = activeSubject();
+    state.exSection = 'all';
+    state.exDiff = 'Alle';
+    state.exTag = 'Alle';
+    state.activeLectureId = null;
+    state.klausurLevel = 'all';
+    const groups = subj.getExamGroups();
+    state.activeExamGroup = groups.length ? groups[0].id : null;
+    const sheets = subj.getSheets();
+    state.activeSheetId = sheets.length ? sheets[0].id : null;
+    const projects = subj.getProjects();
+    state.activeProjectId = projects.length ? projects[0].id : null;
+    renderSubjectSwitcher();
+    applySubjectLabels();
+    updateGlobalBadges();
+  }
+  switchMainView(targetView);
+}
+
+function renderHomeView() {
+  const root = document.getElementById('home-root');
+  if (!root) return;
+  const prof = typeof ProfileEngine !== 'undefined' ? ProfileEngine.getActiveProfile() : null;
+  const name = prof ? prof.name : 'Student';
+  const avatar = prof ? prof.avatar : '🎓';
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Guten Morgen' : (hour < 18 ? 'Guten Tag' : 'Guten Abend');
+  const allSubjects = SubjectRegistry.getAll();
+  const nextEvent = (typeof CalendarStats !== 'undefined' && CalendarStats.getNextEventSummary) ? CalendarStats.getNextEventSummary() : null;
+
+  const subjectAccents = {
+    soop: { border: 'hover:border-[#2de2e6]/70', bg: 'bg-[#2de2e6]/10', text: 'text-[#2de2e6]', bar: 'from-[#2de2e6] to-[#00f5d4]' },
+    gdi:  { border: 'hover:border-[#ff5e9c]/70', bg: 'bg-[#ff5e9c]/10', text: 'text-[#ff5e9c]', bar: 'from-[#ff5e9c] to-[#ff9e64]' },
+    mathe:{ border: 'hover:border-[#ffd166]/70', bg: 'bg-[#ffd166]/10', text: 'text-[#ffd166]', bar: 'from-[#ffd166] to-[#ff9e64]' },
+    bwl:  { border: 'hover:border-[#38ef7d]/70', bg: 'bg-[#38ef7d]/10', text: 'text-[#38ef7d]', bar: 'from-[#38ef7d] to-[#2de2e6]' },
+    egov: { border: 'hover:border-[#a855f7]/70', bg: 'bg-[#a855f7]/10', text: 'text-[#c084fc]', bar: 'from-[#a855f7] to-[#ff5e9c]' },
+    mci:  { border: 'hover:border-[#ff9e64]/70', bg: 'bg-[#ff9e64]/10', text: 'text-[#ff9e64]', bar: 'from-[#ff9e64] to-[#ffd166]' },
+  };
+
+  const subjectCardsHtml = allSubjects.map(s => {
+    const exs = s.getExercises ? s.getExercises() : [];
+    const solved = exs.filter(e => state.solvedIds[e.id]).length;
+    const pct = exs.length ? Math.round((solved / exs.length) * 100) : 0;
+    const vls = (window.LECTURES_BY_SUBJECT && window.LECTURES_BY_SUBJECT[s.id]) ? window.LECTURES_BY_SUBJECT[s.id].length : 0;
+    const acc = subjectAccents[s.id] || subjectAccents.soop;
+    const metaText = s.mode === 'code-java'
+      ? `Java IDE · ${vls} VL · ${exs.length} Aufgaben`
+      : `${vls} Vorlesungen · ${exs.length} Aufgaben`;
+
+    return `
+      <button type="button" onclick="enterSubject('${s.id}')"
+        class="group text-left rounded-2xl bg-ide-surface/90 hover:bg-ide-elevated/90 border border-ide-border ${acc.border} p-5 transition-all duration-200 hover:-translate-y-1 shadow-lg flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="w-11 h-11 rounded-xl ${acc.bg} border border-white/5 flex items-center justify-center text-2xl">
+              ${s.icon || '📘'}
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-ide-bg border border-ide-border font-mono text-[11px] font-bold ${solved > 0 ? 'text-ide-green' : 'text-ide-muted'}">
+              ${solved}/${exs.length}
+            </span>
+          </div>
+          <div>
+            <h3 class="font-display text-base font-bold text-white group-hover:text-ide-blue transition leading-snug">${escapeHtml(s.name)}</h3>
+            <p class="text-xs text-ide-muted mt-1">${escapeHtml(metaText)}</p>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="h-1.5 rounded-full bg-ide-bg overflow-hidden">
+            <div class="h-full rounded-full bg-gradient-to-r ${acc.bar} transition-all duration-300" style="width: ${pct}%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-ide-muted font-mono">${pct}% gelöst</span>
+            <span class="${acc.text} font-bold opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition">Öffnen →</span>
+          </div>
+        </div>
+      </button>`;
+  }).join('');
+
+  root.innerHTML = `
+    <div class="max-w-5xl mx-auto space-y-10 py-2 sm:py-6">
+
+      <!-- Begrüßung -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-ide-border/60">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-ide-blue">
+            <span>${escapeHtml(avatar)}</span><span>${greeting}</span>
+          </div>
+          <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Hallo ${escapeHtml(name)} 👋
+          </h1>
+          <p class="text-sm text-ide-muted">
+            Wähle ein Fach aus, um zu lernen — oder starte direkt ein fachübergreifendes Tool.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          ${nextEvent && nextEvent.label ? `
+            <button onclick="switchMainView('calendar')" class="px-3.5 py-2 rounded-xl bg-ide-yellow/10 hover:bg-ide-yellow/20 border border-ide-yellow/35 text-xs font-semibold text-ide-yellow transition">
+              📅 ${escapeHtml(nextEvent.label)}
+            </button>` : ''}
+          <button onclick="ProfileEngine.openProfileSelectorScreen()" class="px-3.5 py-2 rounded-xl bg-ide-surface hover:bg-ide-elevated border border-ide-border text-xs font-semibold text-ide-muted hover:text-white transition">
+            👥 Profil wechseln
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. Fächer -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-sm font-bold uppercase tracking-widest text-ide-muted">Deine Fächer</h2>
+          <span class="text-xs text-ide-muted/80">${allSubjects.length} Module · 1. Semester</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${subjectCardsHtml}
+        </div>
+      </div>
+
+      <!-- 2. Fachübergreifend -->
+      <div class="space-y-4">
+        <h2 class="font-display text-sm font-bold uppercase tracking-widest text-ide-muted">Fachübergreifend</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <button onclick="switchMainView('flashcards')" class="group text-left p-4 rounded-2xl bg-ide-surface/80 hover:bg-ide-elevated border border-ide-border hover:border-ide-purple/60 transition flex items-start gap-3">
+            <span class="text-2xl leading-none mt-0.5">🗂️</span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white group-hover:text-ide-purple transition">Karteikarten-Mix</div>
+              <div class="text-xs text-ide-muted mt-0.5">Alle Fächer kombinieren</div>
+            </div>
+          </button>
+          <button onclick="switchMainView('calendar')" class="group text-left p-4 rounded-2xl bg-ide-surface/80 hover:bg-ide-elevated border border-ide-border hover:border-ide-yellow/60 transition flex items-start gap-3">
+            <span class="text-2xl leading-none mt-0.5">📅</span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white group-hover:text-ide-yellow transition">Kalender</div>
+              <div class="text-xs text-ide-muted mt-0.5">Klausuren &amp; Abgaben</div>
+            </div>
+          </button>
+          <button onclick="switchMainView('stats')" class="group text-left p-4 rounded-2xl bg-ide-surface/80 hover:bg-ide-elevated border border-ide-border hover:border-ide-green/60 transition flex items-start gap-3">
+            <span class="text-2xl leading-none mt-0.5">📈</span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white group-hover:text-ide-green transition">Statistik</div>
+              <div class="text-xs text-ide-muted mt-0.5">Fortschritt &amp; Lernzeit</div>
+            </div>
+          </button>
+          <button onclick="switchMainView('sync')" class="group text-left p-4 rounded-2xl bg-ide-surface/80 hover:bg-ide-elevated border border-ide-border hover:border-ide-blue/60 transition flex items-start gap-3">
+            <span class="text-2xl leading-none mt-0.5">🔄</span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white group-hover:text-ide-blue transition">Update &amp; Teilen</div>
+              <div class="text-xs text-ide-muted mt-0.5">PDFs &amp; JSON einspielen</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  `;
+}
+
 function onProfileActivated(profile) {
   loadStorage();
   if (typeof AssessmentEngine !== 'undefined' && AssessmentEngine.reloadFromProfile) {
@@ -2221,9 +2465,7 @@ function onProfileActivated(profile) {
   }
   updateHeaderNextEvent();
   updateGlobalBadges();
-  if (state.mainView && state.mainView !== 'workspace') {
-    switchMainView(state.mainView);
-  }
+  switchMainView('home');
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -2246,7 +2488,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateHeaderNextEvent();
   switchBottomTab('terminal');
   JavaAutocomplete.init(codeEditorEl, document.getElementById('autocomplete-popup'), document.getElementById('autocomplete-list'));
-  switchMainView('cheatsheet');
+  switchMainView('home');
 
   setInterval(() => {
     if (!document.hidden && typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {

@@ -1,16 +1,13 @@
 /* =========================================================================
-   CORE/AUTOCOMPLETE.JS — ADAPTIVES VS CODE JAVA INTELLISENSE
-   - Nur echte VS-Code-Java-Snippets (Red Hat Java Extension)
-   - Alle primitiven Datentypen & Java-Keywords (int, double, boolean, char...)
+   CORE/AUTOCOMPLETE.JS — ADAPTIVES VS CODE JAVA INTELLISENSE (v11)
+   - Dynamische Schleifenvariablen (i -> j -> k -> m -> n) bei Verschachtelung
+   - Kein doppeltes Leerzeichen / kein doppeltes Semikolon beim Einfügen
    - Live-Analyse des eigenen Codes (Variablen, Parameter, Methoden, Klassen)
-   - Typsensitive Punkt-Vervollständigung (meinStr., meinScan., meinArr.)
-   - Anbindung an benutzerdefinierte, geprüfte Snippets (Info & Snippets)
    ========================================================================= */
 
 const JavaAutocomplete = (function () {
   const CUSTOM_SNIPPETS_KEY = 'study_code_trainer_custom_snippets_v1';
 
-  // Echte VS Code Java Snippets (keine unrealistischen Testat-Cheats)
   const BUILTIN_SNIPPETS = [
     { id: 'bi-sysout', trigger: 'sysout', label: 'sysout', kind: 'Snippet', detail: 'System.out.println()', insert: 'System.out.println($0);' },
     { id: 'bi-sout', trigger: 'sout', label: 'sout', kind: 'Snippet', detail: 'System.out.println()', insert: 'System.out.println($0);' },
@@ -18,8 +15,8 @@ const JavaAutocomplete = (function () {
     { id: 'bi-souf', trigger: 'souf', label: 'souf', kind: 'Snippet', detail: 'System.out.printf()', insert: 'System.out.printf("$0%n");' },
     { id: 'bi-main', trigger: 'main', label: 'main', kind: 'Snippet', detail: 'public static void main', insert: 'public static void main(String[] args) {\n    $0\n}' },
     { id: 'bi-psvm', trigger: 'psvm', label: 'psvm', kind: 'Snippet', detail: 'public static void main', insert: 'public static void main(String[] args) {\n    $0\n}' },
-    { id: 'bi-fori', trigger: 'fori', label: 'fori', kind: 'Snippet', detail: 'for (int i = 0; i < ...; i++)', insert: 'for (int i = 0; i < $0; i++) {\n    \n}' },
-    { id: 'bi-for', trigger: 'for', label: 'for (Index-Schleife)', kind: 'Snippet', detail: 'for (int i = 0; i < ...; i++)', insert: 'for (int i = 0; i < $0; i++) {\n    \n}' },
+    { id: 'bi-fori', trigger: 'fori', label: 'fori', kind: 'Snippet', detail: 'for (int i/j/k = 0; ...)', dynamicFor: true, insert: 'for (int $VAR = 0; $VAR < $0; $VAR++) {\n    \n}' },
+    { id: 'bi-for', trigger: 'for', label: 'for (Index-Schleife)', kind: 'Snippet', detail: 'for (int i/j/k = 0; ...)', dynamicFor: true, insert: 'for (int $VAR = 0; $VAR < $0; $VAR++) {\n    \n}' },
     { id: 'bi-foreach', trigger: 'foreach', label: 'foreach', kind: 'Snippet', detail: 'for (Typ x : sammlung)', insert: 'for ($0 : ) {\n    \n}' },
     { id: 'bi-while', trigger: 'while', label: 'while', kind: 'Snippet', detail: 'while (...) { }', insert: 'while ($0) {\n    \n}' },
     { id: 'bi-dowhile', trigger: 'dowhile', label: 'dowhile', kind: 'Snippet', detail: 'do { } while (...);', insert: 'do {\n    $0\n} while ();' },
@@ -29,21 +26,19 @@ const JavaAutocomplete = (function () {
     { id: 'bi-trycatch', trigger: 'trycatch', label: 'trycatch', kind: 'Snippet', detail: 'try { } catch (Exception e) { }', insert: 'try {\n    $0\n} catch (Exception e) {\n    \n}' },
   ];
 
-  // Primitive Datentypen, Standard-Klassen & Java-Keywords (Java 8/11)
+  // Ohne erzwungene Leerzeichen bei Typen/Klassen (verhindert "int []" oder doppelte Spaces)
   const KEYWORDS_AND_TYPES = [
-    // Primitive Typen
-    { trigger: 'int', label: 'int', kind: 'Typ', detail: '32-Bit Ganzzahl', insert: 'int $0' },
-    { trigger: 'double', label: 'double', kind: 'Typ', detail: '64-Bit Gleitkommazahl', insert: 'double $0' },
-    { trigger: 'boolean', label: 'boolean', kind: 'Typ', detail: 'true / false', insert: 'boolean $0' },
-    { trigger: 'char', label: 'char', kind: 'Typ', detail: 'Einzelnes Zeichen', insert: 'char $0' },
-    { trigger: 'long', label: 'long', kind: 'Typ', detail: '64-Bit Ganzzahl', insert: 'long $0' },
-    { trigger: 'float', label: 'float', kind: 'Typ', detail: '32-Bit Gleitkommazahl', insert: 'float $0' },
-    { trigger: 'byte', label: 'byte', kind: 'Typ', detail: '8-Bit Ganzzahl', insert: 'byte $0' },
-    { trigger: 'short', label: 'short', kind: 'Typ', detail: '16-Bit Ganzzahl', insert: 'short $0' },
-    { trigger: 'void', label: 'void', kind: 'Keyword', detail: 'Kein Rückgabewert', insert: 'void $0' },
-    // Standard-Klassen
-    { trigger: 'String', label: 'String', kind: 'Klasse', detail: 'java.lang.String', insert: 'String $0' },
-    { trigger: 'Scanner', label: 'Scanner', kind: 'Klasse', detail: 'java.util.Scanner', insert: 'Scanner $0' },
+    { trigger: 'int', label: 'int', kind: 'Typ', detail: '32-Bit Ganzzahl', insert: 'int$0' },
+    { trigger: 'double', label: 'double', kind: 'Typ', detail: '64-Bit Gleitkommazahl', insert: 'double$0' },
+    { trigger: 'boolean', label: 'boolean', kind: 'Typ', detail: 'true / false', insert: 'boolean$0' },
+    { trigger: 'char', label: 'char', kind: 'Typ', detail: 'Einzelnes Zeichen', insert: 'char$0' },
+    { trigger: 'long', label: 'long', kind: 'Typ', detail: '64-Bit Ganzzahl', insert: 'long$0' },
+    { trigger: 'float', label: 'float', kind: 'Typ', detail: '32-Bit Gleitkommazahl', insert: 'float$0' },
+    { trigger: 'byte', label: 'byte', kind: 'Typ', detail: '8-Bit Ganzzahl', insert: 'byte$0' },
+    { trigger: 'short', label: 'short', kind: 'Typ', detail: '16-Bit Ganzzahl', insert: 'short$0' },
+    { trigger: 'void', label: 'void', kind: 'Keyword', detail: 'Kein Rückgabewert', insert: 'void$0' },
+    { trigger: 'String', label: 'String', kind: 'Klasse', detail: 'java.lang.String', insert: 'String$0' },
+    { trigger: 'Scanner', label: 'Scanner', kind: 'Klasse', detail: 'java.util.Scanner', insert: 'Scanner$0' },
     { trigger: 'System', label: 'System', kind: 'Klasse', detail: 'java.lang.System', insert: 'System.$0' },
     { trigger: 'Math', label: 'Math', kind: 'Klasse', detail: 'java.lang.Math', insert: 'Math.$0' },
     { trigger: 'Arrays', label: 'Arrays', kind: 'Klasse', detail: 'java.util.Arrays', insert: 'Arrays.$0' },
@@ -51,18 +46,17 @@ const JavaAutocomplete = (function () {
     { trigger: 'Character', label: 'Character', kind: 'Klasse', detail: 'java.lang.Character', insert: 'Character.$0' },
     { trigger: 'Integer', label: 'Integer', kind: 'Klasse', detail: 'java.lang.Integer', insert: 'Integer.$0' },
     { trigger: 'Double', label: 'Double', kind: 'Klasse', detail: 'java.lang.Double', insert: 'Double.$0' },
-    { trigger: 'StringBuilder', label: 'StringBuilder', kind: 'Klasse', detail: 'java.lang.StringBuilder', insert: 'StringBuilder $0' },
+    { trigger: 'StringBuilder', label: 'StringBuilder', kind: 'Klasse', detail: 'java.lang.StringBuilder', insert: 'StringBuilder$0' },
     { trigger: 'IllegalArgumentException', label: 'IllegalArgumentException', kind: 'Klasse', detail: 'java.lang.IllegalArgumentException', insert: 'IllegalArgumentException("$0")' },
-    // Keywords
-    { trigger: 'public', label: 'public', kind: 'Keyword', detail: 'Sichtbarkeit: öffentlich', insert: 'public $0' },
-    { trigger: 'private', label: 'private', kind: 'Keyword', detail: 'Sichtbarkeit: privat', insert: 'private $0' },
-    { trigger: 'protected', label: 'protected', kind: 'Keyword', detail: 'Sichtbarkeit: Unterklassen', insert: 'protected $0' },
-    { trigger: 'static', label: 'static', kind: 'Keyword', detail: 'Klassenmethode/-attribut', insert: 'static $0' },
-    { trigger: 'final', label: 'final', kind: 'Keyword', detail: 'Konstante / nicht änderbar', insert: 'final $0' },
-    { trigger: 'class', label: 'class', kind: 'Keyword', detail: 'Klassendeklaration', insert: 'class $0' },
-    { trigger: 'extends', label: 'extends', kind: 'Keyword', detail: 'Vererbung (Oberklasse)', insert: 'extends $0' },
+    { trigger: 'public', label: 'public', kind: 'Keyword', detail: 'Sichtbarkeit: öffentlich', insert: 'public $0', trimSpaceIfNext: true },
+    { trigger: 'private', label: 'private', kind: 'Keyword', detail: 'Sichtbarkeit: privat', insert: 'private $0', trimSpaceIfNext: true },
+    { trigger: 'protected', label: 'protected', kind: 'Keyword', detail: 'Sichtbarkeit: Unterklassen', insert: 'protected $0', trimSpaceIfNext: true },
+    { trigger: 'static', label: 'static', kind: 'Keyword', detail: 'Klassenmethode/-attribut', insert: 'static $0', trimSpaceIfNext: true },
+    { trigger: 'final', label: 'final', kind: 'Keyword', detail: 'Konstante / nicht änderbar', insert: 'final $0', trimSpaceIfNext: true },
+    { trigger: 'class', label: 'class', kind: 'Keyword', detail: 'Klassendeklaration', insert: 'class $0', trimSpaceIfNext: true },
+    { trigger: 'extends', label: 'extends', kind: 'Keyword', detail: 'Vererbung (Oberklasse)', insert: 'extends $0', trimSpaceIfNext: true },
     { trigger: 'return', label: 'return', kind: 'Keyword', detail: 'Rückgabewert liefern', insert: 'return $0;' },
-    { trigger: 'new', label: 'new', kind: 'Keyword', detail: 'Objekt / Array erzeugen', insert: 'new $0' },
+    { trigger: 'new', label: 'new', kind: 'Keyword', detail: 'Objekt / Array erzeugen', insert: 'new $0', trimSpaceIfNext: true },
     { trigger: 'import', label: 'import', kind: 'Keyword', detail: 'Paket importieren', insert: 'import java.util.$0;' },
     { trigger: 'else', label: 'else', kind: 'Keyword', detail: 'Sonst-Zweig', insert: 'else {\n    $0\n}' },
     { trigger: 'else if', label: 'else if', kind: 'Keyword', detail: 'Weitere Bedingung', insert: 'else if ($0) {\n    \n}' },
@@ -73,8 +67,8 @@ const JavaAutocomplete = (function () {
     { trigger: 'super', label: 'super', kind: 'Keyword', detail: 'Oberklasse', insert: 'super($0);' },
     { trigger: 'break', label: 'break', kind: 'Keyword', detail: 'Schleife / switch verlassen', insert: 'break;$0' },
     { trigger: 'continue', label: 'continue', kind: 'Keyword', detail: 'Nächster Durchlauf', insert: 'continue;$0' },
-    { trigger: 'throw', label: 'throw', kind: 'Keyword', detail: 'Exception werfen', insert: 'throw new $0' },
-    { trigger: 'instanceof', label: 'instanceof', kind: 'Keyword', detail: 'Typprüfung', insert: 'instanceof $0' },
+    { trigger: 'throw', label: 'throw', kind: 'Keyword', detail: 'Exception werfen', insert: 'throw new $0', trimSpaceIfNext: true },
+    { trigger: 'instanceof', label: 'instanceof', kind: 'Keyword', detail: 'Typprüfung', insert: 'instanceof $0', trimSpaceIfNext: true },
   ];
 
   const TYPE_MEMBERS = {
@@ -188,17 +182,12 @@ const JavaAutocomplete = (function () {
   let replaceRange = { start: 0, end: 0 };
 
   function loadCustomSnippets() {
-    try {
-      customSnippets = JSON.parse(localStorage.getItem(CUSTOM_SNIPPETS_KEY) || '[]');
-    } catch (e) {
-      customSnippets = [];
-    }
+    try { customSnippets = JSON.parse(localStorage.getItem(CUSTOM_SNIPPETS_KEY) || '[]'); }
+    catch (e) { customSnippets = []; }
   }
 
   function saveCustomSnippets() {
-    try {
-      localStorage.setItem(CUSTOM_SNIPPETS_KEY, JSON.stringify(customSnippets));
-    } catch (e) {}
+    try { localStorage.setItem(CUSTOM_SNIPPETS_KEY, JSON.stringify(customSnippets)); } catch (e) {}
   }
 
   function getBuiltInSnippets() { return [...BUILTIN_SNIPPETS]; }
@@ -221,53 +210,108 @@ const JavaAutocomplete = (function () {
     saveCustomSnippets();
   }
 
-  // Adaptive live parser: extracts variables, params, methods, classes & their members from current code
-  function analyzeCodeContext(code) {
-    const vars = new Map();      // name -> { type, isArray }
-    const methods = new Map();   // name -> { retType, params }
-    const classes = new Map();   // className -> { fields: [], methods: [] }
+  // Ermittelt die nächste freie Laufvariable (i -> j -> k -> m -> n -> x -> y) im aktuellen Block-Scope
+  function pickNextLoopVar(codeBeforeCursor) {
+    const scopes = [new Set()];
+    let i = 0;
+    const len = codeBeforeCursor.length;
+    let pendingForVar = null;
 
-    // 1. Classes
-    const clsRe = /\bclass\s+([A-Za-z_][A-Za-z0-9_]*)/g;
-    let m;
-    while ((m = clsRe.exec(code)) !== null) {
-      classes.set(m[1], { fields: [], methods: [] });
+    while (i < len) {
+      const ch = codeBeforeCursor[i];
+      if (ch === '/' && codeBeforeCursor[i + 1] === '/') {
+        while (i < len && codeBeforeCursor[i] !== '\n') i++;
+        continue;
+      }
+      if (ch === '/' && codeBeforeCursor[i + 1] === '*') {
+        i += 2;
+        while (i < len && !(codeBeforeCursor[i] === '*' && codeBeforeCursor[i + 1] === '/')) i++;
+        i += 2;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        const q = ch; i++;
+        while (i < len && codeBeforeCursor[i] !== q) { if (codeBeforeCursor[i] === '\\') i++; i++; }
+        i++; continue;
+      }
+
+      if (ch === '{') {
+        const newScope = new Set();
+        if (pendingForVar) {
+          newScope.add(pendingForVar);
+          pendingForVar = null;
+        }
+        scopes.push(newScope);
+        i++; continue;
+      }
+      if (ch === '}') {
+        if (scopes.length > 1) scopes.pop();
+        pendingForVar = null;
+        i++; continue;
+      }
+
+      if (codeBeforeCursor.startsWith('for', i) && (i === 0 || !/[a-zA-Z0-9_]/.test(codeBeforeCursor[i - 1]))) {
+        const rest = codeBeforeCursor.slice(i);
+        const fm = rest.match(/^for\s*\(\s*(?:int|long|short|byte|char)\s+([a-zA-Z_][a-zA-Z0-9_]*)\b/);
+        if (fm) {
+          pendingForVar = fm[1];
+          i += fm[0].length;
+          continue;
+        }
+      }
+
+      if (/[a-zA-Z_]/.test(ch) && (i === 0 || !/[a-zA-Z0-9_]/.test(codeBeforeCursor[i - 1]))) {
+        const rest = codeBeforeCursor.slice(i);
+        const vm = rest.match(/^(?:int|long|short|byte|double|float|char)\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*(?=[=;,])/);
+        if (vm) {
+          scopes[scopes.length - 1].add(vm[1]);
+          i += vm[0].length;
+          continue;
+        }
+      }
+      i++;
     }
 
-    // 2. Methods & their parameters
+    const usedInCurrentScope = new Set();
+    scopes.forEach(s => s.forEach(v => usedInCurrentScope.add(v)));
+    if (pendingForVar) usedInCurrentScope.add(pendingForVar);
+
+    const candidates = ['i', 'j', 'k', 'm', 'n', 'x', 'y'];
+    for (const c of candidates) {
+      if (!usedInCurrentScope.has(c)) return c;
+    }
+    return 'idx';
+  }
+
+  function analyzeCodeContext(code) {
+    const vars = new Map();
+    const methods = new Map();
+    const classes = new Map();
+
+    const clsRe = /\bclass\s+([A-Za-z_][A-Za-z0-9_]*)/g;
+    let m;
+    while ((m = clsRe.exec(code)) !== null) classes.set(m[1], { fields: [], methods: [] });
+
     const methRe = /\b(?:public|private|protected)?\s*(?:static\s+)?([A-Za-z_][A-Za-z0-9_<>\[\]]*)\s+([a-zA-Z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*\{/g;
     const skipNames = new Set(['if', 'for', 'while', 'switch', 'catch', 'synchronized']);
     while ((m = methRe.exec(code)) !== null) {
-      const retType = m[1];
-      const name = m[2];
-      const paramStr = m[3].trim();
+      const retType = m[1], name = m[2], paramStr = m[3].trim();
       if (skipNames.has(name) || skipNames.has(retType)) continue;
-      if (!classes.has(name)) {
-        methods.set(name, { retType, params: paramStr });
-      }
-      // Parse parameters as typed variables
+      if (!classes.has(name)) methods.set(name, { retType, params: paramStr });
       if (paramStr) {
         paramStr.split(',').forEach(part => {
           const pm = part.trim().match(/^([A-Za-z_][A-Za-z0-9_]*)(?:<[^>]+>)?(\[\])*\s+([a-zA-Z_][A-Za-z0-9_]*)$/);
-          if (pm) {
-            vars.set(pm[3], { type: pm[1], isArray: Boolean(pm[2]) });
-          }
+          if (pm) vars.set(pm[3], { type: pm[1], isArray: Boolean(pm[2]) });
         });
       }
     }
 
-    // 3. Variable & field declarations: Type varName
     const varRe = /\b([A-Za-z_][A-Za-z0-9_]*)(?:<[^>]+>)?(\s*\[\s*\])*\s+([a-zA-Z_][A-Za-z0-9_]*)\s*(?=[=;,):])/g;
     const notTypes = new Set(['return', 'new', 'else', 'case', 'throw', 'package', 'import', 'extends', 'class', 'public', 'private', 'protected', 'static', 'final']);
     while ((m = varRe.exec(code)) !== null) {
-      const type = m[1];
-      const isArray = Boolean(m[2] && m[2].includes('['));
-      const name = m[3];
-      if (!notTypes.has(type) && !notTypes.has(name)) {
-        vars.set(name, { type, isArray });
-      }
+      const type = m[1], isArray = Boolean(m[2] && m[2].includes('[')), name = m[3];
+      if (!notTypes.has(type) && !notTypes.has(name)) vars.set(name, { type, isArray });
     }
-
     return { vars, methods, classes };
   }
 
@@ -328,29 +372,24 @@ const JavaAutocomplete = (function () {
     const before = fullCode.slice(0, pos);
     const ctx = analyzeCodeContext(fullCode);
 
-    // 1. Member completion after dot: `obj.prefix`
+    // 1. Punkt-Vervollständigung
     const dotMatch = before.match(/([a-zA-Z_][a-zA-Z0-9_]*)\.([a-zA-Z0-9_]*)$/);
     if (dotMatch) {
       const obj = dotMatch[1];
       const prefix = dotMatch[2].toLowerCase();
       let pool = [];
 
-      if (TYPE_MEMBERS[obj]) {
-        pool = TYPE_MEMBERS[obj];
-      } else if (obj === 'this') {
-        ctx.vars.forEach((info, vname) => {
-          pool.push({ label: vname, kind: 'Feld', detail: info.type + (info.isArray ? '[]' : ''), insert: `${vname}$0` });
-        });
+      if (TYPE_MEMBERS[obj]) pool = TYPE_MEMBERS[obj];
+      else if (obj === 'this') {
+        ctx.vars.forEach((info, vname) => pool.push({ label: vname, kind: 'Feld', detail: info.type + (info.isArray ? '[]' : ''), insert: `${vname}$0` }));
         ctx.methods.forEach((info, mname) => {
           if (mname !== 'main') pool.push({ label: `${mname}(...)`, kind: 'Methode', detail: info.retType, insert: `${mname}($0)` });
         });
       } else if (ctx.vars.has(obj)) {
         const info = ctx.vars.get(obj);
-        if (info.isArray) {
-          pool = TYPE_MEMBERS._array;
-        } else if (TYPE_MEMBERS[info.type]) {
-          pool = TYPE_MEMBERS[info.type];
-        } else if (ctx.classes.has(info.type)) {
+        if (info.isArray) pool = TYPE_MEMBERS._array;
+        else if (TYPE_MEMBERS[info.type]) pool = TYPE_MEMBERS[info.type];
+        else if (ctx.classes.has(info.type)) {
           ctx.methods.forEach((minfo, mname) => {
             if (mname !== 'main') pool.push({ label: `${mname}(...)`, kind: 'Methode', detail: minfo.retType, insert: `${mname}($0)` });
           });
@@ -361,10 +400,7 @@ const JavaAutocomplete = (function () {
         });
       }
 
-      if (pool.length === 0) {
-        // Gentle fallback for chained expressions like `satz.trim().`
-        pool = TYPE_MEMBERS.String;
-      }
+      if (pool.length === 0) pool = TYPE_MEMBERS.String;
 
       const matches = pool.filter(m => m.label.toLowerCase().startsWith(prefix));
       if (matches.length > 0) {
@@ -380,7 +416,7 @@ const JavaAutocomplete = (function () {
       return;
     }
 
-    // 2. General identifier / type / keyword / snippet completion
+    // 2. Allgemeine Vervollständigung
     const wordMatch = before.match(/([a-zA-Z_][a-zA-Z0-9_]*)$/);
     const prefix = wordMatch ? wordMatch[1] : '';
     if (!forceShow && prefix.length < 2) { close(); return; }
@@ -388,53 +424,45 @@ const JavaAutocomplete = (function () {
     const low = prefix.toLowerCase();
     const candidates = [];
     const seen = new Set();
+    const nextLoopVar = pickNextLoopVar(before);
 
     const pushUnique = (item) => {
       const key = `${item.kind}:${item.label}`;
       if (!seen.has(key)) { seen.add(key); candidates.push(item); }
     };
 
-    // Adaptive: local variables & parameters first
     ctx.vars.forEach((info, vname) => {
       if (vname.toLowerCase().startsWith(low) && vname !== prefix) {
-        pushUnique({
-          trigger: vname,
-          label: vname,
-          kind: 'Variable',
-          detail: info.type + (info.isArray ? '[]' : ''),
-          insert: `${vname}$0`,
-        });
+        pushUnique({ trigger: vname, label: vname, kind: 'Variable', detail: info.type + (info.isArray ? '[]' : ''), insert: `${vname}$0` });
       }
     });
 
-    // Adaptive: own methods
     ctx.methods.forEach((info, mname) => {
       if (mname !== 'main' && mname.toLowerCase().startsWith(low)) {
-        pushUnique({
-          trigger: mname,
-          label: `${mname}(${info.params ? '...' : ''})`,
-          kind: 'Methode',
-          detail: info.retType,
-          insert: info.params ? `${mname}($0)` : `${mname}()$0`,
-        });
+        pushUnique({ trigger: mname, label: `${mname}(${info.params ? '...' : ''})`, kind: 'Methode', detail: info.retType, insert: info.params ? `${mname}($0)` : `${mname}()$0` });
       }
     });
 
-    // Adaptive: own classes
     ctx.classes.forEach((_, cname) => {
       if (cname.toLowerCase().startsWith(low) && cname !== prefix) {
         pushUnique({ trigger: cname, label: cname, kind: 'Klasse', detail: 'Eigene Klasse', insert: `${cname}$0` });
       }
     });
 
-    // Custom approved snippets + Built-in VS Code snippets
     [...customSnippets, ...BUILTIN_SNIPPETS].forEach(s => {
       if (s.trigger.toLowerCase().startsWith(low) || s.label.toLowerCase().startsWith(low)) {
-        pushUnique(s);
+        if (s.dynamicFor) {
+          pushUnique({
+            ...s,
+            detail: `for (int ${nextLoopVar} = 0; ${nextLoopVar} < ...; ${nextLoopVar}++)`,
+            insert: s.insert.replace(/\$VAR/g, nextLoopVar),
+          });
+        } else {
+          pushUnique(s);
+        }
       }
     });
 
-    // Primitive types, Standard classes & Keywords
     KEYWORDS_AND_TYPES.forEach(k => {
       if (k.trigger.toLowerCase().startsWith(low) && (forceShow || k.trigger !== prefix)) {
         pushUnique(k);
@@ -456,7 +484,21 @@ const JavaAutocomplete = (function () {
     const item = items[idx];
     const val = editorEl.value;
     const indent = getCaretIndent(val, replaceRange.start);
-    const indentedInsert = item.insert.replace(/\n/g, '\n' + indent);
+    const nextChar = val[replaceRange.end] || '';
+
+    let rawInsert = item.insert;
+
+    // Keine doppelten Leerzeichen, wenn rechts schon ein Space/Delimiter steht
+    if (item.trimSpaceIfNext && /[\s;),.\[\]]/.test(nextChar)) {
+      rawInsert = rawInsert.replace(/ \$0$/, '$0');
+    }
+
+    // Kein doppeltes Semikolon, wenn rechts schon ein ";" steht
+    if (nextChar === ';' && rawInsert.endsWith(';')) {
+      rawInsert = rawInsert.slice(0, -1);
+    }
+
+    const indentedInsert = rawInsert.replace(/\n/g, '\n' + indent);
     const cursorMarker = indentedInsert.indexOf('$0');
     const cleanText = indentedInsert.replace('$0', '');
 
