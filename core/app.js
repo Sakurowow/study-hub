@@ -122,8 +122,10 @@ const state = {
   quizAnswers: {},           // { key: { selectedIdx: number|null, text: string } }
   solvedTaskKeys: {},
 
-  timerTotalSeconds: 20 * 60,
-  timerSeconds: 20 * 60,
+  timerTotalSeconds: 25 * 60,
+  timerSeconds: 25 * 60,
+  timerElapsedSeconds: 0,
+  timerUnlimited: false,
   timerRunning: false,
   timerInterval: null,
 
@@ -140,18 +142,32 @@ let activeBottomTab = 'terminal';
 function activeSubject() { return SubjectRegistry.getActive(); }
 
 function loadStorage() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    state.examScores = raw.examScores || {};
-    state.klausurScores = raw.klausurScores || {};
-    state.solvedIds = raw.solvedIds || {};
-  } catch (e) {}
+  if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile && ProfileEngine.getActiveProfile()) {
+    const data = ProfileEngine.getProfileData();
+    state.examScores = (data && data.examScores) ? { ...data.examScores } : {};
+    state.klausurScores = (data && data.klausurScores) ? { ...data.klausurScores } : {};
+    state.solvedIds = (data && data.solvedIds) ? { ...data.solvedIds } : {};
+  } else {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      state.examScores = raw.examScores || {};
+      state.klausurScores = raw.klausurScores || {};
+      state.solvedIds = raw.solvedIds || {};
+    } catch (e) {}
+  }
   try {
     snippetProposals = JSON.parse(localStorage.getItem(PROPOSALS_KEY) || '[]');
   } catch (e) { snippetProposals = []; }
 }
 
 function persistStorage() {
+  if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile && ProfileEngine.getActiveProfile()) {
+    ProfileEngine.saveProfileData({
+      examScores: state.examScores,
+      klausurScores: state.klausurScores,
+      solvedIds: state.solvedIds,
+    });
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       examScores: state.examScores,
@@ -195,17 +211,27 @@ function renderSubjectSwitcher() {
   const sel = document.getElementById('subject-switcher');
   const all = SubjectRegistry.getAll();
   const cur = activeSubject();
-  sel.innerHTML = all.map(s => `<option value="${s.id}" ${cur && s.id === cur.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+  sel.innerHTML = all.map(s => {
+    const label = `${s.icon ? s.icon + ' ' : ''}${s.name}`;
+    return `<option value="${s.id}" ${cur && s.id === cur.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+  }).join('');
 }
 
 function applySubjectLabels() {
   const subj = activeSubject();
+  if (!subj) return;
   document.getElementById('nav-exams-label').textContent = subj.navLabels.exams;
   document.getElementById('nav-sheets-label').textContent = subj.navLabels.sheets;
   document.getElementById('nav-projects-label').textContent = subj.navLabels.projects;
   document.getElementById('nav-info')?.classList.toggle('hidden', subj.mode !== 'code-java');
-  const vls = LECTURES_BY_SUBJECT[subj.id] || [];
+  const vls = (window.LECTURES_BY_SUBJECT && window.LECTURES_BY_SUBJECT[subj.id]) || [];
   const lb = document.getElementById('nav-lectures-badge'); if (lb) lb.textContent = String(vls.length);
+
+  const glossAllOpt = document.getElementById('gloss-scope-all-opt');
+  if (glossAllOpt) {
+    const cnt = SubjectRegistry.getAll().length;
+    glossAllOpt.textContent = `Alle ${cnt} Fächer`;
+  }
 
   document.getElementById('cs-hero-title').textContent = subj.hero.cheatsheetTitle;
   document.getElementById('cs-hero-sub').textContent = subj.hero.cheatsheetSub;
@@ -260,7 +286,7 @@ function switchMainView(view) {
   closeMobileDrawer();
   document.getElementById('app-sidebar')?.classList.toggle('xl:hidden', view === 'workspace');
 
-  ['cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'sync', 'info', 'workspace'].forEach(v => {
+  ['cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'calendar', 'stats', 'sync', 'info', 'workspace'].forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle('hidden', v !== view);
   });
@@ -269,7 +295,7 @@ function switchMainView(view) {
   const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2 shrink-0 text-ide-muted hover:text-white hover:bg-ide-surface/80 border border-transparent';
   const navHighlight = view === 'workspace' ? state.returnView : view;
 
-  ['cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'sync', 'info'].forEach(n => {
+  ['cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'calendar', 'stats', 'sync', 'info'].forEach(n => {
     const btn = document.getElementById(`nav-${n}`);
     if (btn) btn.className = navHighlight === n ? activeCls : idleCls;
   });
@@ -291,6 +317,8 @@ function switchMainView(view) {
   if (view === 'klausuren') renderKlausurenView();
   if (view === 'sheets') renderSheetsView();
   if (view === 'projects') renderProjectsView();
+  if (view === 'calendar' && typeof CalendarStats !== 'undefined') CalendarStats.renderCalendarView('calendar-root');
+  if (view === 'stats' && typeof CalendarStats !== 'undefined') CalendarStats.renderStatsView('stats-root');
   if (view === 'sync') ContentSync.renderSyncView();
   if (view === 'info') renderInfoView();
 }
@@ -501,9 +529,65 @@ function openExerciseFromFiltered(idx) {
 /* =========================================================================
    VIEW 3: PROBE-TESTATE / CHECKS
    ========================================================================= */
+function getConfiguredMinutes(kind, defaultMin) {
+  const key = kind === 'exam' ? 'testatMinutes' : 'klausurMinutes';
+  const fb = kind === 'exam' ? 25 : (defaultMin || 60);
+  if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getSetting) {
+    const val = ProfileEngine.getSetting(key, fb);
+    if (typeof val === 'number' && !isNaN(val)) return val;
+  }
+  return fb;
+}
+
+function setConfiguredMinutes(kind, minutes) {
+  const key = kind === 'exam' ? 'testatMinutes' : 'klausurMinutes';
+  let val = parseInt(minutes, 10);
+  if (isNaN(val) || val < 0) val = kind === 'exam' ? 25 : 60;
+  if (val > 180) val = 180;
+  if (typeof ProfileEngine !== 'undefined' && ProfileEngine.setSetting) {
+    ProfileEngine.setSetting(key, val);
+  }
+  if (kind === 'exam') renderExamsView();
+  else renderKlausurenView();
+  showToast(val === 0 ? '⏱ Zeitlimit: ∞ Ohne Limit (Stoppuhr)' : `⏱ Zeitlimit auf ${val} Min gesetzt`, 'info');
+}
+
+function renderTimerConfigBar(kind) {
+  const containerId = kind === 'exam' ? 'exams-timer-config' : 'klausuren-timer-config';
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const current = getConfiguredMinutes(kind, kind === 'exam' ? 25 : 60);
+  const presets = kind === 'exam'
+    ? [[15, '15 Min'], [20, '20 Min'], [25, '25 Min (Standard)'], [30, '30 Min'], [45, '45 Min'], [0, '∞ Ohne Limit']]
+    : [[30, '30 Min'], [45, '45 Min'], [60, '60 Min (Standard)'], [90, '90 Min'], [120, '120 Min'], [0, '∞ Ohne Limit']];
+
+  el.innerHTML = `
+    <div class="flex items-center gap-2 text-xs">
+      <span class="text-ide-blue font-bold">⏱ Zeitlimit einstellen:</span>
+      <span class="text-ide-muted hidden sm:inline">${current === 0 ? 'Entspannte Stoppuhr (∞)' : `${current} Minuten`}</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      ${presets.map(([val, lbl]) => `
+        <button type="button" onclick="setConfiguredMinutes('${kind}', ${val})"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+            current === val
+              ? 'bg-ide-blue/20 text-ide-blue border-ide-blue/60 font-bold'
+              : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
+          }">${lbl}</button>`).join('')}
+      <div class="flex items-center gap-1 ml-1">
+        <input type="number" min="1" max="180" value="${current > 0 ? current : ''}" placeholder="Min"
+          onchange="if(this.value) setConfiguredMinutes('${kind}', this.value)"
+          class="w-16 bg-ide-bg border border-ide-border rounded-lg px-2 py-1 text-xs font-mono text-white text-center focus:outline-none focus:border-ide-blue" />
+        <span class="text-[11px] text-ide-muted">Min</span>
+      </div>
+    </div>
+  `;
+}
+
 function selectExamGroup(gid) { state.activeExamGroup = gid; renderExamsView(); }
 
 function renderExamsView() {
+  renderTimerConfigBar('exam');
   const subj = activeSubject();
   const groups = subj.getExamGroups();
   if (!state.activeExamGroup || !groups.some(g => g.id === state.activeExamGroup)) {
@@ -531,14 +615,18 @@ function renderExamsView() {
 
   document.getElementById('exam-list-grid').innerHTML = exams.map((exam, idx) => {
     const saved = state.examScores[exam.id];
-    const hasScore = saved && typeof saved.bestScore === 'number';
-    const passed = hasScore && saved.bestScore >= 50;
+    const hist = typeof AssessmentEngine !== 'undefined' ? AssessmentEngine.getStats(exam.id) : null;
+    const best = hist && typeof hist.bestScore === 'number' ? hist.bestScore : (saved && typeof saved.bestScore === 'number' ? saved.bestScore : null);
+    const hasScore = best !== null;
+    const passed = hasScore && best >= 50;
+    const grade = hasScore && typeof AssessmentEngine !== 'undefined' ? AssessmentEngine.scoreToGermanGrade(best).grade : '';
+    const attemptsStr = hist && hist.attempts ? ` · ${hist.attempts}×` : '';
     return `
       <div class="rounded-2xl bg-ide-surface border ${passed ? 'border-ide-green/40' : 'border-ide-border hover:border-ide-blue/60'} transition p-5 flex flex-col justify-between gap-4">
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="px-2 py-0.5 rounded text-xs font-bold border ${diffBadges[exam.diffColor] || diffBadges.yellow}">#${exam.number} · ${exam.difficulty}</span>
-            ${hasScore ? `<span class="font-mono text-xs font-bold ${passed ? 'text-ide-green' : 'text-ide-red'}">Best: ${saved.bestScore}/100</span>` : '<span class="text-[11px] font-mono text-ide-muted">Offen</span>'}
+            ${hasScore ? `<span class="font-mono text-xs font-bold ${passed ? 'text-ide-green' : 'text-ide-red'}">Best: ${best}/100${grade ? ' (' + grade + ')' : ''}${attemptsStr}</span>` : '<span class="text-[11px] font-mono text-ide-muted">Offen</span>'}
           </div>
           <h3 class="text-base font-bold text-white">${escapeHtml(exam.title)}</h3>
           <p class="text-xs text-ide-muted leading-relaxed">${escapeHtml(exam.description)}</p>
@@ -562,6 +650,7 @@ function startProbeExam(idx) {
 function setKlausurLevelFilter(lvl) { state.klausurLevel = lvl; renderKlausurenView(); }
 
 function renderKlausurenView() {
+  renderTimerConfigBar('klausur');
   updateGlobalBadges();
   const kls = activeSubject().getKlausuren();
   const levels = Array.from(new Set(kls.map(k => k.level))).sort((a, b) => a - b);
@@ -574,14 +663,18 @@ function renderKlausurenView() {
   const list = state.klausurLevel === 'all' ? kls : kls.filter(k => k.level === state.klausurLevel);
   document.getElementById('klausuren-grid').innerHTML = list.map(kl => {
     const saved = state.klausurScores[kl.id];
-    const hasScore = saved && typeof saved.bestScore === 'number';
-    const passed = hasScore && saved.bestScore >= 50;
+    const hist = typeof AssessmentEngine !== 'undefined' ? AssessmentEngine.getStats(kl.id) : null;
+    const best = hist && typeof hist.bestScore === 'number' ? hist.bestScore : (saved && typeof saved.bestScore === 'number' ? saved.bestScore : null);
+    const hasScore = best !== null;
+    const passed = hasScore && best >= 50;
+    const grade = hasScore && typeof AssessmentEngine !== 'undefined' ? AssessmentEngine.scoreToGermanGrade(best).grade : '';
+    const attemptsStr = hist && hist.attempts ? ` · ${hist.attempts}×` : '';
     return `
       <div class="rounded-2xl bg-ide-surface border ${passed ? 'border-ide-green/40' : 'border-ide-border hover:border-ide-orange/60'} transition p-5 flex flex-col justify-between gap-4">
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="px-2 py-0.5 rounded text-xs font-bold border bg-ide-orange/15 text-ide-orange border-ide-orange/30">Stufe ${kl.level}/10 · ${kl.tag}</span>
-            ${hasScore ? `<span class="font-mono text-xs font-bold ${passed ? 'text-ide-green' : 'text-ide-red'}">Best: ${saved.bestScore}/100</span>` : '<span class="text-[11px] font-mono text-ide-muted">Offen</span>'}
+            ${hasScore ? `<span class="font-mono text-xs font-bold ${passed ? 'text-ide-green' : 'text-ide-red'}">Best: ${best}/100${grade ? ' (' + grade + ')' : ''}${attemptsStr}</span>` : '<span class="text-[11px] font-mono text-ide-muted">Offen</span>'}
           </div>
           <h3 class="text-base font-bold text-white">${escapeHtml(kl.title)}</h3>
           <p class="text-xs text-ide-muted leading-relaxed">${escapeHtml(kl.description)}</p>
@@ -712,6 +805,8 @@ function openSingleTaskWorkspace(returnView, list, index, categoryLabel) {
   document.getElementById('ws-timed-controls').classList.add('hidden');
   document.getElementById('ws-single-controls').classList.remove('hidden');
   document.getElementById('ws-task-tabs').classList.add('hidden');
+  document.getElementById('btn-show-report')?.classList.add('hidden');
+  document.getElementById('ws-all-touched-banner')?.classList.add('hidden');
 
   switchMainView('workspace');
   loadCurrentTaskIntoWorkspace();
@@ -727,6 +822,11 @@ function startTimedAssessment(kind, item) {
   state.timedSubmitted = false;
   state.timedStatuses = {};
 
+  if (typeof AssessmentEngine !== 'undefined') {
+    AssessmentEngine.newAttemptSeed(item.id);
+    AssessmentEngine.clearLastReport();
+  }
+
   item.tasks.forEach((t, i) => {
     const key = `timed-${item.id}-${i}`;
     if (t.kind === 'theory') state.quizAnswers[key] = { selectedIdx: null, text: '' };
@@ -736,8 +836,11 @@ function startTimedAssessment(kind, item) {
   });
 
   stopTimer();
-  state.timerTotalSeconds = (item.timeMinutes || 20) * 60;
+  const configuredMin = getConfiguredMinutes(kind, kind === 'exam' ? (item.timeMinutes || 25) : (item.timeMinutes || 60));
+  state.timerUnlimited = configuredMin === 0;
+  state.timerTotalSeconds = state.timerUnlimited ? 0 : configuredMin * 60;
   state.timerSeconds = state.timerTotalSeconds;
+  state.timerElapsedSeconds = 0;
   state.timerRunning = true;
   updateTimerUI();
   state.timerInterval = setInterval(tickTimer, 1000);
@@ -745,7 +848,9 @@ function startTimedAssessment(kind, item) {
   document.getElementById('ws-timed-controls').classList.remove('hidden');
   document.getElementById('ws-single-controls').classList.add('hidden');
   document.getElementById('ws-task-tabs').classList.remove('hidden');
-  document.getElementById('ws-submit-btn-label').textContent = kind === 'exam' ? 'Abgeben' : 'Klausur abgeben';
+  document.getElementById('btn-show-report')?.classList.add('hidden');
+  document.getElementById('ws-all-touched-banner')?.classList.add('hidden');
+  document.getElementById('ws-submit-btn-label').textContent = kind === 'exam' ? 'Abgeben & Auswerten' : 'Klausur abgeben';
 
   switchMainView('workspace');
   renderTimedTaskTabs();
@@ -761,11 +866,41 @@ function navigateSingleTask(delta) {
   clearTerminal();
 }
 
-function exitWorkspace() {
+function performExitWorkspace() {
   saveCurrentEditorCode();
   stopTimer();
   JavaDebugger.stop();
+  document.getElementById('btn-show-report')?.classList.add('hidden');
+  document.getElementById('ws-all-touched-banner')?.classList.add('hidden');
   switchMainView(state.returnView);
+}
+
+function exitWorkspace(force = false) {
+  if (!force && state.mainView === 'workspace' && state.workspaceMode === 'timed' && !state.timedSubmitted) {
+    document.getElementById('confirm-title').textContent = 'Laufenden Durchlauf verlassen?';
+    document.getElementById('confirm-msg').textContent = 'Die Zeit läuft noch und dein Versuch wurde noch nicht abgegeben. Möchtest du wirklich abbrechen und zur Übersicht zurückkehren?';
+    const okBtn = document.getElementById('confirm-ok-btn');
+    okBtn.textContent = 'Ja, verlassen';
+    okBtn.onclick = () => {
+      closeConfirmModal();
+      performExitWorkspace();
+    };
+    document.getElementById('confirm-modal').classList.remove('hidden');
+    return;
+  }
+  performExitWorkspace();
+}
+
+function updateAllTouchedBanner() {
+  const banner = document.getElementById('ws-all-touched-banner');
+  if (!banner) return;
+  if (state.workspaceMode !== 'timed' || state.timedSubmitted || !state.activeTimedItem) {
+    banner.classList.add('hidden');
+    return;
+  }
+  const tasks = state.activeTimedItem.tasks || [];
+  const allTouched = tasks.length > 0 && tasks.every((_, idx) => state.timedStatuses[idx] && state.timedStatuses[idx] !== 'open');
+  banner.classList.toggle('hidden', !allTouched);
 }
 
 function renderTimedTaskTabs() {
@@ -774,11 +909,12 @@ function renderTimedTaskTabs() {
     open: { text: 'Offen', cls: 'bg-ide-hover text-ide-muted' },
     ran: { text: 'Bearbeitet', cls: 'bg-ide-blue/15 text-ide-blue' },
     passed: { text: 'Korrekt', cls: 'bg-ide-green/15 text-ide-green' },
+    partial: { text: 'Teilweise', cls: 'bg-ide-yellow/15 text-ide-yellow' },
     error: { text: 'Prüfen', cls: 'bg-ide-red/15 text-ide-red' },
   };
   document.getElementById('ws-task-tabs').innerHTML = tasks.map((t, idx) => {
     const active = idx === state.activeTimedTaskIdx;
-    const st = stMap[state.timedStatuses[idx] || 'open'];
+    const st = stMap[state.timedStatuses[idx] || 'open'] || stMap.open;
     return `
       <button onclick="selectTimedTask(${idx})" class="px-3 py-2 rounded-xl border text-left transition flex items-center justify-between gap-2 ${
         active ? 'bg-ide-elevated border-ide-blue text-white' : 'bg-ide-surface border-ide-border text-ide-muted hover:text-white'
@@ -787,6 +923,7 @@ function renderTimedTaskTabs() {
         <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${st.cls}">${st.text}</span>
       </button>`;
   }).join('');
+  updateAllTouchedBanner();
 }
 
 function selectTimedTask(idx) {
@@ -895,7 +1032,10 @@ function loadCurrentTaskIntoWorkspace() {
     renderDebuggerPanel();
     switchBottomTab('terminal');
     updateEditorVisuals();
-    document.getElementById('stdin-input').value = task.exampleStdin || '';
+    const stdinEl = document.getElementById('stdin-input');
+    if (stdinEl) stdinEl.value = getResolvedExampleStdin(task);
+    updateStdinMetaBadge();
+    renderStdinPresets(task);
     updateExportButtonVisibility();
   }
 }
@@ -910,18 +1050,22 @@ function renderTheoryQuizPanel(task, key) {
   if (task.qType === 'mc') {
     optsBox.classList.remove('hidden');
     textBox.classList.add('hidden');
-    optsBox.innerHTML = `<div class="text-xs font-semibold text-ide-cyan mb-2">Wähle die zutreffende Antwort (EVA-Exam):</div>` +
-      task.options.map((opt, idx) => {
-        const selected = ans.selectedIdx === idx;
+    const shuf = typeof AssessmentEngine !== 'undefined'
+      ? AssessmentEngine.getShuffledOptions(task, key)
+      : { items: (task.options || []).map((t, i) => ({ text: t, origIdx: i, displayIdx: i, letter: String.fromCharCode(65 + i) })) };
+
+    optsBox.innerHTML = `<div class="text-xs font-semibold text-ide-cyan mb-2">Wähle die zutreffende Antwort (Antworten gemischt):</div>` +
+      shuf.items.map(it => {
+        const selected = ans.selectedIdx === it.origIdx;
         return `
-          <button onclick="selectQuizOption(${idx})"
+          <button onclick="selectQuizOption(${it.origIdx})"
             class="w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm transition flex items-start gap-3 ${
               selected ? 'bg-ide-blue/15 border-ide-blue text-white font-medium' : 'bg-ide-bg border-ide-border text-ide-text hover:bg-ide-hover'
             }">
             <span class="w-5 h-5 rounded-full border flex items-center justify-center text-[11px] font-mono shrink-0 mt-0.5 ${
               selected ? 'bg-ide-blue border-ide-blue text-ide-bg font-bold' : 'border-ide-muted text-ide-muted'
-            }">${String.fromCharCode(65 + idx)}</span>
-            <span>${escapeHtml(opt)}</span>
+            }">${it.letter}</span>
+            <span>${escapeHtml(it.text)}</span>
           </button>`;
       }).join('');
   } else {
@@ -929,65 +1073,209 @@ function renderTheoryQuizPanel(task, key) {
     textBox.classList.remove('hidden');
     document.getElementById('quiz-text-input').value = ans.text || '';
   }
+
+  if (state.workspaceMode === 'timed' && state.timedSubmitted) {
+    const ev = evaluateTheoryTask(task, key, { allowSelfOverride: false });
+    fbBox.innerHTML = ev.feedback;
+    fbBox.classList.remove('hidden');
+  }
 }
 
-function selectQuizOption(idx) {
+function selectQuizOption(origIdx) {
   const { task, key } = getCurrentTaskAndKey();
-  state.quizAnswers[key] = { ...(state.quizAnswers[key] || {}), selectedIdx: idx };
-  if (state.workspaceMode === 'timed') {
+  state.quizAnswers[key] = { ...(state.quizAnswers[key] || {}), selectedIdx: origIdx };
+  if (state.workspaceMode === 'timed' && !state.timedSubmitted) {
     state.timedStatuses[state.activeTimedTaskIdx] = 'ran';
     renderTimedTaskTabs();
   }
   renderTheoryQuizPanel(task, key);
 }
 
-function evaluateTheoryTask(task, key) {
+function evaluateTheoryTask(task, key, opts = {}) {
   const ans = state.quizAnswers[key] || { selectedIdx: null, text: '' };
-  if (task.qType === 'mc') {
-    const ok = ans.selectedIdx !== null && (task.correctIndices || []).includes(ans.selectedIdx);
-    return {
-      passed: ok,
-      points: ok ? 25 : 0,
-      feedback: ok
-        ? `<div class="text-ide-green font-bold">✓ Richtig! (25/25 Punkte)</div><div class="text-ide-text mt-1">${escapeHtml(task.explanation)}</div>`
-        : `<div class="text-ide-red font-bold">✗ Noch nicht richtig (0/25 Punkte)</div><div class="text-ide-muted mt-1">Korrekt: <span class="text-ide-green font-semibold">${escapeHtml(task.sampleAnswer)}</span></div><div class="text-ide-text mt-1">${escapeHtml(task.explanation)}</div>`
-    };
+  if (typeof AssessmentEngine !== 'undefined') {
+    return AssessmentEngine.evaluateTheoryTask(task, key, ans, opts);
   }
-  const userText = (ans.text || '').trim();
-  const hasAttempt = userText.length >= 2;
-  const norm = (s) => s.toLowerCase().replace(/\s+/g, '');
-  const exactMatch = hasAttempt && norm(userText).includes(norm(task.sampleAnswer.split('|')[0]));
-  return {
-    passed: hasAttempt,
-    points: exactMatch ? 25 : (hasAttempt ? 20 : 0),
-    feedback: `
-      <div class="${hasAttempt ? 'text-ide-blue' : 'text-ide-yellow'} font-bold">${exactMatch ? '✓ Treffer! (25/25 Pkt)' : (hasAttempt ? 'ℹ Selbstabgleich mit Musterlösung (20/25 Pkt)' : '⚠ Bitte gib zuerst deine Lösung ein.')}</div>
-      <div class="mt-2 p-3 rounded-lg bg-ide-surface border border-ide-border"><div class="text-[10px] uppercase text-ide-muted mb-1">Musterlösung</div><div class="font-mono text-ide-green">${escapeHtml(task.sampleAnswer)}</div></div>
-      <div class="text-ide-text mt-1">${escapeHtml(task.explanation)}</div>`
-  };
+  const ok = task.qType === 'mc'
+    ? (ans.selectedIdx !== null && (task.correctIndices || []).includes(ans.selectedIdx))
+    : ((ans.text || '').trim().length >= 2);
+  return { passed: ok, points: ok ? 25 : 0, feedback: escapeHtml(task.explanation || '') };
+}
+
+function selfGradeSingleTask(isCorrect) {
+  const { task } = getCurrentTaskAndKey();
+  if (!task) return;
+  if (isCorrect) {
+    state.solvedIds[task.id] = true;
+    persistStorage();
+    showToast('✅ Selbstbewertung: Aufgabe als richtig markiert!', 'success');
+  } else {
+    delete state.solvedIds[task.id];
+    persistStorage();
+    showToast('🔁 Selbstbewertung: Aufgabe zum Wiederholen vorgemerkt.', 'info');
+  }
 }
 
 function checkCurrentSingleTask() {
   saveCurrentEditorCode();
   const { task, key } = getCurrentTaskAndKey();
   if (task.kind === 'theory') {
-    const ev = evaluateTheoryTask(task, key);
+    const ev = evaluateTheoryTask(task, key, { allowSelfOverride: state.workspaceMode === 'single' });
     const fb = document.getElementById('quiz-feedback-box');
     fb.innerHTML = ev.feedback;
     fb.classList.remove('hidden');
+    if (typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {
+      ProfileEngine.recordEvent('solve', { subjectId: activeSubject()?.id, kind: task.qType || 'text', passed: ev.passed });
+    }
     if (ev.passed) {
       state.solvedIds[task.id] = true;
       persistStorage();
-      showToast('✓ Aufgabe als gelöst markiert!', 'success');
+      showToast(`✓ Aufgabe als gelöst markiert! (${ev.points}/25 Pkt)`, 'success');
+    } else if (ev.points > 0) {
+      showToast(`◐ Teilpunkte (${ev.points}/25 Pkt) — prüfe die Musterlösung oder nutze Selbstbewertung.`, 'warn');
+    } else {
+      showToast('✗ Noch nicht richtig — schau dir die Musterlösung & Erklärung an.', 'error');
     }
     return;
   }
   checkCurrentSingleTaskJack(false);
 }
 
+/* -------------------------------------------------------------------------
+   SCANNER MULTI-VALUE STDIN HELPERS & PRESETS
+   ------------------------------------------------------------------------- */
+function formatArgValueForStdin(v) {
+  if (Array.isArray(v)) {
+    if (v.length > 0 && Array.isArray(v[0])) {
+      return v.map(row => (Array.isArray(row) ? row.join(' ') : String(row))).join('\n');
+    }
+    return v.join(' ');
+  }
+  return v === null || v === undefined ? '' : String(v);
+}
+
+function getResolvedExampleStdin(task) {
+  if (!task) return '';
+  if (typeof task.exampleStdin === 'string' && task.exampleStdin.trim() !== '') {
+    return task.exampleStdin;
+  }
+  if (Array.isArray(task.mainTests) && task.mainTests.length > 0) {
+    const first = task.mainTests.find(m => m && typeof m.stdin === 'string' && m.stdin.trim() !== '');
+    if (first) return first.stdin;
+  }
+  if (Array.isArray(task.tests) && task.tests.length > 0) {
+    const firstTest = task.tests.find(t => t && t.visible && Array.isArray(t.args) && t.args.length > 0)
+      || task.tests.find(t => t && Array.isArray(t.args) && t.args.length > 0);
+    if (firstTest) {
+      return firstTest.args.map(formatArgValueForStdin).join('\n');
+    }
+  }
+  return '';
+}
+
+function getStdinPresets(task) {
+  if (!task) return [];
+  const presets = [];
+  const seen = new Set();
+  const pushPreset = (label, stdin) => {
+    const val = String(stdin ?? '');
+    if (!val.trim() || seen.has(val)) return;
+    seen.add(val);
+    presets.push({ label, stdin: val });
+  };
+
+  if (Array.isArray(task.mainTests) && task.mainTests.length > 0) {
+    task.mainTests.slice(0, 4).forEach((m, idx) => {
+      if (m && typeof m.stdin === 'string') {
+        const preview = m.stdin.trim().replace(/\s+/g, ' ');
+        const short = preview.length > 14 ? preview.slice(0, 14) + '…' : preview;
+        pushPreset(`Test ${idx + 1}: ${short}`, m.stdin);
+      }
+    });
+  } else if (Array.isArray(task.tests) && task.tests.length > 0) {
+    const vis = task.tests.filter(t => t && t.visible && Array.isArray(t.args) && t.args.length > 0);
+    const pool = vis.length ? vis : task.tests.filter(t => t && Array.isArray(t.args) && t.args.length > 0);
+    pool.slice(0, 3).forEach((t, idx) => {
+      const formatted = t.args.map(formatArgValueForStdin).join('\n');
+      const preview = formatted.trim().replace(/\s+/g, ' ');
+      const short = preview.length > 14 ? preview.slice(0, 14) + '…' : preview;
+      pushPreset(`Fall ${idx + 1}: ${short}`, formatted);
+    });
+  }
+  if (typeof task.exampleStdin === 'string' && task.exampleStdin.trim() !== '') {
+    if (presets.length === 0) pushPreset('Beispiel', task.exampleStdin);
+  }
+  return presets;
+}
+
+let currentStdinPresets = [];
+
+function renderStdinPresets(task) {
+  const box = document.getElementById('stdin-presets');
+  if (!box) return;
+  currentStdinPresets = getStdinPresets(task);
+  if (currentStdinPresets.length < 2) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = currentStdinPresets.map((p, idx) => `
+    <button type="button" onclick="applyStdinPreset(${idx})" title="Eingabe einfügen: ${escapeHtml(p.stdin.replace(/\n/g, ' ↵ '))}"
+      class="px-2 py-0.5 rounded-md bg-ide-bg hover:bg-ide-hover border border-ide-border text-[10px] font-mono text-ide-cyan transition">
+      ${escapeHtml(p.label)}
+    </button>`).join('');
+}
+
+function applyStdinPreset(idx) {
+  const p = currentStdinPresets[idx];
+  const el = document.getElementById('stdin-input');
+  if (!p || !el) return;
+  el.value = p.stdin;
+  updateStdinMetaBadge();
+  flashStdinInput();
+  const count = p.stdin.trim() ? p.stdin.trim().split(/\s+/).length : 0;
+  showToast(`✅ Eingabe „${p.label}“ eingefügt (${count} ${count === 1 ? 'Wert' : 'Werte'})`, 'success');
+}
+
+function updateStdinMetaBadge() {
+  const el = document.getElementById('stdin-input');
+  const badge = document.getElementById('stdin-meta-badge');
+  if (!el || !badge) return;
+  const raw = el.value || '';
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    badge.textContent = '0 Zeilen · 0 Werte';
+    badge.className = 'px-2 py-0.5 rounded-md bg-ide-bg border border-ide-border text-[10px] font-mono text-ide-muted';
+    return;
+  }
+  const lines = raw.split(/\r?\n/).filter(l => l.trim().length > 0).length;
+  const values = trimmed.split(/\s+/).length;
+  badge.textContent = `${lines} ${lines === 1 ? 'Zeile' : 'Zeilen'} · ${values} ${values === 1 ? 'Wert' : 'Werte'}`;
+  badge.className = 'px-2 py-0.5 rounded-md bg-ide-blue/10 border border-ide-blue/35 text-[10px] font-mono text-ide-blue font-semibold';
+}
+
+function flashStdinInput() {
+  const el = document.getElementById('stdin-input');
+  if (!el) return;
+  el.classList.remove('stdin-flash');
+  void el.offsetWidth;
+  el.classList.add('stdin-flash');
+  setTimeout(() => el.classList.remove('stdin-flash'), 650);
+}
+
 function fillExampleStdin() {
   const { task } = getCurrentTaskAndKey();
-  document.getElementById('stdin-input').value = task.exampleStdin || '';
+  const el = document.getElementById('stdin-input');
+  if (!el) return;
+  const resolved = getResolvedExampleStdin(task);
+  el.value = resolved;
+  updateStdinMetaBadge();
+  flashStdinInput();
+  const tokens = resolved.trim() ? resolved.trim().split(/\s+/).length : 0;
+  if (tokens > 0) {
+    showToast(`✅ Beispiel-Eingabe eingefügt (${tokens} ${tokens === 1 ? 'Wert' : 'Werte'})`, 'success');
+  } else {
+    showToast('ℹ Diese Aufgabe benötigt keine Scanner-Eingabe (nutze ⚡ Tests)', 'info');
+  }
 }
 
 function formatArgs(args) {
@@ -1033,6 +1321,11 @@ function clearTerminal() {
    ========================================================================= */
 function tickTimer() {
   if (!state.timerRunning) return;
+  if (state.timerUnlimited) {
+    state.timerElapsedSeconds++;
+    updateTimerUI();
+    return;
+  }
   state.timerSeconds--;
   updateTimerUI();
   if (state.timerSeconds <= 0) {
@@ -1043,17 +1336,23 @@ function tickTimer() {
 }
 function stopTimer() { state.timerRunning = false; if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; } }
 function toggleTimer() {
-  if (state.timerSeconds <= 0) return;
+  if (!state.timerUnlimited && state.timerSeconds <= 0) return;
   state.timerRunning = !state.timerRunning;
   if (state.timerRunning && !state.timerInterval) state.timerInterval = setInterval(tickTimer, 1000);
   updateTimerUI();
 }
 function updateTimerUI() {
-  const m = Math.floor(Math.max(0, state.timerSeconds) / 60), s = Math.max(0, state.timerSeconds) % 60;
   const el = document.getElementById('timer-display'), box = document.getElementById('timer-box'), btn = document.getElementById('timer-toggle-btn');
-  el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  if (state.timerUnlimited) {
+    const m = Math.floor(state.timerElapsedSeconds / 60), s = state.timerElapsedSeconds % 60;
+    el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')} ∞`;
+    el.className = 'text-sm font-bold text-ide-cyan';
+  } else {
+    const m = Math.floor(Math.max(0, state.timerSeconds) / 60), s = Math.max(0, state.timerSeconds) % 60;
+    el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    el.className = state.timerSeconds < 60 ? 'text-sm font-bold text-ide-red animate-pulse' : (state.timerSeconds < 300 ? 'text-sm font-bold text-ide-yellow' : 'text-sm font-bold text-ide-text');
+  }
   btn.textContent = state.timerRunning ? 'Pause' : 'Start';
-  el.className = state.timerSeconds < 60 ? 'text-sm font-bold text-ide-red animate-pulse' : (state.timerSeconds < 300 ? 'text-sm font-bold text-ide-yellow' : 'text-sm font-bold text-ide-text');
   box.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-ide-bg border border-ide-border font-mono';
 }
 
@@ -1078,6 +1377,9 @@ function runMainInteractive() {
   }
 
   try {
+    if (typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {
+      ProfileEngine.recordEvent('code_run');
+    }
     const { stdout, scannerCount } = program.runMain(stdin);
     const warn = (task.singleScanner && scannerCount > 1) ? `<div class="mt-2 p-2 rounded bg-ide-red/15 text-ide-red">⚠ ${scannerCount} Scanner angelegt — JACK erlaubt nur 1!</div>` : '';
     term.innerHTML = `<div class="text-ide-blue font-bold mb-1.5">▶ ${escapeHtml(task.className)}.main()</div><pre class="p-3 rounded-lg bg-ide-surface border border-ide-border text-ide-text whitespace-pre overflow-x-auto">${escapeHtml(stdout || '(keine Ausgabe)')}</pre>${warn}`;
@@ -1086,16 +1388,21 @@ function runMainInteractive() {
   }
 }
 
-function evaluateTaskFull(task, code) {
-  const res = { compileError: null, warnings: [], details: [], passedCount: 0, totalCount: 0, totalPoints: 0 };
+function evaluateTaskFull(task, code, opts = {}) {
+  const visibleOnly = Boolean(opts.visibleOnly);
+  const res = { compileError: null, warnings: [], details: [], passedCount: 0, totalCount: 0, totalPoints: 0, visibleOnly, hiddenCount: 0 };
   let program;
   try { program = compileJavaProgram(code, { methodName: task.methodName, providedCode: task.providedCode }); }
   catch (err) { res.compileError = err.message; return res; }
 
   if (task.forbidArrayList && program.usesArrayList) res.warnings.push('JACK-Verstoß: ArrayList verwendet, obwohl echte Arrays gefordert sind (-10 Pkt).');
 
-  if (task.harnessTests && task.harnessTests.length) {
-    task.harnessTests.forEach((ht, idx) => {
+  const allHarness = task.harnessTests || [];
+  const runHarnessList = visibleOnly && allHarness.length > 2 ? allHarness.slice(0, 2) : allHarness;
+  res.hiddenCount += Math.max(0, allHarness.length - runHarnessList.length);
+
+  if (runHarnessList.length) {
+    runHarnessList.forEach((ht, idx) => {
       res.totalCount++;
       try {
         const ok = Boolean(program.runHarness(ht.fn));
@@ -1106,8 +1413,17 @@ function evaluateTaskFull(task, code) {
       }
     });
   }
-  if (task.tests && task.tests.length) {
-    task.tests.forEach((t, idx) => {
+
+  const allMethodTests = task.tests || [];
+  let runMethodTests = allMethodTests;
+  if (visibleOnly && allMethodTests.length) {
+    const vis = allMethodTests.filter(t => t.visible);
+    runMethodTests = vis.length ? vis : allMethodTests.slice(0, 2);
+  }
+  res.hiddenCount += Math.max(0, allMethodTests.length - runMethodTests.length);
+
+  if (runMethodTests.length) {
+    runMethodTests.forEach((t, idx) => {
       res.totalCount++;
       if (!program.hasTarget) { res.details.push({ kind: t.visible ? 'Sichtbar' : 'Versteckt', index: idx + 1, label: task.methodName, passed: false, expected: formatVal(t.expected), actual: 'Methode fehlt' }); return; }
       try {
@@ -1124,8 +1440,13 @@ function evaluateTaskFull(task, code) {
       }
     });
   }
-  if (task.mainTests && task.mainTests.length) {
-    task.mainTests.forEach((mt, idx) => {
+
+  const allMainTests = task.mainTests || [];
+  const runMainTests = visibleOnly && allMainTests.length > 2 ? allMainTests.slice(0, 2) : allMainTests;
+  res.hiddenCount += Math.max(0, allMainTests.length - runMainTests.length);
+
+  if (runMainTests.length) {
+    runMainTests.forEach((mt, idx) => {
       res.totalCount++;
       if (!program.hasMain) { res.details.push({ kind: 'main()', index: idx + 1, label: 'main', passed: false, expected: mt.expected, actual: 'main() fehlt' }); return; }
       try {
@@ -1153,6 +1474,7 @@ function renderEvalHtml(ev) {
     <div class="px-2.5 py-1.5 rounded-lg border flex flex-wrap items-center justify-between gap-2 ${d.passed ? 'border-ide-green/25 bg-ide-green/5' : 'border-ide-red/35 bg-ide-red/5'}">
       <div class="flex items-center gap-2 min-w-0">
         <span class="${d.passed ? 'text-ide-green' : 'text-ide-red'} font-bold shrink-0">${d.passed ? '✓' : '✗'} #${d.index}</span>
+        <span class="text-[10px] px-1.5 py-0.2 rounded bg-ide-bg border border-ide-border text-ide-muted shrink-0">${escapeHtml(d.kind)}</span>
         <span class="text-ide-text truncate">${escapeHtml(d.label)}</span>
       </div>
       <div class="text-[11px]">${d.passed ? '<span class="text-ide-green font-semibold">PASS</span>' : `<span class="text-ide-muted">Erw: <span class="text-ide-green">${escapeHtml(d.expected)}</span> · Ist: <span class="text-ide-red">${escapeHtml(d.actual)}</span></span>`}</div>
@@ -1165,24 +1487,55 @@ function checkCurrentSingleTaskJack(isQuickRun = false) {
   saveCurrentEditorCode();
   switchBottomTab('terminal');
   const { task, key } = getCurrentTaskAndKey();
-  const ev = evaluateTaskFull(task, state.userCode[key] || '');
+  const ev = evaluateTaskFull(task, state.userCode[key] || '', { visibleOnly: isQuickRun });
   const perfect = ev.totalPoints === 25 && ev.totalCount > 0;
-  if (perfect) {
-    state.solvedTaskKeys[key] = true;
-    if (state.workspaceMode === 'single') { state.solvedIds[task.id] = true; persistStorage(); }
-    else { state.timedStatuses[state.activeTimedTaskIdx] = 'passed'; renderTimedTaskTabs(); }
-    updateExportButtonVisibility();
-    showToast('🎉 25/25 Punkte! Lösung kann jetzt als .java gespeichert werden.', 'success');
-  } else if (state.workspaceMode === 'timed') {
-    state.timedStatuses[state.activeTimedTaskIdx] = ev.compileError ? 'error' : 'ran';
-    renderTimedTaskTabs();
+
+  if (!isQuickRun) {
+    if (typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {
+      ProfileEngine.recordEvent('solve', { subjectId: activeSubject()?.id, kind: 'java', passed: perfect });
+    }
+    if (perfect) {
+      state.solvedTaskKeys[key] = true;
+      if (state.workspaceMode === 'single') { state.solvedIds[task.id] = true; persistStorage(); }
+      else { state.timedStatuses[state.activeTimedTaskIdx] = 'passed'; renderTimedTaskTabs(); }
+      updateExportButtonVisibility();
+      showToast('🎉 25/25 Punkte! Lösung kann jetzt als .java gespeichert werden.', 'success');
+    } else if (state.workspaceMode === 'timed') {
+      state.timedStatuses[state.activeTimedTaskIdx] = ev.compileError ? 'error' : 'ran';
+      renderTimedTaskTabs();
+    }
+  } else {
+    if (state.workspaceMode === 'timed') {
+      state.timedStatuses[state.activeTimedTaskIdx] = ev.compileError ? 'error' : (perfect && ev.hiddenCount === 0 ? 'passed' : 'ran');
+      renderTimedTaskTabs();
+    } else if (perfect && ev.hiddenCount === 0) {
+      state.solvedTaskKeys[key] = true;
+      state.solvedIds[task.id] = true;
+      persistStorage();
+      updateExportButtonVisibility();
+      showToast('🎉 Alle sichtbaren Tests bestanden (25/25)!', 'success');
+    } else if (perfect) {
+      showToast(`⚡ ${ev.passedCount}/${ev.totalCount} sichtbare Tests bestanden — nutze ✅ Prüfen für alle ${ev.totalCount + ev.hiddenCount} Tests.`, 'info');
+    }
   }
+
+  const headerTitle = isQuickRun
+    ? `⚡ Schnelltest (sichtbare Beispiele) · ${escapeHtml(task.title)}`
+    : `🏛️ Vollprüfung (alle Tests) · ${escapeHtml(task.title)}`;
+  const badgeText = isQuickRun
+    ? `${ev.passedCount} / ${ev.totalCount} sichtbar`
+    : `${ev.totalPoints} / 25 Pkt`;
+  const hiddenNote = isQuickRun && ev.hiddenCount > 0
+    ? `<div class="mt-2.5 px-3 py-2 rounded-lg bg-ide-blue/10 border border-ide-blue/30 text-[11px] text-ide-blue">ℹ ${ev.hiddenCount} weitere versteckte Tests werden bei <strong class="text-white">✅ Prüfen</strong> bzw. <strong class="text-white">Abgeben &amp; Auswerten</strong> ausgeführt.</div>`
+    : '';
+
   document.getElementById('panel-terminal').innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-ide-border">
-      <span class="font-bold text-white">🏛️ ${escapeHtml(task.title)}</span>
-      <span class="px-2 py-0.5 rounded font-bold border ${perfect ? 'bg-ide-green/15 text-ide-green border-ide-green/30' : 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30'}">${ev.totalPoints} / 25 Pkt</span>
+      <span class="font-bold text-white">${headerTitle}</span>
+      <span class="px-2 py-0.5 rounded font-bold border ${perfect ? 'bg-ide-green/15 text-ide-green border-ide-green/30' : 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30'}">${badgeText}</span>
     </div>
-    ${renderEvalHtml(ev)}`;
+    ${renderEvalHtml(ev)}
+    ${hiddenNote}`;
 }
 
 function submitTimedAssessment(isAutoTimeout) {
@@ -1197,14 +1550,14 @@ function submitTimedAssessment(isAutoTimeout) {
   item.tasks.forEach((task, idx) => {
     const key = `timed-${item.id}-${idx}`;
     if (task.kind === 'theory') {
-      const ev = evaluateTheoryTask(task, key);
+      const ev = evaluateTheoryTask(task, key, { allowSelfOverride: false });
       rawSum += ev.points;
-      state.timedStatuses[idx] = ev.passed ? 'passed' : 'error';
+      state.timedStatuses[idx] = ev.points === 25 ? 'passed' : (ev.points > 0 ? 'partial' : 'error');
       results.push({ task, idx, points: ev.points, html: ev.feedback });
     } else {
-      const ev = evaluateTaskFull(task, state.userCode[key] || '');
+      const ev = evaluateTaskFull(task, state.userCode[key] || '', { visibleOnly: false });
       rawSum += ev.totalPoints;
-      state.timedStatuses[idx] = ev.totalPoints === 25 ? 'passed' : 'error';
+      state.timedStatuses[idx] = ev.totalPoints === 25 ? 'passed' : (ev.totalPoints > 0 ? 'partial' : 'error');
       if (ev.totalPoints === 25) state.solvedTaskKeys[key] = true;
       results.push({ task, idx, points: ev.totalPoints, html: renderEvalHtml(ev) });
     }
@@ -1212,36 +1565,52 @@ function submitTimedAssessment(isAutoTimeout) {
 
   const maxRaw = item.tasks.length * 25;
   const totalScore = maxRaw > 0 ? Math.round((rawSum / maxRaw) * 100) : 0;
+  const usedSec = state.timerUnlimited ? state.timerElapsedSeconds : Math.max(0, state.timerTotalSeconds - state.timerSeconds);
+  const totalSec = state.timerUnlimited ? state.timerElapsedSeconds : state.timerTotalSeconds;
+  const subjId = activeSubject().id;
+
+  const topics = typeof AssessmentEngine !== 'undefined'
+    ? AssessmentEngine.computeTopicBreakdown(results)
+    : [];
+  const weakTopics = topics.filter(t => t.pct < 80).map(t => t.topic);
+
+  const attemptMeta = typeof AssessmentEngine !== 'undefined'
+    ? AssessmentEngine.recordAttempt({
+        kind: state.timedKind,
+        itemId: item.id,
+        subjectId: subjId,
+        title: item.title,
+        score: totalScore,
+        usedSec,
+        totalSec,
+        weakTopics,
+      })
+    : { attemptNumber: 1, prevBest: null, bestScore: totalScore, delta: 0, isNewBest: false, gradeInfo: { grade: totalScore >= 50 ? '4,0' : '5,0', label: '', passed: totalScore >= 50 } };
 
   const store = state.timedKind === 'exam' ? state.examScores : state.klausurScores;
-  const prev = store[item.id];
-  const bestScore = prev ? Math.max(prev.bestScore, totalScore) : totalScore;
-  store[item.id] = { bestScore, lastScore: totalScore, date: new Date().toISOString() };
+  store[item.id] = { bestScore: attemptMeta.bestScore, lastScore: totalScore, date: new Date().toISOString() };
   persistStorage();
+
+  document.getElementById('btn-show-report')?.classList.remove('hidden');
+  document.getElementById('ws-all-touched-banner')?.classList.add('hidden');
+  document.getElementById('ws-submit-btn-label').textContent = 'Erneut auswerten';
 
   renderTimedTaskTabs();
   loadCurrentTaskIntoWorkspace();
 
-  const passed = totalScore >= 50;
-  const usedSec = Math.max(0, state.timerTotalSeconds - state.timerSeconds);
-  document.getElementById('jack-score-num').textContent = totalScore;
-  document.getElementById('jack-score-circle').className = `w-20 h-20 rounded-2xl border-2 flex flex-col items-center justify-center shrink-0 ${passed ? 'border-ide-green bg-ide-green/15 text-ide-green' : 'border-ide-red bg-ide-red/15 text-ide-red'}`;
-  const b = document.getElementById('jack-status-badge');
-  b.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold mb-1 ${passed ? 'bg-ide-green/20 text-ide-green' : 'bg-ide-red/20 text-ide-red'}`;
-  b.textContent = passed ? '✅ Bestanden' : '❌ Nicht bestanden (< 50 Pkt)';
-  document.getElementById('jack-summary-text').textContent = `${item.title}${isAutoTimeout ? ' (Zeit abgelaufen)' : ''}`;
-  document.getElementById('jack-time-used').textContent = `Zeit: ${String(Math.floor(usedSec/60)).padStart(2,'0')}:${String(usedSec%60).padStart(2,'0')} Min · Best: ${bestScore}/100`;
-
-  document.getElementById('jack-results-body').innerHTML = results.map(r => `
-    <div class="rounded-xl bg-ide-bg border border-ide-border overflow-hidden">
-      <div class="px-4 py-2.5 bg-ide-elevated/70 border-b border-ide-border flex items-center justify-between gap-2">
-        <span class="font-bold text-xs sm:text-sm text-white">Aufgabe ${r.idx + 1}: ${escapeHtml(r.task.title)}</span>
-        <span class="font-mono text-xs font-bold ${r.points >= 20 ? 'text-ide-green' : 'text-ide-yellow'}">${r.points}/25 Pkt</span>
-      </div>
-      <div class="p-3.5 text-xs font-mono">${r.html}</div>
-    </div>`).join('');
-
-  document.getElementById('jack-modal').classList.remove('hidden');
+  if (typeof AssessmentEngine !== 'undefined') {
+    AssessmentEngine.renderReportModal({
+      item,
+      subjectId: subjId,
+      totalScore,
+      usedSec,
+      totalSec,
+      isAutoTimeout,
+      results,
+      attemptMeta,
+      topics,
+    });
+  }
 }
 
 function closeJackModal() { document.getElementById('jack-modal').classList.add('hidden'); }
@@ -1283,9 +1652,12 @@ function confirmDownloadJavaFile() {
 
 function resetAllProgressModal() {
   document.getElementById('confirm-title').textContent = 'Gesamten Fortschritt zurücksetzen?';
-  document.getElementById('confirm-msg').textContent = 'Alle gespeicherten Ergebnisse aus allen Fächern werden gelöscht.';
-  document.getElementById('confirm-ok-btn').onclick = () => {
+  document.getElementById('confirm-msg').textContent = 'Alle gespeicherten Ergebnisse & Versuchshistorien aus allen Fächern werden gelöscht.';
+  const okBtn = document.getElementById('confirm-ok-btn');
+  okBtn.textContent = 'Zurücksetzen';
+  okBtn.onclick = () => {
     state.examScores = {}; state.klausurScores = {}; state.solvedIds = {}; state.solvedTaskKeys = {};
+    if (typeof AssessmentEngine !== 'undefined') AssessmentEngine.resetHistory();
     persistStorage(); renderExamsView(); closeConfirmModal();
     showToast('Fortschritt zurückgesetzt', 'info');
   };
@@ -1433,7 +1805,40 @@ function renderDebuggerPanel(finished = false) {
 const AUTO_PAIRS = { '(': ')', '{': '}', '[': ']', '"': '"', "'": "'" };
 const CLOSERS = new Set([')', '}', ']', '"', "'"]);
 
-codeEditorEl.addEventListener('input', () => { saveCurrentEditorCode(); updateEditorVisuals(); });
+let _lastEditorLen = 0;
+let _lastEditorSemis = 0;
+codeEditorEl.addEventListener('input', () => {
+  const val = codeEditorEl.value || '';
+  const charsDelta = Math.max(0, val.length - _lastEditorLen);
+  const semis = (val.match(/;/g) || []).length;
+  const semicolonsDelta = Math.max(0, semis - _lastEditorSemis);
+  _lastEditorLen = val.length;
+  _lastEditorSemis = semis;
+  if ((charsDelta > 0 || semicolonsDelta > 0) && typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {
+    ProfileEngine.recordEvent('java_input', { charsDelta, semicolonsDelta });
+  }
+  saveCurrentEditorCode();
+  updateEditorVisuals();
+  if (state.workspaceMode === 'timed' && !state.timedSubmitted && state.timedStatuses[state.activeTimedTaskIdx] === 'open') {
+    state.timedStatuses[state.activeTimedTaskIdx] = 'ran';
+    renderTimedTaskTabs();
+  }
+});
+
+const quizTextInputEl = document.getElementById('quiz-text-input');
+if (quizTextInputEl) {
+  quizTextInputEl.addEventListener('input', () => {
+    saveCurrentEditorCode();
+    if (state.workspaceMode === 'timed' && !state.timedSubmitted) {
+      const hasVal = quizTextInputEl.value.trim().length >= 1;
+      const nextSt = hasVal ? 'ran' : 'open';
+      if (state.timedStatuses[state.activeTimedTaskIdx] !== nextSt) {
+        state.timedStatuses[state.activeTimedTaskIdx] = nextSt;
+        renderTimedTaskTabs();
+      }
+    }
+  });
+}
 codeEditorEl.addEventListener('scroll', () => { lineNumbersEl.scrollTop = codeEditorEl.scrollTop; });
 codeEditorEl.addEventListener('keydown', (e) => {
   if (JavaAutocomplete.handleKeyDown(e)) return;
@@ -1624,7 +2029,7 @@ function selectLecture(id) {
 }
 
 function getActiveLecture() {
-  const vls = LECTURES_BY_SUBJECT[activeSubject().id] || [];
+  const vls = (window.LECTURES_BY_SUBJECT && window.LECTURES_BY_SUBJECT[activeSubject().id]) || [];
   return vls.find(v => v.id === state.activeLectureId) || vls[0] || null;
 }
 
@@ -1640,8 +2045,8 @@ function downloadActiveLectureScript() {
 
 function renderLecturesView() {
   const subj = activeSubject();
-  const vls = LECTURES_BY_SUBJECT[subj.id] || [];
-  document.getElementById('lec-hero-title').textContent = `${subj.name} — Vorlesungen & Podcasts`;
+  const vls = (window.LECTURES_BY_SUBJECT && window.LECTURES_BY_SUBJECT[subj.id]) || [];
+  document.getElementById('lec-hero-title').textContent = `${subj.name} — Vorlesungen, Folien & Podcasts`;
 
   const dropEl = document.getElementById('lecture-dropdown');
   if (!vls.length) {
@@ -1669,7 +2074,10 @@ function renderLecturesView() {
         isSel ? 'bg-ide-elevated border-ide-blue text-white shadow' : 'bg-ide-surface border-ide-border text-ide-muted hover:text-white hover:border-ide-purple/40'
       }">
         <div class="min-w-0">
-          <div class="text-[11px] font-mono ${isSel ? 'text-ide-blue font-bold' : 'text-ide-muted'}">Vorlesung ${String(vl.number).padStart(2, '0')}</div>
+          <div class="text-[11px] font-mono ${isSel ? 'text-ide-blue font-bold' : 'text-ide-muted'} flex items-center gap-1.5">
+            <span>Vorlesung ${String(vl.number).padStart(2, '0')}</span>
+            ${vl.slidesPdf ? '<span title="Original-Folien verfügbar">📽️</span>' : ''}
+          </div>
           <div class="text-xs sm:text-sm font-bold leading-snug mt-0.5">${escapeHtml(vl.title.replace(/^VL \d+:\s*/, ''))}</div>
         </div>
         <span class="text-[10px] font-mono text-ide-muted shrink-0">~${vl.durationMin || 6}m</span>
@@ -1677,6 +2085,9 @@ function renderLecturesView() {
   }).join('');
 
   document.getElementById('lecture-detail').innerHTML = `
+    <!-- PowerPoint-Style Embedded Slide Viewer DIRECTLY ABOVE Lecture Summary -->
+    <div id="lecture-slide-viewer"></div>
+
     <div class="rounded-2xl bg-ide-surface border border-ide-border overflow-hidden">
       <div class="p-5 border-b border-ide-border bg-ide-elevated/60 space-y-4">
         <div>
@@ -1740,6 +2151,12 @@ function renderLecturesView() {
       </div>
     </div>`;
 
+  if (typeof SlideViewer !== 'undefined') {
+    SlideViewer.renderInto(document.getElementById('lecture-slide-viewer'), active);
+  }
+  if (typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent && active) {
+    ProfileEngine.recordEvent('lecture_open', { lectureId: active.id });
+  }
   PodcastPlayer.bindLecture(active);
 }
 
@@ -1747,7 +2164,6 @@ function renderGlossaryView() {
   const scope = document.getElementById('gloss-scope-select')?.value || 'current';
   const q = (document.getElementById('gloss-search-input')?.value || '').trim().toLowerCase();
   const curId = activeSubject().id;
-  const subjNames = { 'soop-java': 'SOOP', gdi: 'GdI', mathe: 'Mathe', bwl: 'BWL' };
 
   const items = GLOSSARY_TERMS.filter(g => {
     if (scope === 'current' && g.subjectId !== curId) return false;
@@ -1767,7 +2183,7 @@ function renderGlossaryView() {
       <div class="space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-ide-cyan/15 text-ide-cyan border border-ide-cyan/30">${escapeHtml(g.category)}</span>
-          <span class="text-[10px] font-mono text-ide-muted">${escapeHtml(subjNames[g.subjectId] || g.subjectId)}</span>
+          <span class="text-[10px] font-mono text-ide-muted">${escapeHtml(SubjectRegistry.getShortName(g.subjectId))}</span>
         </div>
         <h3 class="text-base font-bold text-white">${escapeHtml(g.term)}</h3>
         <p class="text-xs text-ide-muted leading-relaxed">${escapeHtml(g.short)}</p>
@@ -1779,8 +2195,44 @@ function renderGlossaryView() {
     </div>`).join('');
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+function updateHeaderNextEvent() {
+  const btn = document.getElementById('header-next-event');
+  const txt = document.getElementById('header-next-event-text');
+  if (!btn || !txt || typeof CalendarStats === 'undefined' || !CalendarStats.getNextEventSummary) return;
+  const summary = CalendarStats.getNextEventSummary();
+  if (summary && summary.label) {
+    txt.textContent = summary.label;
+    btn.classList.remove('hidden');
+  } else {
+    txt.textContent = 'Kalender';
+  }
+}
+
+function onProfileActivated(profile) {
   loadStorage();
+  if (typeof AssessmentEngine !== 'undefined' && AssessmentEngine.reloadFromProfile) {
+    AssessmentEngine.reloadFromProfile(profile);
+  }
+  if (typeof FlashcardsHub !== 'undefined' && FlashcardsHub.reloadFromProfile) {
+    FlashcardsHub.reloadFromProfile();
+  }
+  if (typeof ProfileEngine !== 'undefined' && ProfileEngine.renderHeaderBadge) {
+    ProfileEngine.renderHeaderBadge('header-profile-btn');
+  }
+  updateHeaderNextEvent();
+  updateGlobalBadges();
+  if (state.mainView && state.mainView !== 'workspace') {
+    switchMainView(state.mainView);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof ProfileEngine !== 'undefined' && ProfileEngine.init) {
+    ProfileEngine.init(onProfileActivated);
+  } else {
+    loadStorage();
+  }
+  if (typeof AssessmentEngine !== 'undefined') AssessmentEngine.init();
   ContentSync.loadAndMerge();
   GlossaryEngine.init();
   FlashcardsHub.init();
@@ -1791,7 +2243,14 @@ window.addEventListener('DOMContentLoaded', () => {
   renderComplexPyramids();
   renderCheatsheetCards();
   updateGlobalBadges();
+  updateHeaderNextEvent();
   switchBottomTab('terminal');
   JavaAutocomplete.init(codeEditorEl, document.getElementById('autocomplete-popup'), document.getElementById('autocomplete-list'));
   switchMainView('cheatsheet');
+
+  setInterval(() => {
+    if (!document.hidden && typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {
+      ProfileEngine.recordEvent('study_tick', { seconds: 30 });
+    }
+  }, 30000);
 });

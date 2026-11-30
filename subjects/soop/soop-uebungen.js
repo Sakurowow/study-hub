@@ -697,7 +697,7 @@ const SOOP_UEBUNGEN = [
         exampleStdin: '',
         template: `public class Aufgabe2 {\n    public static int schritteBisUeber100(int start) { return 0; }\n    public static void main(String[] args) { System.out.println(schritteBisUeber100(1)); }\n}`,
         solution: `public class Aufgabe2 {\n    public static int schritteBisUeber100(int start) {\n        int summe = 0, anzahl = 0, aktuell = start;\n        while (summe <= 100) {\n            summe += aktuell;\n            aktuell++;\n            anzahl++;\n        }\n        return anzahl;\n    }\n    public static void main(String[] args) { System.out.println(schritteBisUeber100(1)); }\n}`,
-        tests: [{ args: [1], expected: 14, visible: true }, { args: [50], expected: 3, visible: true }],
+        tests: [{ args: [1], expected: 14, visible: true }, { args: [50], expected: 2, visible: true }],
         mainTests: [],
         tags: ['Schleifen', 'Methoden']
       },

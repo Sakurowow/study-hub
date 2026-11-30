@@ -1,0 +1,18 @@
+# Raw source folders (not needed for GitHub Pages; web-ready PDFs live in slides/)
+E-Government/
+Mathe/
+BWL/
+GDI/
+Notes/
+Zusatz/
+
+# Oversized or non-web source formats (GitHub has a 100 MB file limit)
+*.mp4
+*.one
+*.mht
+*.zip
+*.7z
+*.docx
+*.pptx
+.DS_Store
+Thumbs.db

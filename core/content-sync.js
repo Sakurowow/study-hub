@@ -27,37 +27,55 @@ const ContentSync = (function () {
   }
 
   function applyExtraToRuntime() {
-    // Merge extra lectures
+    window.LECTURES_BY_SUBJECT = window.LECTURES_BY_SUBJECT || {};
     extraContent.lectures.forEach(vl => {
-      const sid = vl.subjectId || 'gdi';
-      if (!LECTURES_BY_SUBJECT[sid]) LECTURES_BY_SUBJECT[sid] = [];
-      if (!LECTURES_BY_SUBJECT[sid].some(x => x.id === vl.id)) {
-        LECTURES_BY_SUBJECT[sid].push(vl);
+      const sid = vl.subjectId || (typeof activeSubject === 'function' && activeSubject()?.id) || 'gdi';
+      if (!window.LECTURES_BY_SUBJECT[sid]) window.LECTURES_BY_SUBJECT[sid] = [];
+      if (!window.LECTURES_BY_SUBJECT[sid].some(x => x.id === vl.id)) {
+        window.LECTURES_BY_SUBJECT[sid].push(vl);
       }
     });
-    // Merge extra glossary
-    extraContent.glossary.forEach(g => {
-      if (!GLOSSARY_TERMS.some(x => x.id === g.id)) {
-        GLOSSARY_TERMS.push(g);
-      }
-    });
+    if (typeof GLOSSARY_TERMS !== 'undefined') {
+      extraContent.glossary.forEach(g => {
+        if (!GLOSSARY_TERMS.some(x => x.id === g.id)) {
+          GLOSSARY_TERMS.push(g);
+        }
+      });
+    }
   }
 
   function getExtraFlashcards() {
     return extraContent.flashcards || [];
   }
 
+  function populateSubjectSelect() {
+    const sel = document.getElementById('sync-subject');
+    if (!sel || typeof SubjectRegistry === 'undefined') return;
+    const all = SubjectRegistry.getAll();
+    if (!all.length) return;
+    const prev = sel.value;
+    const activeId = SubjectRegistry.getActive()?.id;
+    sel.innerHTML = all.map(s => {
+      const label = `${s.icon ? s.icon + ' ' : ''}${s.name}`;
+      return `<option value="${escapeHtml(s.id)}">${escapeHtml(label)}</option>`;
+    }).join('');
+    if (prev && all.some(s => s.id === prev)) sel.value = prev;
+    else if (activeId && all.some(s => s.id === activeId)) sel.value = activeId;
+  }
+
   function buildChatUpdatePrompt() {
-    const subj = document.getElementById('sync-subject')?.value || 'gdi';
-    const subjLabels = { 'soop-java': 'SOOP (Java)', gdi: 'Grundlagen der Informatik', mathe: 'Grundlagen der Mathematik', bwl: 'Betriebswirtschaftslehre' };
+    const sel = document.getElementById('sync-subject');
+    if (sel && sel.options.length === 0) populateSubjectSelect();
+    const subj = sel?.value || SubjectRegistry.getActive()?.id || 'gdi';
+    const subjLabel = typeof SubjectRegistry !== 'undefined' ? SubjectRegistry.getName(subj) : subj;
     const title = document.getElementById('sync-title')?.value.trim() || 'Neue Vorlesung / Übung';
     const includePodcast = document.getElementById('sync-podcast')?.checked;
 
     const prompt = [
-      `Aktualisiere meinen Study Hub für das Fach "${subjLabels[subj] || subj}" mit der angehängten PDF ("${title}").`,
+      `Aktualisiere meinen Study Hub für das Fach "${subjLabel}" mit der angehängten PDF ("${title}").`,
       `Bitte liefere mir ein fertiges JSON-Update im Study-Hub-Format (für den 1-Klick-Import unter "Update & Teilen"), das enthält:`,
-      `1) Eine ausführliche, prüfungsreife Vorlesungs-Zusammenfassung (Lernziele, Kernabschnitte mit Formeln, typische Prüfungsfallen) als Objekt unter "lectures" (subjectId: "${subj}").`,
-      `2) 10–15 neue prüfungsrelevante Karteikarten unter "flashcards" (subjectId: "${subj}").`,
+      `1) Eine ausführliche, prüfungsreife Vorlesungs-Zusammenfassung (Lernziele, Kernabschnitte mit Formeln, typische Prüfungsfallen) als Objekt unter "lectures" (subjectId: "${subj}", slidesPdf: "slides/${subj}/...").`,
+      `2) 10–15 neue prüfungsrelevante Karteikarten unter "flashcards" (subjectId: "${subj}", subjectName: "${subjLabel}").`,
       `3) Neue wichtige Fachbegriffe für den Erklärmodus unter "glossary" (subjectId: "${subj}").`,
       includePodcast ? `4) Ein fertiges, lockeres Podcast-Skript im Feld "podcastScript" (und optional Audio-Export als audio/${subj}-vl-neu.mp3).` : '',
       `JSON-Struktur: { "lectures": [...], "flashcards": [...], "glossary": [...] }`
@@ -83,10 +101,11 @@ const ContentSync = (function () {
     }
 
     let addedL = 0, addedF = 0, addedG = 0;
+    const curSubj = typeof activeSubject === 'function' ? activeSubject() : null;
     if (Array.isArray(parsed.lectures)) {
       parsed.lectures.forEach(vl => {
         if (!vl.id) vl.id = 'vl-custom-' + Date.now() + '-' + addedL;
-        if (!vl.subjectId) vl.subjectId = activeSubject().id;
+        if (!vl.subjectId) vl.subjectId = curSubj ? curSubj.id : 'gdi';
         if (!extraContent.lectures.some(x => x.id === vl.id)) {
           extraContent.lectures.push(vl);
           addedL++;
@@ -96,6 +115,10 @@ const ContentSync = (function () {
     if (Array.isArray(parsed.flashcards)) {
       parsed.flashcards.forEach(fc => {
         if (!fc.id) fc.id = 'fc-imp-' + Date.now() + '-' + addedF;
+        if (!fc.subjectId) fc.subjectId = curSubj ? curSubj.id : 'gdi';
+        if (!fc.subjectName && typeof SubjectRegistry !== 'undefined') {
+          fc.subjectName = SubjectRegistry.getName(fc.subjectId);
+        }
         if (!extraContent.flashcards.some(x => x.id === fc.id)) {
           extraContent.flashcards.push(fc);
           addedF++;
@@ -105,6 +128,7 @@ const ContentSync = (function () {
     if (Array.isArray(parsed.glossary)) {
       parsed.glossary.forEach(gl => {
         if (!gl.id) gl.id = 'gl-imp-' + Date.now() + '-' + addedG;
+        if (!gl.subjectId) gl.subjectId = curSubj ? curSubj.id : 'gdi';
         if (!extraContent.glossary.some(x => x.id === gl.id)) {
           extraContent.glossary.push(gl);
           addedG++;
@@ -114,8 +138,8 @@ const ContentSync = (function () {
 
     save();
     applyExtraToRuntime();
-    GlossaryEngine.rebuildIndex();
-    applySubjectLabels();
+    if (typeof GlossaryEngine !== 'undefined') GlossaryEngine.rebuildIndex();
+    if (typeof applySubjectLabels === 'function') applySubjectLabels();
     renderSyncView();
     showToast(`✅ Importiert: ${addedL} Vorlesung(en), ${addedF} Karten, ${addedG} Glossar-Begriffe!`, 'success');
   }
@@ -124,7 +148,8 @@ const ContentSync = (function () {
     const val = document.getElementById('sync-json-input')?.value.trim();
     if (!val) { showToast('Bitte zuerst JSON einfügen.', 'warn'); return; }
     importJsonString(val);
-    document.getElementById('sync-json-input').value = '';
+    const ta = document.getElementById('sync-json-input');
+    if (ta) ta.value = '';
   }
 
   function importFromFile(file) {
@@ -155,6 +180,7 @@ const ContentSync = (function () {
   }
 
   function renderSyncView() {
+    populateSubjectSelect();
     buildChatUpdatePrompt();
     const st = document.getElementById('sync-stats');
     if (st) {
@@ -163,7 +189,15 @@ const ContentSync = (function () {
   }
 
   return {
-    loadAndMerge, getExtraFlashcards, buildChatUpdatePrompt, copyChatPrompt,
-    importFromTextarea, importFromFile, exportAllUpdatesJson, clearImportedUpdates, renderSyncView
+    loadAndMerge,
+    getExtraFlashcards,
+    populateSubjectSelect,
+    buildChatUpdatePrompt,
+    copyChatPrompt,
+    importFromTextarea,
+    importFromFile,
+    exportAllUpdatesJson,
+    clearImportedUpdates,
+    renderSyncView,
   };
 })();

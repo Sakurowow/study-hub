@@ -1,4 +1,4 @@
-/* Verified 224 Flashcards for SOOP (Java) */
+/* Verified 240 Flashcards for SOOP (Java) */
 const SOOP_FLASHCARDS = [
   {
     "id": "fc-soop-java-001",
@@ -2238,6 +2238,166 @@ const SOOP_FLASHCARDS = [
     "difficulty": "Mittel",
     "front": "Was ist Autoboxing in Java?",
     "back": "Automatische Umwandlung zwischen primitivem Typ (int) und Wrapper-Klasse (Integer), z.B. bei ArrayList<Integer>.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-225",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Scanner & Eingaben (Testat 1)",
+    "difficulty": "Leicht",
+    "front": "Wie trennt Scanner.nextInt() bzw. nextDouble() mehrere Eingabewerte voneinander?",
+    "back": "Durch beliebigen Whitespace (Leerzeichen, Tab oder Zeilenumbruch \\n). Mehrere Werte werden einfach nacheinander mit demselben Scanner-Objekt eingelesen.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-226",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Scanner & Eingaben (Testat 1)",
+    "difficulty": "Mittel",
+    "front": "Warum liest sc.nextLine() direkt nach sc.nextInt() oft einen leeren String ein und wie behebt man das?",
+    "back": "nextInt() lässt den abschließenden Zeilenumbruch (\\n) im Puffer zurück; das nächste nextLine() liest nur dieses \\n. Lösung: ein leeres sc.nextLine() zur Pufferleerung dazwischensetzen!",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-227",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Scanner & Eingaben (Testat 1)",
+    "difficulty": "Leicht",
+    "front": "Was ist der Unterschied zwischen sc.next() und sc.nextLine()?",
+    "back": "sc.next() liest nur bis zum nächsten Whitespace (ein einzelnes Wort/Token); sc.nextLine() liest die gesamte restliche Zeile inklusive Leerzeichen bis zum Zeilenumbruch.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-228",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Scanner & Eingaben (Testat 1)",
+    "difficulty": "Leicht",
+    "front": "Wie liest man in Java ein einzelnes char über Scanner ein (da es kein nextChar() gibt)?",
+    "back": "char c = sc.next().charAt(0);",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-229",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Scanner & Eingaben (Testat 1)",
+    "difficulty": "Mittel",
+    "front": "Wann wirft Scanner eine NoSuchElementException und wann eine InputMismatchException?",
+    "back": "NoSuchElementException: Es sind keine weiteren Eingaben im Stream vorhanden (oder 2 Scanner auf System.in). InputMismatchException: Eingabe passt nicht zum Typ (z.B. \"abc\" bei nextInt()).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-230",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Scanner & Eingaben (Testat 1)",
+    "difficulty": "Mittel",
+    "front": "Warum kann sc.nextDouble() auf einem deutschen System bei \"1.8\" fehlschlagen und wie macht man es einheitlich?",
+    "back": "Weil das deutsche Locale das Komma (1,8) erwartet. Mit sc.useLocale(Locale.US) akzeptiert Scanner immer den Punkt (1.8) wie im Java-Quellcode.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-231",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Testat 1 & Formeln",
+    "difficulty": "Leicht",
+    "front": "Was sind die klassischen 4 Aufgaben aus dem echten Testat 1?",
+    "back": "1) Textzeilen exakt mit println ausgeben, 2) Rechteck-Umfang/Fläche mit 2 Scanner-Inputs, 3) Celsius->Fahrenheit (c * 9.0 / 5.0 + 32.0) mit Scanner, 4) BMI mit 2 double-Inputs & if/else-Einstufung.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-232",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Schleifen & Pyramiden (Testat 2)",
+    "difficulty": "Mittel",
+    "front": "Wie lautet der Kern-Trick bei der Miniprojekt-2-Zahlenpyramide (++1* / +++1**)?",
+    "back": "Zuerst die maximale Zahl p = h * (h + 1) / 2 (Gauß-Summe) berechnen: Bei p <= 99 Blockbreite 4 und Einrückung (h - i) * 2; bei p >= 100 Blockbreite 6 und Einrückung (h - i) * 3.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-233",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "1D- & 2D-Arrays (Testat 3)",
+    "difficulty": "Mittel",
+    "front": "Welche 4 Aufgabentypen kamen konkret im echten Testat 3 dran?",
+    "back": "1) Vektoren addieren (c[i] = a[i] + b[i]), 2) Erste Position einer Zahl im Array (-1 falls nicht vorhanden), 3) 2D-Array: Zeile mit größter Summe zurückgeben (findeReiheMitMaxSumme), 4) Prüfen ob Array aufsteigend sortiert ist.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-234",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "1D- & 2D-Arrays (Testat 3)",
+    "difficulty": "Mittel",
+    "front": "Warum darf man maxSumme in findeReiheMitMaxSumme(int[][] m) NICHT mit 0 initialisieren?",
+    "back": "Weil alle Zeilensummen negativ sein können! Korrekt ist int maxSumme = Integer.MIN_VALUE; (oder die Summe von Zeile 0).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-235",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "1D- & 2D-Arrays (Testat 3)",
+    "difficulty": "Leicht",
+    "front": "Bis zu welcher Grenze muss die for-Schleife bei istAufsteigend(int[] a) laufen und warum?",
+    "back": "Bis i < a.length - 1, weil im Rumpf a[i] > a[i + 1] geprüft wird — bei i == a.length - 1 gäbe a[i + 1] eine ArrayIndexOutOfBoundsException!",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-236",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Methoden & Speicher",
+    "difficulty": "Mittel",
+    "front": "Warum ist der Rückgabetyp NICHT Teil der Methodensignatur in Java?",
+    "back": "Die Signatur besteht nur aus Methodenname + Parameterliste. Zwei Methoden mit gleichem Namen und gleichen Parametern, aber anderem Rückgabetyp, sind beim Aufruf nicht eindeutig unterscheidbar (Compilerfehler).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-237",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "Rekursion",
+    "difficulty": "Mittel",
+    "front": "Welche zwei Ansätze gibt es für Rekursion auf Arrays und was ist ihr Vor-/Nachteil?",
+    "back": "1) Wrapper-Methode mit zusätzlichem Index-Parameter pos (speicherschonend, keine Kopien). 2) Verkleinerte Kopie mit Arrays.copyOfRange(a, 1, a.length) (kein Wrapper nötig, aber teure Kopien).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-238",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "OOP, Vererbung, Polymorphie & JACK",
+    "difficulty": "Mittel",
+    "front": "Was ist der Unterschied zwischen Widening und Narrowing bei Vererbung?",
+    "back": "Widening (Upcast, implizit): Unterklassen-Objekt in Oberklassen-Variable (Reise r = new Bahnreise()). Narrowing (Downcast, explizit): zurück auf Unterklasse per Cast (Bahnreise) r — vorher mit instanceof absichern!",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-239",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "OOP, Vererbung, Polymorphie & JACK",
+    "difficulty": "Schwer",
+    "front": "In welcher Reihenfolge laufen Konstruktoren beim Erzeugen eines Unterklassen-Objekts mit new ab?",
+    "back": "1) Konstruktor der Oberklasse(n) rekursiv bis Object, 2) Initialisierung der Attribute in Deklarationsreihenfolge, 3) Rumpf des eigenen Konstruktors. this(...) und super(...) schließen sich aus!",
+    "isCustom": false
+  },
+  {
+    "id": "fc-soop-java-240",
+    "subjectId": "soop-java",
+    "subjectName": "SOOP (Java)",
+    "topic": "OOP, Vererbung, Polymorphie & JACK",
+    "difficulty": "Schwer",
+    "front": "Was ist der Unterschied zwischen Verdecken und Überschreiben in einer Unterklasse?",
+    "back": "Attribute mit gleichem Namen werden verdeckt (Zugriff richtet sich nach dem deklarierten Variablentyp). Methoden mit identischem Kopf werden überschrieben (späte/dynamische Bindung ruft stets die speziellste Version auf).",
     "isCustom": false
   }
 ];

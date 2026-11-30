@@ -1,11 +1,11 @@
 /* =========================================================================
-   SUBJECTS/SOOP/EXERCISES.JS — 200 ÜBUNGSAUFGABEN (5 BEREICHE x 40)
+   SUBJECTS/SOOP/EXERCISES.JS — 208 ÜBUNGSAUFGABEN (INKL. MULTI-VALUE SCANNER)
    ========================================================================= */
 
 const EXERCISE_SECTIONS = [
-  { id: 'all', label: 'Alle (200)', icon: '📚' },
-  { id: 'testat1', label: 'Testat 1 (40)', icon: '1️⃣' },
-  { id: 'testat2', label: 'Testat 2 (40)', icon: '2️⃣' },
+  { id: 'all', label: 'Alle (208)', icon: '📚' },
+  { id: 'testat1', label: 'Testat 1 (46)', icon: '1️⃣' },
+  { id: 'testat2', label: 'Testat 2 (42)', icon: '2️⃣' },
   { id: 'testat3', label: 'Testat 3 (40)', icon: '3️⃣' },
   { id: 'testat4', label: 'Testat 4 (40)', icon: '4️⃣' },
   { id: 'klausur', label: 'Klausur (40)', icon: '🎓' },
@@ -50,6 +50,19 @@ function buildDemoMainBody(methodName, retType, tests) {
   }).join('\n');
 }
 
+function formatArgsToStdin(args) {
+  if (!Array.isArray(args) || args.length === 0) return '';
+  return args.map(a => {
+    if (Array.isArray(a)) {
+      if (a.length > 0 && Array.isArray(a[0])) {
+        return a.map(row => row.join(' ')).join('\n');
+      }
+      return a.join(' ');
+    }
+    return String(a);
+  }).filter(s => s.length > 0).join('\n');
+}
+
 function mkEx(section, idx, diff, className, methodName, retType, sig, title, desc, hint, body, tests, opts = {}) {
   const defaultRet = retType === 'void' ? ''
     : retType === 'boolean' ? '\n        return false;'
@@ -70,6 +83,7 @@ function mkEx(section, idx, diff, className, methodName, retType, sig, title, de
   const fmt = (typeof JavaFormatter !== 'undefined') ? JavaFormatter.format : (s => s);
   const template = fmt(rawTemplate);
   const solution = fmt(rawSolution);
+  const resolvedStdin = opts.exampleStdin || (opts.mainTests && opts.mainTests[0] ? opts.mainTests[0].stdin : '') || formatArgsToStdin(tests && tests[0] ? tests[0].args : null);
 
   return {
     id: `ex-${section}-${idx}`,
@@ -83,7 +97,7 @@ function mkEx(section, idx, diff, className, methodName, retType, sig, title, de
     description: desc,
     mainRequirement: opts.mainReq || `Implementiere ${methodName}(...) exakt nach Signatur. Du kannst deine Methode in main() testen.`,
     hint,
-    exampleStdin: opts.exampleStdin || '',
+    exampleStdin: resolvedStdin,
     template,
     solution,
     tests: tests || [],
@@ -92,6 +106,7 @@ function mkEx(section, idx, diff, className, methodName, retType, sig, title, de
     harnessTests: opts.harnessTests || null,
     providedCode: opts.providedCode || '',
     forbidArrayList: Boolean(opts.forbidArrayList),
+    singleScanner: Boolean(opts.singleScanner),
   };
 }
 
@@ -118,7 +133,7 @@ function buildAll200Exercises() {
     ['Leicht', 'istTeilbar', 'boolean', 'public static boolean istTeilbar(int a, int b)', 'Teilbarkeit a durch b', 'Prüfe ob a ohne Rest durch b teilbar ist (bei b == 0 false).', 'if (b == 0) return false;\n        return a % b == 0;', [[42,21,true],[12,5,false],[10,0,false]]],
     ['Leicht', 'maxZwei', 'int', 'public static int maxZwei(int a, int b)', 'Maximum zweier Zahlen', 'Gib die größere der beiden Zahlen zurück.', 'return a > b ? a : b;', [[12,47,47],[-5,-2,-2],[4,4,4]]],
     ['Mittel', 'maxDrei', 'int', 'public static int maxDrei(int a, int b, int c)', 'Maximum dreier Zahlen', 'Gib die größte von drei Ganzzahlen zurück.', 'int m = a > b ? a : b;\n        return m > c ? m : c;', [[1,9,3,9],[-5,-2,-8,-2],[4,4,4,4]]],
-    ['Mittel', 'bmiKategorie', 'String', 'public static String bmiKategorie(double gewicht, double groesse)', 'BMI berechnen & einstufen (Testat 1)', 'Berechne BMI = gewicht / (groesse * groesse): < 18.5 "Untergewicht", < 25.0 "Normalgewicht", sonst "Uebergewicht".', 'double bmi = gewicht / (groesse * groesse);\n        if (bmi < 18.5) return "Untergewicht";\n        if (bmi < 25.0) return "Normalgewicht";\n        return "Uebergewicht";', [[50,1.80,'Untergewicht'],[75,1.80,'Normalgewicht'],[100,1.75,'Uebergewicht']]],
+    ['Mittel', 'bmiKategorie', 'String', 'public static String bmiKategorie(double gewicht, double groesse)', 'BMI berechnen & einstufen (Testat 1)', 'Berechne BMI = gewicht / (groesse * groesse): < 18.5 "Untergewicht", < 25.0 "Normalgewicht", sonst "Uebergewicht".', 'double bmi = gewicht / (groesse * groesse);\n        if (bmi < 18.5) return "Untergewicht";\n        if (bmi < 25.0) return "Normalgewicht";\n        return "Uebergewicht";', [[50,1.80,'Untergewicht'],[75,1.80,'Normalgewicht'],[75,2.0,'Normalgewicht'],[100,1.75,'Uebergewicht']]],
     ['Mittel', 'istSchaltjahr', 'boolean', 'public static boolean istSchaltjahr(int jahr)', 'Schaltjahr prüfen', 'Ein Jahr ist Schaltjahr wenn durch 4 teilbar, außer durch 100, es sei denn durch 400.', 'return (jahr % 4 == 0 && jahr % 100 != 0) || (jahr % 400 == 0);', [[2024,true],[1900,false],[2000,true],[2025,false]]],
     ['Mittel', 'imIntervall', 'boolean', 'public static boolean imIntervall(int a, int b, int x)', 'Geschlossenes Intervall (unsortiert)', 'Prüfe ob x im geschlossenen Intervall zwischen a und b liegt (auch wenn a > b).', 'int lo = Math.min(a, b), hi = Math.max(a, b);\n        return x >= lo && x <= hi;', [[17,-4,0,true],[31,40,26,false],[5,5,5,true]]],
     ['Mittel', 'wetterText', 'String', 'public static String wetterText(int temp)', 'Wetter-Kategorie (Klausur 2025)', '<=0 "frostig", 1..15 "kuehl", 16..25 "angenehm", >25 "heiss".', 'if (temp <= 0) return "frostig";\n        if (temp <= 15) return "kuehl";\n        if (temp <= 25) return "angenehm";\n        return "heiss";', [[-2,'frostig'],[10,'kuehl'],[22,'angenehm'],[31,'heiss']]],
@@ -145,6 +160,101 @@ function buildAll200Exercises() {
     list.push(mkEx('testat1', i + 1, f[0], `Testat1Aufg${i + 1}`, f[1], f[2], f[3], f[4], f[5], 'Achte auf Datentypen (double vs. int) und exakte Grenzwerte.', `        ${f[6]}`, tests));
   });
 
+  const t1ScannerTasks = [
+    {
+      diff: 'Leicht', cls: 'Testat1Scanner1', ret: 'void',
+      title: 'Scanner: Rechteck Umfang & Fläche (Testat 1)',
+      desc: 'Lies zwei Ganzzahlen a und b mit EINEM Scanner(System.in) ein. Gib zuerst den Umfang 2 * (a + b) und in der nächsten Zeile die Fläche a * b aus.',
+      mainReq: 'Nutze genau EINEN Scanner(System.in) in main(). Zeile 1: Umfang, Zeile 2: Fläche.',
+      hint: 'int a = sc.nextInt(); int b = sc.nextInt(); danach zwei System.out.println(...) Aufrufe.',
+      tpl: `import java.util.Scanner;\n\npublic class Testat1Scanner1 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Lies a und b ein und gib Umfang sowie Flaeche aus\n        sc.close();\n    }\n}`,
+      sol: `import java.util.Scanner;\n\npublic class Testat1Scanner1 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt();\n        int b = sc.nextInt();\n        System.out.println(2 * (a + b));\n        System.out.println(a * b);\n        sc.close();\n    }\n}`,
+      mainTests: [
+        { stdin: '4\n5', expected: '18\n20' },
+        { stdin: '12\n5', expected: '34\n60' },
+        { stdin: '7\n3', expected: '20\n21' },
+      ],
+    },
+    {
+      diff: 'Mittel', cls: 'Testat1Scanner2', ret: 'String',
+      title: 'Scanner: BMI berechnen & einstufen (Testat 1)',
+      desc: 'Lies Gewicht (kg) und Größe (m) als double mit EINEM Scanner ein. Berechne bmi = gewicht / (groesse * groesse) und gib "Untergewicht" (< 18.5), "Normalgewicht" (< 25.0) oder "Uebergewicht" aus.',
+      mainReq: 'Genau EIN Scanner(System.in) mit zwei sc.nextDouble()-Aufrufen und sauberer if/else-Verzweigung.',
+      hint: 'double gewicht = sc.nextDouble(); double groesse = sc.nextDouble(); — erst < 18.5, dann else if < 25.0 prüfen.',
+      tpl: `import java.util.Scanner;\n\npublic class Testat1Scanner2 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Gewicht und Groesse einlesen, BMI berechnen & einstufen\n        sc.close();\n    }\n}`,
+      sol: `import java.util.Scanner;\n\npublic class Testat1Scanner2 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double gewicht = sc.nextDouble();\n        double groesse = sc.nextDouble();\n        double bmi = gewicht / (groesse * groesse);\n        if (bmi < 18.5) {\n            System.out.println("Untergewicht");\n        } else if (bmi < 25.0) {\n            System.out.println("Normalgewicht");\n        } else {\n            System.out.println("Uebergewicht");\n        }\n        sc.close();\n    }\n}`,
+      mainTests: [
+        { stdin: '50\n1.8', expected: 'Untergewicht' },
+        { stdin: '75\n1.8', expected: 'Normalgewicht' },
+        { stdin: '75\n2.0', expected: 'Normalgewicht' },
+        { stdin: '100\n1.75', expected: 'Uebergewicht' },
+      ],
+    },
+    {
+      diff: 'Leicht', cls: 'Testat1Scanner3', ret: 'double',
+      title: 'Scanner: Celsius in Fahrenheit (Testat 1)',
+      desc: 'Lies eine Temperatur in Celsius als double mit Scanner ein und gib den Wert in Fahrenheit aus: f = c * 9.0 / 5.0 + 32.0.',
+      mainReq: 'Nutze sc.nextDouble() und achte auf Gleitkommadivision (9.0 / 5.0 statt 9 / 5!).',
+      hint: '9 / 5 wäre in Java 1 (int-Division)! Immer 9.0 / 5.0 schreiben.',
+      tpl: `import java.util.Scanner;\n\npublic class Testat1Scanner3 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Celsius einlesen und in Fahrenheit umrechnen\n        sc.close();\n    }\n}`,
+      sol: `import java.util.Scanner;\n\npublic class Testat1Scanner3 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double c = sc.nextDouble();\n        double f = c * 9.0 / 5.0 + 32.0;\n        System.out.println(f);\n        sc.close();\n    }\n}`,
+      mainTests: [
+        { stdin: '20', expected: '68.0' },
+        { stdin: '0', expected: '32.0' },
+        { stdin: '100', expected: '212.0' },
+        { stdin: '37.5', expected: '99.5' },
+      ],
+    },
+    {
+      diff: 'Leicht', cls: 'Testat1Scanner4', ret: 'int',
+      title: 'Scanner: Größere aus 2 Zahlen (Testat 1)',
+      desc: 'Lies zwei Ganzzahlen a und b über einen Scanner ein und gib die größere der beiden Zahlen auf der Konsole aus.',
+      mainReq: 'Lies beide Werte mit demselben Scanner ein und gib genau das Maximum aus.',
+      hint: 'Vergleiche mit if (a > b) System.out.println(a); else System.out.println(b);.',
+      tpl: `import java.util.Scanner;\n\npublic class Testat1Scanner4 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Zwei int-Werte einlesen und groesseren ausgeben\n        sc.close();\n    }\n}`,
+      sol: `import java.util.Scanner;\n\npublic class Testat1Scanner4 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt();\n        int b = sc.nextInt();\n        if (a > b) {\n            System.out.println(a);\n        } else {\n            System.out.println(b);\n        }\n        sc.close();\n    }\n}`,
+      mainTests: [
+        { stdin: '12\n47', expected: '47' },
+        { stdin: '-5\n-2', expected: '-2' },
+        { stdin: '9\n9', expected: '9' },
+      ],
+    },
+    {
+      diff: 'Mittel', cls: 'Testat1Scanner5', ret: 'String',
+      title: 'Scanner: Name + Alter (nextInt + nextLine Puffer)',
+      desc: 'Lies zuerst das Alter (int) per sc.nextInt() und danach den vollständigen Namen (inkl. Leerzeichen) per sc.nextLine() ein. Gib exakt "<Name> ist <Alter> Jahre alt." aus.',
+      mainReq: 'WICHTIGE SCANNER-FALLE: Nach sc.nextInt() bleibt das Zeilenende im Puffer — leere es mit einem extra sc.nextLine()!',
+      hint: 'int alter = sc.nextInt(); sc.nextLine(); String name = sc.nextLine();',
+      tpl: `import java.util.Scanner;\n\npublic class Testat1Scanner5 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Alter (nextInt) und vollstaendigen Namen (nextLine) einlesen\n        sc.close();\n    }\n}`,
+      sol: `import java.util.Scanner;\n\npublic class Testat1Scanner5 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int alter = sc.nextInt();\n        sc.nextLine();\n        String name = sc.nextLine();\n        System.out.println(name + " ist " + alter + " Jahre alt.");\n        sc.close();\n    }\n}`,
+      mainTests: [
+        { stdin: '21\nAnna Maria', expected: 'Anna Maria ist 21 Jahre alt.' },
+        { stdin: '19\nMax Mustermann', expected: 'Max Mustermann ist 19 Jahre alt.' },
+        { stdin: '30\nLisa', expected: 'Lisa ist 30 Jahre alt.' },
+      ],
+    },
+    {
+      diff: 'Mittel', cls: 'Testat1Scanner6', ret: 'String',
+      title: 'Scanner: Dreieckstyp aus 3 Seitenlängen (Testat 1)',
+      desc: 'Lies 3 Ganzzahlen a, b, c mit EINEM Scanner ein. Gib "ungueltig" aus (falls eine Seite <= 0 oder Dreiecksungleichung verletzt), sonst "gleichseitig", "gleichschenklig" oder "unregelmaessig".',
+      mainReq: 'Prüfe zuerst auf Ungültigkeit (a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a).',
+      hint: 'Erst ungültig, dann alle 3 gleich (gleichseitig), dann 2 gleich (gleichschenklig), sonst unregelmaessig.',
+      tpl: `import java.util.Scanner;\n\npublic class Testat1Scanner6 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Drei Seitenlaengen a, b, c einlesen und Dreieckstyp ausgeben\n        sc.close();\n    }\n}`,
+      sol: `import java.util.Scanner;\n\npublic class Testat1Scanner6 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt();\n        int b = sc.nextInt();\n        int c = sc.nextInt();\n        if (a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a) {\n            System.out.println("ungueltig");\n        } else if (a == b && b == c) {\n            System.out.println("gleichseitig");\n        } else if (a == b || b == c || a == c) {\n            System.out.println("gleichschenklig");\n        } else {\n            System.out.println("unregelmaessig");\n        }\n        sc.close();\n    }\n}`,
+      mainTests: [
+        { stdin: '3\n3\n3', expected: 'gleichseitig' },
+        { stdin: '3\n3\n4', expected: 'gleichschenklig' },
+        { stdin: '3\n4\n5', expected: 'unregelmaessig' },
+        { stdin: '1\n2\n10', expected: 'ungueltig' },
+      ],
+    },
+  ];
+  t1ScannerTasks.forEach((s, idx) => {
+    list.push(mkEx('testat1', t1Formulas.length + idx + 1, s.diff, s.cls, 'main', s.ret, 'public static void main(String[] args)', s.title, s.desc, s.hint, '', [], {
+      mode: 'main', singleScanner: true, mainReq: s.mainReq, template: s.tpl, solution: s.sol, mainTests: s.mainTests
+    }));
+  });
+
   const t2Tasks = [
     ['Leicht', 'pyramideLinks', 'void', 'public static void pyramideLinks(int h)', 'Linksbündige Pyramide', 'Gib eine linksbündige, befüllte Stern-Pyramide aus.', 'for (int i = 1; i <= h; i++) { for (int j = 1; j <= i; j++) System.out.print("*"); System.out.println(); }', [[3,'*\n**\n***'],[4,'*\n**\n***\n****']]],
     ['Leicht', 'pyramideLinksUmgedreht', 'void', 'public static void pyramideLinksUmgedreht(int h)', 'Linksbündig (verkehrt herum)', 'Gib eine linksbündige Pyramide auf dem Kopf aus.', 'for (int i = h; i >= 1; i--) { for (int j = 1; j <= i; j++) System.out.print("*"); System.out.println(); }', [[3,'***\n**\n*'],[4,'****\n***\n**\n*']]],
@@ -157,7 +267,7 @@ function buildAll200Exercises() {
     ['Schwer', 'rauteHohl', 'void', 'public static void rauteHohl(int h)', 'Hohle Raute (Diamant)', 'Symmetrische hohle Raute mit oberer Höhe h.', 'for (int i = 1; i <= h; i++) { for (int l = 1; l <= h - i; l++) System.out.print(" "); for (int j = 1; j <= 2 * i - 1; j++) System.out.print((j == 1 || j == 2 * i - 1) ? "*" : " "); System.out.println(); }\n        for (int i = h - 1; i >= 1; i--) { for (int l = 1; l <= h - i; l++) System.out.print(" "); for (int j = 1; j <= 2 * i - 1; j++) System.out.print((j == 1 || j == 2 * i - 1) ? "*" : " "); System.out.println(); }', [[3,'  *\n * *\n*   *\n * *\n  *'],[2,' *\n* *\n *']]],
     ['Schwer', 'miniprojektPyramide', 'void', 'public static void miniprojektPyramide(int a)', 'Miniprojekt-2-Pyramide (++1* / +++1**)', 'Komplexe dynamische Zahlenpyramide aus Miniprojekt 2 (p <= 99 vs. p >= 100).', 'int p = a * (a + 1) / 2; int n = 0;\n        if (p <= 99) { for (int i = 1; i <= a; i++) { for (int y = 0; y < (a - i) * 2; y++) System.out.print(" "); for (int j = 0; j < i; j++) { n++; System.out.print(n <= 9 ? "++" + n + "*" : "+" + n + "*"); } System.out.println(); } }\n        else { for (int i = 1; i <= a; i++) { for (int y = 0; y < (a - i) * 3; y++) System.out.print(" "); for (int j = 0; j < i; j++) { n++; System.out.print(n <= 9 ? "+++" + n + "**" : (n <= 99 ? "++" + n + "**" : "++" + n + "*")); } System.out.println(); } }', [[3, COMPLEX_PYRAMIDS[0].generate(3)],[5, COMPLEX_PYRAMIDS[0].generate(5)]]],
     ['Leicht', 'addiereErsteUndLetzte', 'int', 'public static int addiereErsteUndLetzte(int n)', '1. & letzte Ziffer addieren', 'Addiere die erste und letzte Ziffer einer positiven Zahl n.', 'String s = "" + n; return (s.charAt(0) - \'0\') + (s.charAt(s.length() - 1) - \'0\');', [[72451,8],[5,10],[13,4]]],
-    ['Leicht', 'ersteZiffer', 'int', 'public static int ersteZiffer(int n)', 'Erste Ziffer bestimmen', 'Gib die erste Ziffer einer positiven Zahl zurück.', 'while (n >= 10) n /= 10; return n;', [[72451,7],[5,5],[901,9]]],
+    ['Leicht', 'ersteZiffer', 'int', 'public static int ersteZiffer(int n)', 'Erste Ziffer bestimmen', 'Gib die erste Ziffer einer positiven Zahl zurück.', 'while (n >= 10) { n = n / 10; } return n;', [[72451,7],[5,5],[901,9]]],
     ['Leicht', 'anzahlZiffern', 'int', 'public static int anzahlZiffern(int n)', 'Ziffernanzahl bestimmen', 'Anzahl der Ziffern von n (ohne Minuszeichen).', 'return ("" + Math.abs(n)).length();', [[12345,5],[-42,2],[0,1]]],
     ['Leicht', 'quersumme', 'int', 'public static int quersumme(int n)', 'Quersumme berechnen', 'Summe aller Ziffern von n.', 'String s = "" + Math.abs(n); int sum = 0; for (int i = 0; i < s.length(); i++) sum += s.charAt(i) - \'0\'; return sum;', [[1234,10],[909,18],[5,5]]],
     ['Mittel', 'produktErsteUndLetzte', 'int', 'public static int produktErsteUndLetzte(int n)', 'Produkt 1. & letzte Ziffer', 'Multipliziere erste und letzte Ziffer.', 'String s = "" + n; return (s.charAt(0) - \'0\') * (s.charAt(s.length() - 1) - \'0\');', [[345,15],[7,49],[100,0]]],
@@ -190,6 +300,42 @@ function buildAll200Exercises() {
   t2Tasks.forEach((f, i) => {
     const tests = f[7].map((row, ti) => ({ args: row.slice(0, -1), expected: row[row.length - 1], visible: ti < 2 }));
     list.push(mkEx('testat2', i + 1, f[0], `Testat2Aufg${i + 1}`, f[1], f[2], f[3], f[4], f[5], 'Nutze saubere Schleifengrenzen und String-/char-Hilfsmethoden.', `        ${f[6]}`, tests));
+  });
+
+  const t2ScannerTasks = [
+    {
+      diff: 'Mittel', cls: 'Testat2Scanner1', ret: 'int',
+      title: 'Scanner: Buchstabe in Satz zählen (Testat 2)',
+      desc: 'Lies mit EINEM Scanner zuerst eine komplette Textzeile (sc.nextLine()) und danach ein einzelnes Zeichen (sc.next().charAt(0)) ein. Gib aus, wie oft das Zeichen (unabhängig von Groß-/Kleinschreibung) im Satz vorkommt.',
+      mainReq: 'Genau EIN Scanner(System.in); nutze toLowerCase() und charAt(i) in einer Schleife.',
+      hint: 'String satz = sc.nextLine().toLowerCase(); char b = Character.toLowerCase(sc.next().charAt(0));',
+      tpl: `import java.util.Scanner;\n\npublic class Testat2Scanner1 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Satz und gesuchten Buchstaben einlesen, Vorkommen zaehlen\n        sc.close();\n    }\n}`,
+      sol: `import java.util.Scanner;\n\npublic class Testat2Scanner1 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String satz = sc.nextLine().toLowerCase();\n        char gesucht = Character.toLowerCase(sc.next().charAt(0));\n        int count = 0;\n        for (int i = 0; i < satz.length(); i++) {\n            if (satz.charAt(i) == gesucht) {\n                count++;\n            }\n        }\n        System.out.println(count);\n        sc.close();\n    }\n}`,
+      mainTests: [
+        { stdin: 'Hallo liebe Welt\nl', expected: '4' },
+        { stdin: 'Anna mag Ananas\na', expected: '6' },
+        { stdin: 'Java Programmierung\nz', expected: '0' },
+      ],
+    },
+    {
+      diff: 'Leicht', cls: 'Testat2Scanner2', ret: 'int',
+      title: 'Scanner: Zahlenreihe summieren bis 0 (Testat 2)',
+      desc: 'Lies beliebig viele Ganzzahlen mit EINEM Scanner in einer while-Schleife ein, bis der Wert 0 eingegeben wird (Abbruchwert). Gib die Summe aller zuvor eingegebenen Zahlen aus (Skript-Klassiker).',
+      mainReq: 'Lies die erste Zahl vor der while-Schleife ein und die nächste jeweils am Ende des Schleifenkörpers.',
+      hint: 'int zahl = sc.nextInt(); while (zahl != 0) { summe += zahl; zahl = sc.nextInt(); }',
+      tpl: `import java.util.Scanner;\n\npublic class Testat2Scanner2 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Zahlen bis zur 0 einlesen und aufsummieren\n        sc.close();\n    }\n}`,
+      sol: `import java.util.Scanner;\n\npublic class Testat2Scanner2 {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int summe = 0;\n        int zahl = sc.nextInt();\n        while (zahl != 0) {\n            summe += zahl;\n            zahl = sc.nextInt();\n        }\n        System.out.println(summe);\n        sc.close();\n    }\n}`,
+      mainTests: [
+        { stdin: '5\n10\n3\n0', expected: '18' },
+        { stdin: '-2\n7\n5\n0', expected: '10' },
+        { stdin: '0', expected: '0' },
+      ],
+    },
+  ];
+  t2ScannerTasks.forEach((s, idx) => {
+    list.push(mkEx('testat2', t2Tasks.length + idx + 1, s.diff, s.cls, 'main', s.ret, 'public static void main(String[] args)', s.title, s.desc, s.hint, '', [], {
+      mode: 'main', singleScanner: true, mainReq: s.mainReq, template: s.tpl, solution: s.sol, mainTests: s.mainTests
+    }));
   });
 
   const t3Tasks = [
@@ -364,7 +510,7 @@ function buildAll200Exercises() {
           'Summiere alle Elemente in der 2D-Matrix m, die ohne Rest durch teiler teilbar sind.',
           'Zwei verschachtelte Schleifen über m[i][j] und Prüfung m[i][j] % teiler == 0.',
           '        int s = 0;\n        for (int i = 0; i < m.length; i++) for (int j = 0; j < m[i].length; j++) if (m[i][j] % teiler == 0) s += m[i][j];\n        return s;',
-          [{ args: [[[mod, 1, mod * 2], [mod * 3, 5, 0]], mod], expected: mod * 6, visible: true }, { args: [[[1, 1], [1, 1]], mod], expected: 0, visible: true }]
+          [{ args: [[[mod, 1, mod * 2], [mod * 3, mod + 1, 0]], mod], expected: mod * 6, visible: true }, { args: [[[1, 1], [1, 1]], mod], expected: 0, visible: true }]
         ));
       } else {
         list.push(mkEx('klausur', i + 1, diff, `KlausurAufg${i + 1}`, 'istAnagramm', 'boolean',

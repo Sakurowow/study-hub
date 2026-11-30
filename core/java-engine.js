@@ -29,6 +29,12 @@
   define('isEmpty', function () {
     return String(this).length === 0;
   });
+  define('isBlank', function () {
+    return String(this).trim().length === 0;
+  });
+  define('strip', function () {
+    return String(this).trim();
+  });
   define('compareTo', function (other) {
     const a = String(this), b = String(other);
     return a < b ? -1 : a > b ? 1 : 0;
@@ -155,8 +161,9 @@ function tokenizeJava(src) {
 
 const JAVA_PRIMITIVE_AND_STD_TYPES = new Set([
   'int', 'long', 'short', 'byte', 'double', 'float', 'boolean', 'char',
-  'String', 'void', 'Scanner', 'StringBuilder', 'ArrayList', 'Object', 'Integer', 'Double'
+  'String', 'void', 'Scanner', 'StringBuilder', 'ArrayList', 'Object', 'Integer', 'Double', 'Locale'
 ]);
+const FLOAT_TYPE_NAMES = new Set(['double', 'float', 'Double']);
 const JAVA_MODIFIERS = new Set(['public', 'private', 'protected', 'static', 'final', 'synchronized', 'abstract']);
 const DIV_STOP_KEYWORDS = new Set([
   'return', 'throw', 'case', 'else', 'do', 'in', 'of', 'new', 'typeof', 'void', 'let', 'const', 'var'
@@ -251,7 +258,7 @@ function parseClassMembers(cls, allTypeNames) {
       i = params.nextIdx;
       if (body[i]?.val === '{') {
         const bEnd = findMatchingBrace(body, i);
-        constructors.push({ params: params.names, body: body.slice(i + 1, bEnd) });
+        constructors.push({ params: params.names, floatParams: params.floatNames, body: body.slice(i + 1, bEnd) });
         i = bEnd + 1;
         continue;
       }
@@ -270,13 +277,13 @@ function parseClassMembers(cls, allTypeNames) {
         const params = parseParamNames(body, j + 2);
         let k = params.nextIdx;
         if (body[k]?.val === ';') {
-          methods.push({ name, retType: typeName, isStatic, params: params.names, body: [] });
+          methods.push({ name, retType: typeName, isStatic, params: params.names, floatParams: params.floatNames, body: [] });
           i = k + 1;
           continue;
         }
         if (body[k]?.val === '{') {
           const bEnd = findMatchingBrace(body, k);
-          methods.push({ name, retType: typeName, isStatic, params: params.names, body: body.slice(k + 1, bEnd) });
+          methods.push({ name, retType: typeName, isStatic, params: params.names, floatParams: params.floatNames, body: body.slice(k + 1, bEnd) });
           i = bEnd + 1;
           continue;
         }
@@ -330,19 +337,28 @@ function parseParamNames(tokens, openParenNextIdx) {
     i++;
   }
   const names = [];
+  const floatNames = [];
   let chunk = [], gDepth = 0;
+  const pushChunk = (c) => {
+    if (!c.length) return;
+    const pname = c[c.length - 1].val;
+    names.push(pname);
+    if (FLOAT_TYPE_NAMES.has(c[0].val) && !c.some(t => t.val === '[')) {
+      floatNames.push(pname);
+    }
+  };
   for (const pt of pTokens) {
     if (pt.val === '<') gDepth++;
     else if (pt.val === '>') gDepth--;
     if (pt.val === ',' && gDepth === 0) {
-      if (chunk.length) names.push(chunk[chunk.length - 1].val);
+      pushChunk(chunk);
       chunk = [];
     } else {
       chunk.push(pt);
     }
   }
-  if (chunk.length) names.push(chunk[chunk.length - 1].val);
-  return { names, nextIdx: i };
+  pushChunk(chunk);
+  return { names, floatNames, nextIdx: i };
 }
 
 function defaultJavaValue(typeName, isArray) {
@@ -353,7 +369,21 @@ function defaultJavaValue(typeName, isArray) {
   return 'null';
 }
 
-function rewriteDivisionTokens(toks) {
+function isFloatExprTokens(toks, floatVars) {
+  return toks.some(t =>
+    (t.type === 'number' && t.val.includes('.')) ||
+    (t.type === 'ident' && (
+      (floatVars && floatVars.has(t.val)) ||
+      t.val === '__toDouble' ||
+      t.val === 'Math' ||
+      t.val === 'Double' ||
+      t.val === 'nextDouble' ||
+      t.val === 'nextFloat'
+    ))
+  );
+}
+
+function rewriteDivisionTokens(toks, floatVars = new Set()) {
   let arr = [...toks];
   for (let i = 0; i < arr.length; i++) {
     if (arr[i].val === '/=') {
@@ -370,6 +400,7 @@ function rewriteDivisionTokens(toks) {
         r++;
       }
       const rhs = arr.slice(i + 1, r);
+      if (isFloatExprTokens(lhs, floatVars) || isFloatExprTokens(rhs, floatVars)) continue;
       const rep = [
         ...lhs, { type: 'punct', val: '=' }, { type: 'ident', val: '__div' }, { type: 'punct', val: '(' },
         ...lhs, { type: 'punct', val: ',' }, { type: 'punct', val: '(' }, ...rhs, { type: 'punct', val: ')' }, { type: 'punct', val: ')' }
@@ -433,9 +464,8 @@ function rewriteDivisionTokens(toks) {
       const leftExpr = arr.slice(leftStart, idx);
       const rightExpr = arr.slice(idx + 1, rightEnd);
       if (leftExpr.length > 0 && rightExpr.length > 0) {
-        const hasFloatLit = leftExpr.some(t => t.type === 'number' && t.val.includes('.'))
-          || rightExpr.some(t => t.type === 'number' && t.val.includes('.'));
-        if (!hasFloatLit) {
+        const hasFloat = isFloatExprTokens(leftExpr, floatVars) || isFloatExprTokens(rightExpr, floatVars);
+        if (!hasFloat) {
           const wrapped = [
             { type: 'ident', val: '__div' }, { type: 'punct', val: '(' },
             ...leftExpr, { type: 'punct', val: ',' }, ...rightExpr, { type: 'punct', val: ')' }
@@ -457,11 +487,13 @@ function transpileBodyTokens(bodyTokens, ctx) {
   let i = 0;
   const n = bodyTokens.length;
 
-  function transpileSub(slice) {
-    return transpileBodyTokens(slice, { ...ctx, isSub: true });
-  }
-
   const locals = new Set(ctx.params || []);
+  const floatVars = new Set(ctx.floatVars || []);
+  if (ctx.floatParams) ctx.floatParams.forEach(p => floatVars.add(p));
+
+  function transpileSub(slice, extra = {}) {
+    return transpileBodyTokens(slice, { ...ctx, isSub: true, floatVars, ...extra });
+  }
 
   while (i < n) {
     const t = bodyTokens[i];
@@ -522,7 +554,7 @@ function transpileBodyTokens(bodyTokens, ctx) {
       const castType = bodyTokens[i + 1].val;
       if (castType === 'int' || castType === 'long') out.push({ type: 'ident', val: '__toInt' });
       else if (castType === 'char') out.push({ type: 'ident', val: '__toChar' });
-      else if (castType === 'double' || castType === 'float') out.push({ type: 'ident', val: 'Number' });
+      else if (castType === 'double' || castType === 'float') out.push({ type: 'ident', val: '__toDouble' });
       i += 3;
       if ((castType === 'int' || castType === 'long' || castType === 'char' || castType === 'double' || castType === 'float') && bodyTokens[i]?.val !== '(') {
         out.push({ type: 'punct', val: '(' });
@@ -568,9 +600,9 @@ function transpileBodyTokens(bodyTokens, ctx) {
           dims.push(transpileSub(bodyTokens.slice(j + 1, bEnd)));
           j = bEnd + 1;
         }
-        if (dims.length === 1 && dims[0].trim() === '' && bodyTokens[j]?.val === '{') {
+        if (dims.length >= 1 && dims.every(d => d.trim() === '') && bodyTokens[j]?.val === '{') {
           const bEnd = findMatchingBrace(bodyTokens, j);
-          const innerJs = transpileSub(bodyTokens.slice(j + 1, bEnd));
+          const innerJs = transpileSub(bodyTokens.slice(j + 1, bEnd), { inArrayInit: true });
           out.push({ type: 'raw', val: `[${innerJs}]` });
           i = bEnd + 1;
           continue;
@@ -578,7 +610,11 @@ function transpileBodyTokens(bodyTokens, ctx) {
         if (dims.length === 1) {
           out.push({ type: 'raw', val: `new Array(${dims[0]}).fill(${defVal})` });
         } else if (dims.length === 2) {
-          out.push({ type: 'raw', val: `Array.from({ length: ${dims[0]} }, () => new Array(${dims[1]}).fill(${defVal}))` });
+          if (dims[1].trim() === '') {
+            out.push({ type: 'raw', val: `new Array(${dims[0]}).fill(null)` });
+          } else {
+            out.push({ type: 'raw', val: `Array.from({ length: ${dims[0]} }, () => new Array(${dims[1]}).fill(${defVal}))` });
+          }
         }
         i = j;
         continue;
@@ -590,13 +626,37 @@ function transpileBodyTokens(bodyTokens, ctx) {
       if (prevVal !== 'new' && prevVal !== '.' && prevVal !== 'instanceof') {
         let j = i + 1;
         j = skipGenericArgs(bodyTokens, j);
+        const dimStart = j;
         j = skipArrayBrackets(bodyTokens, j);
+        const isArrType = j > dimStart;
         if (j < n && bodyTokens[j].type === 'ident' && bodyTokens[j].val !== 'valueOf' && bodyTokens[j].val !== 'class') {
-          const after = bodyTokens[j + 1]?.val;
+          let afterIdx = skipArrayBrackets(bodyTokens, j + 1);
+          const isCArr = afterIdx > j + 1;
+          const after = bodyTokens[afterIdx]?.val;
           if (after === '=' || after === ';' || after === ',' || after === ':') {
             locals.add(bodyTokens[j].val);
+            if (FLOAT_TYPE_NAMES.has(t.val) && !isArrType && !isCArr) {
+              floatVars.add(bodyTokens[j].val);
+              // Track comma-separated declarations on same line (e.g. double a = 1, b = 2;)
+              let scan = afterIdx;
+              let sDepth = 0;
+              while (scan < n && !(bodyTokens[scan].val === ';' && sDepth === 0)) {
+                if (bodyTokens[scan].val === '(' || bodyTokens[scan].val === '{' || bodyTokens[scan].val === '[') sDepth++;
+                else if (bodyTokens[scan].val === ')' || bodyTokens[scan].val === '}' || bodyTokens[scan].val === ']') sDepth--;
+                else if (sDepth === 0 && bodyTokens[scan].val === ',' && bodyTokens[scan + 1]?.type === 'ident') {
+                  floatVars.add(bodyTokens[scan + 1].val);
+                  locals.add(bodyTokens[scan + 1].val);
+                }
+                scan++;
+              }
+            }
             out.push({ type: 'ident', val: 'let' });
-            i = j;
+            if (isCArr) {
+              out.push(bodyTokens[j]);
+              i = afterIdx;
+            } else {
+              i = j;
+            }
             continue;
           }
         }
@@ -605,9 +665,9 @@ function transpileBodyTokens(bodyTokens, ctx) {
 
     if (t.val === '{') {
       const prevVal = out.length ? out[out.length - 1].val : '';
-      if (prevVal === '=' || prevVal === ',' || prevVal === '[' || prevVal === 'return') {
+      if ((ctx.inArrayInit && (prevVal === '' || prevVal === ',' || prevVal === '[')) || prevVal === '=' || prevVal === ',' || prevVal === '[' || prevVal === 'return') {
         const bEnd = findMatchingBrace(bodyTokens, i);
-        const innerJs = transpileSub(bodyTokens.slice(i + 1, bEnd));
+        const innerJs = transpileSub(bodyTokens.slice(i + 1, bEnd), { inArrayInit: true });
         out.push({ type: 'raw', val: `[${innerJs}]` });
         i = bEnd + 1;
         continue;
@@ -634,6 +694,12 @@ function transpileBodyTokens(bodyTokens, ctx) {
 
     if (t.val === 'String' && bodyTokens[i + 1]?.val === '.' && bodyTokens[i + 2]?.val === 'format' && bodyTokens[i + 3]?.val === '(') {
       out.push({ type: 'ident', val: '__javaFormat' }, { type: 'punct', val: '(' });
+      i += 4;
+      continue;
+    }
+
+    if (t.val === 'Boolean' && bodyTokens[i + 1]?.val === '.' && bodyTokens[i + 2]?.val === 'parseBoolean' && bodyTokens[i + 3]?.val === '(') {
+      out.push({ type: 'ident', val: '__parseBoolean' }, { type: 'punct', val: '(' });
       i += 4;
       continue;
     }
@@ -680,7 +746,7 @@ function transpileBodyTokens(bodyTokens, ctx) {
     i++;
   }
 
-  return tokensToJsString(rewriteDivisionTokens(out));
+  return tokensToJsString(rewriteDivisionTokens(out, floatVars));
 }
 
 function tokensToJsString(toks) {
@@ -732,7 +798,7 @@ function emitJsClass(cls, allClassesMap, allTypeNames) {
     cur = cur.superClass ? allClassesMap.get(cur.superClass) : null;
   }
 
-  const baseCtx = { allTypes: allTypeNames, className: cls.name, instanceFields, staticFields, instanceMethods, staticMethods };
+  const baseCtx = { allTypes: allTypeNames, className: cls.name, instanceFields, staticFields, instanceMethods, staticMethods, floatVars: new Set(cls.fields.filter(f => FLOAT_TYPE_NAMES.has(f.typeName) && !f.isArray).map(f => f.name)) };
 
   const instanceFieldInitLines = cls.fields
     .filter(f => !f.isStatic)
@@ -761,7 +827,7 @@ function emitJsClass(cls, allClassesMap, allTypeNames) {
             else if (bodyToks[pEnd].val === ')') d--;
             if (d > 0) pEnd++;
           }
-          delegateArgs = transpileBodyTokens(bodyToks.slice(2, pEnd), { ...baseCtx, isStatic: false, params: c.params });
+          delegateArgs = transpileBodyTokens(bodyToks.slice(2, pEnd), { ...baseCtx, isStatic: false, params: c.params, floatParams: c.floatParams });
           restStart = pEnd + 2;
         } else if (bodyToks[0]?.val === 'super' && bodyToks[1]?.val === '(') {
           let pEnd = 2, d = 1;
@@ -772,7 +838,7 @@ function emitJsClass(cls, allClassesMap, allTypeNames) {
           }
           restStart = pEnd + 2;
         }
-        const restJs = transpileBodyTokens(bodyToks.slice(restStart), { ...baseCtx, isStatic: false, params: c.params });
+        const restJs = transpileBodyTokens(bodyToks.slice(restStart), { ...baseCtx, isStatic: false, params: c.params, floatParams: c.floatParams });
         const paramAssign = c.params.map((p, idx) => `let ${p} = __args[${idx}];`).join(' ');
         if (delegateArgs !== null) {
           return `    if (__args.length === ${c.params.length}) { ${paramAssign} this.__init_${cls.name}(${delegateArgs}); ${restJs} return; }`;
@@ -792,11 +858,11 @@ function emitJsClass(cls, allClassesMap, allTypeNames) {
             else if (bodyToks[pEnd].val === ')') d--;
             if (d > 0) pEnd++;
           }
-          const argJs = transpileBodyTokens(bodyToks.slice(2, pEnd), { ...baseCtx, isStatic: false, params: c.params });
+          const argJs = transpileBodyTokens(bodyToks.slice(2, pEnd), { ...baseCtx, isStatic: false, params: c.params, floatParams: c.floatParams });
           superCallJs = `super(${argJs});`;
           bodyToks.splice(0, pEnd + 2);
         }
-        const restJs = transpileBodyTokens(bodyToks, { ...baseCtx, isStatic: false, params: c.params });
+        const restJs = transpileBodyTokens(bodyToks, { ...baseCtx, isStatic: false, params: c.params, floatParams: c.floatParams });
         const paramAssign = c.params.map((p, idx) => `let ${p} = __args[${idx}];`).join(' ');
         return `    if (__args.length === ${c.params.length}) {\n      ${paramAssign}\n      ${superCallJs}\n      ${instanceFieldInitLines}\n      ${restJs}\n      return;\n    }`;
       });
@@ -815,11 +881,11 @@ function emitJsClass(cls, allClassesMap, allTypeNames) {
     const first = group[0];
     const prefix = first.isStatic ? 'static ' : '';
     if (group.length === 1) {
-      const jsBody = transpileBodyTokens(first.body, { ...baseCtx, isStatic: first.isStatic, params: first.params });
+      const jsBody = transpileBodyTokens(first.body, { ...baseCtx, isStatic: first.isStatic, params: first.params, floatParams: first.floatParams });
       return `  ${prefix}${first.name}(${first.params.join(', ')}) {\n    ${jsBody}\n  }`;
     }
     const branches = group.map(m => {
-      const jsBody = transpileBodyTokens(m.body, { ...baseCtx, isStatic: m.isStatic, params: m.params });
+      const jsBody = transpileBodyTokens(m.body, { ...baseCtx, isStatic: m.isStatic, params: m.params, floatParams: m.floatParams });
       const assign = m.params.map((p, idx) => `let ${p} = __args[${idx}];`).join(' ');
       return `    if (__args.length === ${m.params.length}) { ${assign}\n      ${jsBody}\n    }`;
     }).join('\n');
@@ -943,50 +1009,96 @@ function compileJavaProgram(javaSource, options = {}) {
       if (typeof v === "string" && v.length === 1) return v.charCodeAt(0);
       return Math.trunc(Number(v));
     }
+    function __toDouble(v) {
+      if (typeof v === "string" && v.length === 1) return v.charCodeAt(0);
+      return Number(v);
+    }
     function __toChar(v) {
       if (typeof v === "number") return String.fromCharCode(v);
       return String(v).charAt(0);
+    }
+    function __parseBoolean(v) {
+      return String(v).trim().toLowerCase() === "true";
     }
     function __javaFormat(fmt, ...args) { return javaFormatString(fmt, args); }
 
     class IllegalArgumentException extends Error { constructor(msg) { super(msg); this.name = "IllegalArgumentException"; } }
     class RuntimeException extends Error { constructor(msg) { super(msg); this.name = "RuntimeException"; } }
 
+    const Locale = { US: "en-US", GERMANY: "de-DE", ENGLISH: "en" };
+
     class Scanner {
       constructor(source) {
         if (source === System.in) __scannerCount++;
-        this.buf = (source === System.in) ? __stdinStr : String(source ?? "");
+        const raw = (source === System.in) ? __stdinStr : String(source ?? "");
+        this.buf = raw.replace(/\\r\\n/g, "\\n").replace(/\\r/g, "\\n");
         this.pos = 0;
+        this.readCount = 0;
+        this._delimRe = /\\s/;
       }
-      _skipWs() { while (this.pos < this.buf.length && /\\s/.test(this.buf[this.pos])) this.pos++; }
-      hasNext() { let p = this.pos; while (p < this.buf.length && /\\s/.test(this.buf[p])) p++; return p < this.buf.length; }
+      useLocale() { return this; }
+      useDelimiter(pat) {
+        if (typeof pat === "string" && pat.length > 0) {
+          this._delimRe = new RegExp(pat);
+        }
+        return this;
+      }
+      _isDelim(ch) { return this._delimRe.test(ch); }
+      _skipDelims() { while (this.pos < this.buf.length && this._isDelim(this.buf[this.pos])) this.pos++; }
+      _peekToken() {
+        let p = this.pos;
+        while (p < this.buf.length && this._isDelim(this.buf[p])) p++;
+        if (p >= this.buf.length) return null;
+        let q = p;
+        while (q < this.buf.length && !this._isDelim(this.buf[q])) q++;
+        return this.buf.slice(p, q);
+      }
+      hasNext() { return this._peekToken() !== null; }
+      hasNextInt() { const t = this._peekToken(); return t !== null && /^-?\\d+$/.test(t); }
+      hasNextLong() { return this.hasNextInt(); }
+      hasNextDouble() { const t = this._peekToken(); return t !== null && !isNaN(Number(t.replace(",", "."))); }
+      hasNextBoolean() { const t = this._peekToken(); return t !== null && /^(true|false)$/i.test(t); }
       hasNextLine() { return this.pos < this.buf.length; }
       next() {
-        this._skipWs();
-        if (this.pos >= this.buf.length) throw new Error("NoSuchElementException: Keine weitere Eingabe für Scanner.next() vorhanden!");
+        this._skipDelims();
+        if (this.pos >= this.buf.length) {
+          throw new Error("NoSuchElementException: Eingabe #" + (this.readCount + 1) + " fehlt! Gib mehrere Werte im System.in-Feld untereinander (Enter) oder mit Leerzeichen getrennt ein, oder klicke auf 'Beispiel einfügen'.");
+        }
         const start = this.pos;
-        while (this.pos < this.buf.length && !/\\s/.test(this.buf[this.pos])) this.pos++;
+        while (this.pos < this.buf.length && !this._isDelim(this.buf[this.pos])) this.pos++;
+        this.readCount++;
         return this.buf.slice(start, this.pos);
       }
       nextInt() {
         const tok = this.next();
-        if (!/^-?\\d+$/.test(tok)) throw new Error("InputMismatchException: '" + tok + "' ist kein gültiger int.");
+        if (!/^-?\\d+$/.test(tok)) throw new Error("InputMismatchException (Eingabe #" + this.readCount + "): '" + tok + "' ist kein gültiger int.");
         return parseInt(tok, 10);
       }
       nextLong() { return this.nextInt(); }
+      nextShort() { return this.nextInt(); }
+      nextByte() { return this.nextInt(); }
       nextDouble() {
         const tok = this.next().replace(",", ".");
         const val = Number(tok);
-        if (isNaN(val)) throw new Error("InputMismatchException: '" + tok + "' ist kein gültiger double.");
+        if (isNaN(val)) throw new Error("InputMismatchException (Eingabe #" + this.readCount + "): '" + tok + "' ist kein gültiger double.");
         return val;
       }
+      nextFloat() { return this.nextDouble(); }
+      nextBoolean() {
+        const tok = this.next().toLowerCase();
+        if (tok !== "true" && tok !== "false") throw new Error("InputMismatchException (Eingabe #" + this.readCount + "): '" + tok + "' ist kein gültiger boolean.");
+        return tok === "true";
+      }
       nextLine() {
-        if (this.pos >= this.buf.length) return "";
+        if (this.pos >= this.buf.length) {
+          throw new Error("NoSuchElementException: Keine weitere Zeile (Eingabe #" + (this.readCount + 1) + ") für Scanner.nextLine() vorhanden!");
+        }
         const nl = this.buf.indexOf("\\n", this.pos);
         let line;
         if (nl === -1) { line = this.buf.slice(this.pos); this.pos = this.buf.length; }
         else { line = this.buf.slice(this.pos, nl); this.pos = nl + 1; }
-        return line.replace(/\\r$/, "");
+        this.readCount++;
+        return line;
       }
       close() {}
     }
@@ -1021,7 +1133,9 @@ function compileJavaProgram(javaSource, options = {}) {
         for (let i = 0; i < Math.min(a.length, newLen); i++) res[i] = a[i];
         return res;
       },
+      copyOfRange: (a, from, to) => a.slice(from, to),
       equals: (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]),
+      deepEquals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
       sort: (a) => a.sort((x, y) => (typeof x === "number" && typeof y === "number") ? x - y : String(x).localeCompare(String(y))),
       fill: (a, v) => a.fill(v),
     };
@@ -1049,10 +1163,11 @@ function compileJavaProgram(javaSource, options = {}) {
 
     const Integer = {
       parseInt: (s) => {
-        const val = parseInt(String(s), 10);
+        const val = parseInt(String(s).trim(), 10);
         if (isNaN(val)) throw new Error("NumberFormatException: " + s);
         return val;
       },
+      valueOf: (s) => Integer.parseInt(s),
       toString: (n) => String(n),
       toBinaryString: (n) => (n >>> 0).toString(2),
       MAX_VALUE: 2147483647,
@@ -1060,7 +1175,12 @@ function compileJavaProgram(javaSource, options = {}) {
     };
 
     const Double = {
-      parseDouble: (s) => Number(String(s).replace(",", ".")),
+      parseDouble: (s) => {
+        const val = Number(String(s).trim().replace(",", "."));
+        if (isNaN(val)) throw new Error("NumberFormatException: " + s);
+        return val;
+      },
+      valueOf: (s) => Double.parseDouble(s),
       MAX_VALUE: Number.MAX_VALUE,
       MIN_VALUE: Number.MIN_VALUE
     };

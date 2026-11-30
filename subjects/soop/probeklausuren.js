@@ -41,7 +41,7 @@ const ZEICHENZAEHLER_ORIGINAL = {
   description: 'Vervollständige in der Klasse Zeichenzaehler die Methode zaehleZeichen(String s, char c). Sie gibt zurück, wie häufig das Zeichen c exakt in s vorkommt.',
   mainRequirement: 'Nutze main() zum Testen ("Hallo Welt", \'l\' -> 3; "Heute scheint die Sonne", \'s\' -> 1).',
   hint: 'Schleife i = 0..s.length()-1 und if (s.charAt(i) == c) count++;.',
-  exampleStdin: '',
+  exampleStdin: 'Hallo Welt\nl',
   template: `public class Zeichenzaehler {\n    public static int zaehleZeichen(String s, char c) {\n        // Lösung hier\n        return 0;\n    }\n    public static void main(String[] args) {\n        System.out.println(zaehleZeichen("Hallo Welt", 'l'));\n        System.out.println(zaehleZeichen("Heute scheint die Sonne", 's'));\n    }\n}`,
   solution: `public class Zeichenzaehler {\n    public static int zaehleZeichen(String s, char c) {\n        int count = 0;\n        for (int i = 0; i < s.length(); i++) {\n            if (s.charAt(i) == c) count++;\n        }\n        return count;\n    }\n    public static void main(String[] args) {\n        System.out.println(zaehleZeichen("Hallo Welt", 'l'));\n        System.out.println(zaehleZeichen("Heute scheint die Sonne", 's'));\n    }\n}`,
   tests: [
@@ -92,6 +92,12 @@ const BANK_TASK_ORIGINAL = {
   ]
 };
 
+function renameClassInCode(code, oldName, newName) {
+  if (!code || !oldName || !newName || oldName === newName) return code;
+  const escaped = oldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return code.replace(new RegExp(`(\\b(?:public\\s+)?class\\s+)${escaped}\\b`, 'g'), `$1${newName}`);
+}
+
 function build20Probeklausuren() {
   const t1 = EXERCISES.filter(e => e.section === 'testat1');
   const t2 = EXERCISES.filter(e => e.section === 'testat2');
@@ -101,7 +107,14 @@ function build20Probeklausuren() {
 
   const pick = (arr, idx, num) => {
     const src = arr[idx % arr.length];
-    return { ...src, className: src.mode === 'harness' ? src.className : `Aufgabe0${num}` };
+    if (src.mode === 'harness') return { ...src };
+    const newClassName = `Aufgabe0${num}`;
+    return {
+      ...src,
+      className: newClassName,
+      template: renameClassInCode(src.template, src.className, newClassName),
+      solution: renameClassInCode(src.solution, src.className, newClassName),
+    };
   };
 
   const specs = [
@@ -148,7 +161,17 @@ function expandProbeklausurenTo40(base20) {
   const kl = EXERCISES.filter(e => e.section === 'klausur');
   const pick = (pool, idx, pos) => {
     const src = pool[idx % pool.length];
-    return { ...src, id: `kl40-${src.id}-${idx}-${pos}`, className: src.mode === 'harness' ? src.className : `Aufgabe0${pos}` };
+    if (src.mode === 'harness') {
+      return { ...src, id: `kl40-${src.id}-${idx}-${pos}` };
+    }
+    const newClassName = `Aufgabe0${pos}`;
+    return {
+      ...src,
+      id: `kl40-${src.id}-${idx}-${pos}`,
+      className: newClassName,
+      template: renameClassInCode(src.template, src.className, newClassName),
+      solution: renameClassInCode(src.solution, src.className, newClassName),
+    };
   };
 
   const extras = [

@@ -169,7 +169,7 @@ const MINIPROJEKTE = [
         solution: `public class Aufgabe01 {\n    public static double summeDiagonale(double[][] a) {\n        double summe = 0.0;\n        for (int i = 0; i < a.length; i++) summe += a[i][i] + a[i][a.length - 1 - i];\n        return summe;\n    }\n    public static void main(String[] args) {\n        double[][] m = {{1.0,2.0,3.0},{4.0,5.0,6.0},{7.0,8.0,9.0}};\n        System.out.println(summeDiagonale(m));\n    }\n}`,
         tests: [
           { args: [[[1,2,3],[4,5,6],[7,8,9]]], expected: 30.0, visible: true },
-          { args: [[[1.13,2.26,3.83,4.94],[5.5,24.64,34.3,6.66],[12.21,24.84,34.37,52.25],[165.21,287.2,3.73,44.49]]], expected: 343.35, visible: true },
+          { args: [[[1.13,2.26,3.83,4.94],[5.5,24.64,34.3,6.66],[12.21,24.84,34.37,52.25],[165.21,287.2,3.73,44.49]]], expected: 333.92, visible: true },
           { args: [[[5.0]]], expected: 10.0, visible: false },
         ],
         mainTests: []

@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Study Hub — 1. Semester (SOOP · GdI · Mathe · BWL)</title>
+  <title>Study Hub v10 — 1. Semester (SOOP · GdI · Mathe · BWL · E-Gov · MCI)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -115,6 +116,11 @@
     .gutter-row-dbg { background: rgba(255, 158, 100, 0.28); color: #ff9e64; font-weight: 700; }
     .bp-dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; flex-shrink: 0; }
     .ac-item-active { background-color: rgba(45, 226, 230, 0.20); border-left: 2px solid #2de2e6; }
+    .stdin-flash {
+      border-color: #38ef7d !important;
+      box-shadow: 0 0 0 2px rgba(56, 239, 125, 0.35);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
   </style>
 </head>
 <body class="text-ide-text font-sans antialiased min-h-screen flex flex-col selection:bg-ide-purple/35 selection:text-white pb-16 md:pb-0">
@@ -143,6 +149,10 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="header-next-event" onclick="switchMainView('calendar')" title="Nächster Prüfungstermin im Kalender"
+          class="hidden md:flex px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-ide-yellow/10 hover:bg-ide-yellow/20 text-ide-yellow border border-ide-yellow/35 transition items-center gap-1.5 shrink-0">
+          <span>📅</span><span id="header-next-event-text">Kalender</span>
+        </button>
         <button id="btn-explain-mode" onclick="GlossaryEngine.toggleExplainMode()" title="Fachbegriffe im Text erklären (oder einfach Strg halten)"
           class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-ide-bg text-ide-muted border-ide-border hover:text-white shrink-0">
           <span>💡</span><span class="hidden md:inline">Erklärmodus (Strg)</span>
@@ -154,6 +164,10 @@
         <button onclick="switchMainView('sync')" title="Updates einpflegen & Hub teilen"
           class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue border border-ide-blue/35 transition flex items-center gap-1.5 shrink-0">
           <span>🔄</span><span class="hidden lg:inline">Update &amp; Teilen</span>
+        </button>
+        <button id="header-profile-btn" onclick="if(typeof ProfileEngine!=='undefined') ProfileEngine.openProfileModal()" title="Profil wechseln, PIN-Schutz & Einstellungen"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-ide-elevated hover:bg-ide-hover text-white border border-ide-border hover:border-ide-purple/60 transition flex items-center gap-1.5 shrink-0">
+          <span>🎓</span><span class="hidden sm:inline">Mein Profil</span>
         </button>
       </div>
     </div>
@@ -204,6 +218,8 @@
         <div>
           <div class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-ide-muted/80">Hub &amp; Werkzeuge</div>
           <div class="flex flex-col gap-1">
+            <button id="nav-calendar" onclick="switchMainView('calendar')" class="nav-btn"><span>📅</span><span>Kalender</span></button>
+            <button id="nav-stats" onclick="switchMainView('stats')" class="nav-btn"><span>📈</span><span>Statistik</span></button>
             <button id="nav-sync" onclick="switchMainView('sync')" class="nav-btn"><span>🔄</span><span>Update &amp; Teilen</span></button>
             <button id="nav-info" onclick="switchMainView('info')" class="nav-btn">
               <span>⚙️</span><span>Editor &amp; Snippets</span>
@@ -351,7 +367,7 @@
           <div class="sunset-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h2 class="text-xl font-extrabold text-white">🗂️ Karteikarten-Mix (alle Fächer kombinierbar)</h2>
-              <p class="text-xs sm:text-sm text-ide-muted mt-1">Kombiniere beliebig Themen aus SOOP, GdI, Mathe &amp; BWL in einem Durchgang.</p>
+              <p id="fc-hero-sub" class="text-xs sm:text-sm text-ide-muted mt-1">Kombiniere beliebig Themen aus allen Fächern in einem Durchgang.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               <span id="fc-global-stats" class="px-3 py-1.5 rounded-xl bg-ide-bg border border-ide-border text-xs font-mono text-ide-green">0 / 0 gewusst</span>
@@ -388,7 +404,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <select id="gloss-scope-select" onchange="renderGlossaryView()" class="bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5 text-xs font-semibold text-white">
               <option value="current">Aktuelles Fach</option>
-              <option value="all">Alle 4 Fächer</option>
+              <option id="gloss-scope-all-opt" value="all">Alle Fächer</option>
             </select>
             <input id="gloss-search-input" type="text" oninput="renderGlossaryView()" placeholder="Begriff suchen..."
               class="w-full sm:w-52 bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-ide-muted/60 focus:outline-none focus:border-ide-blue" />
@@ -437,6 +453,7 @@
           </div>
           <button onclick="resetAllProgressModal()" class="shrink-0 px-3.5 py-2 rounded-xl bg-ide-bg/80 hover:bg-ide-hover text-xs font-semibold text-ide-muted hover:text-white border border-ide-border transition">Fortschritt zurücksetzen</button>
         </div>
+        <div id="exams-timer-config" class="rounded-2xl bg-ide-surface border border-ide-border p-3.5 flex flex-wrap items-center justify-between gap-3"></div>
         <div id="exam-group-selector" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
         <div id="exam-list-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
@@ -453,6 +470,7 @@
             <div id="klausur-passed-count" class="text-base font-mono font-extrabold text-ide-green">0 / 0</div>
           </div>
         </div>
+        <div id="klausuren-timer-config" class="rounded-2xl bg-ide-surface border border-ide-border p-3.5 flex flex-wrap items-center justify-between gap-3"></div>
         <div class="rounded-2xl bg-ide-surface border border-ide-border p-3 flex flex-wrap items-center gap-1.5" id="klausur-level-filters"></div>
         <div id="klausuren-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
@@ -511,10 +529,6 @@
               <div>
                 <label class="block text-ide-muted mb-1">Fach</label>
                 <select id="sync-subject" onchange="ContentSync.buildChatUpdatePrompt()" class="w-full bg-ide-bg border border-ide-border rounded-xl px-3 py-2 text-white">
-                  <option value="gdi">Grundlagen der Informatik</option>
-                  <option value="soop-java">SOOP (Java)</option>
-                  <option value="mathe">Grundlagen der Mathematik</option>
-                  <option value="bwl">Betriebswirtschaftslehre</option>
                 </select>
               </div>
               <div>
@@ -608,6 +622,16 @@
         </div>
       </section>
 
+      <!-- VIEW 6C: PERSÖNLICHER KALENDER -->
+      <section id="view-calendar" class="hidden space-y-5">
+        <div id="calendar-root"></div>
+      </section>
+
+      <!-- VIEW 6D: PERSÖNLICHE STATISTIK & FUN-STATS -->
+      <section id="view-stats" class="hidden space-y-5">
+        <div id="stats-root"></div>
+      </section>
+
       <!-- VIEW 7: WORKSPACE (CODE IDE + EVA EXAM / THEORY QUIZ — MOBILE/SPLIT-SCREEN READY) -->
       <section id="view-workspace" class="hidden space-y-4">
         <div class="rounded-2xl bg-ide-surface border border-ide-border p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
@@ -628,8 +652,11 @@
               <span id="timer-display" class="text-sm font-bold text-ide-text">20:00</span>
               <button id="timer-toggle-btn" onclick="toggleTimer()" class="ml-1 px-2 py-0.5 rounded bg-ide-hover hover:bg-ide-border text-[11px] font-sans font-semibold text-ide-muted hover:text-white transition">Pause</button>
             </div>
-            <button onclick="submitTimedAssessment(false)" class="px-4 py-2 rounded-xl bg-ide-green hover:opacity-90 text-[#0b0816] font-extrabold text-xs sm:text-sm transition flex items-center gap-1.5">
-              <span>✅</span><span id="ws-submit-btn-label">Abgeben</span>
+            <button id="btn-show-report" onclick="AssessmentEngine.reopenLastReport()" class="hidden px-3.5 py-2 rounded-xl bg-ide-purple/20 hover:bg-ide-purple/30 text-ide-purple border border-ide-purple/50 font-extrabold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <span>📊</span><span>Auswertung anzeigen</span>
+            </button>
+            <button id="btn-timed-submit" onclick="submitTimedAssessment(false)" class="px-4 py-2 rounded-xl bg-ide-green hover:opacity-90 text-[#0b0816] font-extrabold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <span>✅</span><span id="ws-submit-btn-label">Abgeben &amp; Auswerten</span>
             </button>
           </div>
 
@@ -649,6 +676,16 @@
         </div>
 
         <div id="ws-task-tabs" class="hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2"></div>
+
+        <!-- Banner shown when all tasks in an unsubmitted timed assessment have been worked on -->
+        <div id="ws-all-touched-banner" class="hidden rounded-2xl bg-ide-green/10 border border-ide-green/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm font-semibold text-ide-green">
+            ✅ Alle Aufgaben bearbeitet! Bereit für die vollständige Auswertung inkl. Note &amp; Themen-Feedback?
+          </div>
+          <button onclick="submitTimedAssessment(false)" class="px-4 py-1.5 rounded-xl bg-ide-green hover:opacity-95 text-[#0b0816] text-xs font-extrabold transition shrink-0">
+            ✅ Abgeben &amp; Auswerten
+          </button>
+        </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <!-- LEFT: Prompt -->
@@ -712,7 +749,7 @@
                     <button id="btn-export-java" onclick="openJavaExportModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-ide-green text-[#0b0816] text-xs font-bold transition">💾 .java</button>
                     <button onclick="formatEditorCode()" class="px-2.5 py-1.5 rounded-lg bg-ide-hover hover:bg-ide-border text-xs font-semibold text-ide-blue border border-ide-border transition">✨ Format</button>
                     <button onclick="resetCurrentTaskCode()" class="px-2.5 py-1.5 rounded-lg bg-ide-hover hover:bg-ide-border text-xs font-semibold text-ide-muted hover:text-white border border-ide-border transition">↺ Reset</button>
-                    <button id="btn-test-method" onclick="runVisibleMethodTests()" class="px-2.5 py-1.5 rounded-lg bg-ide-purple/20 hover:bg-ide-purple/30 text-ide-purple border border-ide-purple/40 text-xs font-bold transition">⚡ Tests</button>
+                    <button id="btn-test-method" onclick="runVisibleMethodTests()" title="Nur sichtbare Beispiel-Tests schnell prüfen" class="px-2.5 py-1.5 rounded-lg bg-ide-purple/20 hover:bg-ide-purple/30 text-ide-purple border border-ide-purple/40 text-xs font-bold transition">⚡ Tests</button>
                     <button onclick="startDebugger()" class="px-2.5 py-1.5 rounded-lg bg-ide-orange/20 hover:bg-ide-orange/30 text-ide-orange border border-ide-orange/40 text-xs font-bold transition">🐞 Debug</button>
                     <button onclick="runMainInteractive()" class="px-3 py-1.5 rounded-lg bg-ide-blue text-[#0b0816] text-xs font-extrabold transition">▶ Run</button>
                   </div>
@@ -729,12 +766,20 @@
                     </div>
                   </div>
                 </div>
-                <div class="px-4 py-2.5 border-t border-ide-border bg-ide-elevated/40 space-y-1">
-                  <div class="flex items-center justify-between">
-                    <label for="stdin-input" class="text-[11px] font-semibold text-ide-blue">System.in (Scanner-Eingabe):</label>
-                    <button onclick="fillExampleStdin()" class="text-[11px] font-semibold text-ide-purple hover:underline">Beispiel einfügen</button>
+                <div class="px-4 py-2.5 border-t border-ide-border bg-ide-elevated/40 space-y-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <label for="stdin-input" class="text-[11px] font-semibold text-ide-blue">System.in (Scanner-Eingabe):</label>
+                      <span id="stdin-meta-badge" class="px-2 py-0.5 rounded-md bg-ide-bg border border-ide-border text-[10px] font-mono text-ide-muted">0 Zeilen · 0 Werte</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <div id="stdin-presets" class="flex items-center gap-1 flex-wrap"></div>
+                      <button type="button" onclick="fillExampleStdin()" class="px-2 py-0.5 rounded-md bg-ide-purple/15 hover:bg-ide-purple/25 border border-ide-purple/40 text-[11px] font-semibold text-ide-purple transition">✨ Beispiel einfügen</button>
+                    </div>
                   </div>
-                  <textarea id="stdin-input" rows="2" spellcheck="false" class="w-full bg-ide-bg border border-ide-border rounded-lg px-3 py-1.5 text-xs font-mono text-ide-text focus:outline-none focus:border-ide-blue resize-y"></textarea>
+                  <textarea id="stdin-input" rows="2" spellcheck="false" oninput="updateStdinMetaBadge()"
+                    placeholder="Mehrere Werte mit Enter (neue Zeile) oder Leerzeichen trennen — z.B.&#10;4&#10;5"
+                    class="w-full bg-ide-bg border border-ide-border rounded-lg px-3 py-1.5 text-xs font-mono text-ide-text placeholder:text-ide-muted/50 focus:outline-none focus:border-ide-blue resize-y"></textarea>
                 </div>
               </div>
 
@@ -825,10 +870,6 @@
         <div>
           <label class="block text-ide-muted mb-1">Fach</label>
           <select id="fc-new-subject" class="w-full bg-ide-bg border border-ide-border rounded-xl px-2.5 py-2 text-white">
-            <option value="soop-java">SOOP (Java)</option>
-            <option value="gdi">Grundlagen der Informatik</option>
-            <option value="mathe">Mathematik</option>
-            <option value="bwl">BWL</option>
           </select>
         </div>
         <div>
@@ -914,10 +955,12 @@
   <script src="core/lectures-data.js"></script>
   <script src="core/glossary-data.js"></script>
   <script src="core/podcast-player.js"></script>
+  <script src="core/slide-viewer.js"></script>
   <script src="core/glossary-engine.js"></script>
   <script src="core/content-sync.js"></script>
+  <script src="core/assessment-engine.js"></script>
 
-  <!-- SUBJECTS -->
+  <!-- SUBJECTS (6 Fächer) -->
   <script src="subjects/soop/cheatsheet.js"></script>
   <script src="subjects/soop/exercises.js"></script>
   <script src="subjects/soop/probe-testate.js"></script>
@@ -925,19 +968,35 @@
   <script src="subjects/soop/soop-uebungen.js"></script>
   <script src="subjects/soop/miniprojekte.js"></script>
   <script src="subjects/soop/flashcards.js"></script>
+  <script src="subjects/soop/lectures.js"></script>
   <script src="subjects/soop/module.js"></script>
 
   <script src="subjects/gdi/gdi-data.js"></script>
   <script src="subjects/gdi/flashcards.js"></script>
+  <script src="subjects/gdi/lectures.js"></script>
   <script src="subjects/gdi/module.js"></script>
 
   <script src="subjects/mathe/mathe-data.js"></script>
   <script src="subjects/mathe/flashcards.js"></script>
+  <script src="subjects/mathe/lectures.js"></script>
 
   <script src="subjects/bwl/bwl-data.js"></script>
   <script src="subjects/bwl/flashcards.js"></script>
+  <script src="subjects/bwl/lectures.js"></script>
+
+  <script src="subjects/egov/egov-data.js"></script>
+  <script src="subjects/egov/flashcards.js"></script>
+  <script src="subjects/egov/lectures.js"></script>
+  <script src="subjects/egov/glossary.js"></script>
+
+  <script src="subjects/mci/mci-data.js"></script>
+  <script src="subjects/mci/flashcards.js"></script>
+  <script src="subjects/mci/lectures.js"></script>
+  <script src="subjects/mci/glossary.js"></script>
 
   <script src="core/flashcards-engine.js"></script>
+  <script src="core/profile-engine.js"></script>
+  <script src="core/calendar-stats.js"></script>
   <script src="core/app.js"></script>
 </body>
 </html>

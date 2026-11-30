@@ -1,9 +1,9 @@
 /* =========================================================================
-   CORE/FLASHCARDS-ENGINE.JS — CROSS-SUBJECT KARTEIKARTEN-HUB
+   CORE/FLASHCARDS-ENGINE.JS — CROSS-SUBJECT KARTEIKARTEN-HUB (ALLE FÄCHER)
+   - Sammelt Karten dynamisch über SubjectRegistry + Fallback-Globals + Sync + Custom
    - Kombiniert frei beliebige Fächer & Themen in einem Lerndurchgang
-     (z.B. Mathe: Logik & Mengen + BWL: Bilanz + GdI: IEEE-754)
-   - Eigene Karteikarten erstellen & lokal speichern
-   - Lernstatus (Gewusst / Nochmal), Mischen & Tastatursteuerung
+   - practiceTopics(subjectId, topics) für 1-Klick-Sprung aus dem Auswertungsbericht
+   - Eigene Karteikarten erstellen & lokal speichern (v8-Fortschritt nahtlos erhalten)
    ========================================================================= */
 const FlashcardsHub = (function () {
   const PROGRESS_KEY = 'study_hub_fc_progress_v8';
@@ -22,44 +22,96 @@ const FlashcardsHub = (function () {
   let inSession = false;
 
   function load() {
+    if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile && ProfileEngine.getActiveProfile()) {
+      const data = ProfileEngine.getProfileData();
+      progress = (data && data.fcProgress && typeof data.fcProgress === 'object') ? { ...data.fcProgress } : {};
+      customCards = (data && Array.isArray(data.fcCustom)) ? [...data.fcCustom] : [];
+      return;
+    }
     try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'); } catch (e) { progress = {}; }
     try { customCards = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]'); } catch (e) { customCards = []; }
   }
 
   function saveProgress() {
+    if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile && ProfileEngine.getActiveProfile()) {
+      ProfileEngine.saveProfileData({ fcProgress: progress });
+    }
     try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) {}
   }
 
   function saveCustom() {
+    if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile && ProfileEngine.getActiveProfile()) {
+      ProfileEngine.saveProfileData({ fcCustom: customCards });
+    }
     try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(customCards)); } catch (e) {}
   }
 
+  function reloadFromProfile() {
+    inSession = false;
+    load();
+    render();
+  }
+
   function getAllCards() {
-    return [
+    const registryCards = (typeof SubjectRegistry !== 'undefined')
+      ? SubjectRegistry.getAll().flatMap(s => (typeof s.getFlashcards === 'function' ? (s.getFlashcards() || []) : []))
+      : [];
+
+    const fallbackGlobals = [
       ...(typeof SOOP_FLASHCARDS !== 'undefined' ? SOOP_FLASHCARDS : []),
       ...(typeof GDI_FLASHCARDS !== 'undefined' ? GDI_FLASHCARDS : []),
       ...(typeof MATHE_FLASHCARDS !== 'undefined' ? MATHE_FLASHCARDS : []),
       ...(typeof BWL_FLASHCARDS !== 'undefined' ? BWL_FLASHCARDS : []),
-      ...(typeof ContentSync !== 'undefined' ? ContentSync.getExtraFlashcards() : []),
-      ...customCards,
+      ...(typeof EGOV_FLASHCARDS !== 'undefined' ? EGOV_FLASHCARDS : []),
+      ...(typeof MCI_FLASHCARDS !== 'undefined' ? MCI_FLASHCARDS : []),
     ];
+
+    const extra = typeof ContentSync !== 'undefined' ? ContentSync.getExtraFlashcards() : [];
+    const combined = [...registryCards, ...fallbackGlobals, ...extra, ...customCards];
+
+    // Deduplicate by card id while preserving order
+    const seen = new Set();
+    const out = [];
+    for (const c of combined) {
+      if (!c || !c.id) continue;
+      if (seen.has(c.id)) continue;
+      seen.add(c.id);
+      if (!c.subjectName && typeof SubjectRegistry !== 'undefined') {
+        c.subjectName = SubjectRegistry.getName(c.subjectId);
+      }
+      out.push(c);
+    }
+    return out;
   }
 
   function getGroupedTopics() {
     const groups = new Map();
+    // Seed order from SubjectRegistry so all subjects appear in consistent order
+    if (typeof SubjectRegistry !== 'undefined') {
+      SubjectRegistry.getAll().forEach(s => {
+        groups.set(s.id, { subjectId: s.id, subjectName: s.name, icon: s.icon || '📘', topics: new Map() });
+      });
+    }
     getAllCards().forEach(c => {
       if (!groups.has(c.subjectId)) {
-        groups.set(c.subjectId, { subjectId: c.subjectId, subjectName: c.subjectName, topics: new Map() });
+        const icon = typeof SubjectRegistry !== 'undefined' ? SubjectRegistry.getIcon(c.subjectId) : '📘';
+        groups.set(c.subjectId, {
+          subjectId: c.subjectId,
+          subjectName: c.subjectName || (typeof SubjectRegistry !== 'undefined' ? SubjectRegistry.getName(c.subjectId) : c.subjectId),
+          icon,
+          topics: new Map(),
+        });
       }
       const g = groups.get(c.subjectId);
-      g.topics.set(c.topic, (g.topics.get(c.topic) || 0) + 1);
+      const topic = c.topic || 'Allgemein';
+      g.topics.set(topic, (g.topics.get(topic) || 0) + 1);
     });
-    return Array.from(groups.values());
+    return Array.from(groups.values()).filter(g => g.topics.size > 0);
   }
 
   function getMatchingCards() {
     return getAllCards().filter(c => {
-      const key = `${c.subjectId}::${c.topic}`;
+      const key = `${c.subjectId}::${c.topic || 'Allgemein'}`;
       if (selectedTopics.size > 0 && !selectedTopics.has(key)) return false;
       if (diffFilter !== 'Alle' && c.difficulty !== diffFilter) return false;
       const st = progress[c.id];
@@ -67,6 +119,18 @@ const FlashcardsHub = (function () {
       if (statusFilter === 'known' && st !== 'known') return false;
       return true;
     });
+  }
+
+  function populateNewCardSubjectSelect() {
+    const sel = document.getElementById('fc-new-subject');
+    if (!sel || typeof SubjectRegistry === 'undefined') return;
+    const all = SubjectRegistry.getAll();
+    if (!all.length) return;
+    const prev = sel.value;
+    const activeId = SubjectRegistry.getActive()?.id;
+    sel.innerHTML = all.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml((s.icon ? s.icon + ' ' : '') + s.name)}</option>`).join('');
+    if (prev && all.some(s => s.id === prev)) sel.value = prev;
+    else if (activeId && all.some(s => s.id === activeId)) sel.value = activeId;
   }
 
   function toggleTopic(subjectId, topic) {
@@ -78,8 +142,8 @@ const FlashcardsHub = (function () {
 
   function selectSubjectAll(subjectId) {
     const all = getAllCards().filter(c => c.subjectId === subjectId);
-    const keys = Array.from(new Set(all.map(c => `${c.subjectId}::${c.topic}`)));
-    const allSelected = keys.every(k => selectedTopics.has(k));
+    const keys = Array.from(new Set(all.map(c => `${c.subjectId}::${c.topic || 'Allgemein'}`)));
+    const allSelected = keys.length > 0 && keys.every(k => selectedTopics.has(k));
     keys.forEach(k => allSelected ? selectedTopics.delete(k) : selectedTopics.add(k));
     render();
   }
@@ -91,6 +155,59 @@ const FlashcardsHub = (function () {
 
   function setDiff(d) { diffFilter = d; render(); }
   function setStatusFilter(st) { statusFilter = st; render(); }
+
+  function normTopic(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function practiceTopics(subjectId, topics) {
+    inSession = false;
+    selectedTopics.clear();
+    diffFilter = 'Alle';
+    statusFilter = 'all';
+
+    const subjCards = getAllCards().filter(c => !subjectId || c.subjectId === subjectId);
+    const availableTopics = Array.from(new Set(subjCards.map(c => c.topic || 'Allgemein')));
+    const wanted = (Array.isArray(topics) ? topics : []).map(normTopic).filter(Boolean);
+
+    let matched = [];
+    if (wanted.length > 0) {
+      matched = availableTopics.filter(t => {
+        const nt = normTopic(t);
+        const tWords = nt.split(' ').filter(w => w.length >= 3);
+        return wanted.some(w => {
+          if (nt.includes(w) || w.includes(nt)) return true;
+          const wWords = w.split(' ').filter(x => x.length >= 3);
+          return wWords.some(ww => tWords.some(tw => tw.includes(ww) || ww.includes(tw)));
+        });
+      });
+    }
+
+    const finalTopics = matched.length > 0 ? matched : availableTopics;
+    const sid = subjectId || (subjCards[0]?.subjectId);
+    finalTopics.forEach(t => {
+      if (sid) selectedTopics.add(`${sid}::${t}`);
+    });
+
+    if (typeof switchMainView === 'function') {
+      switchMainView('flashcards');
+    } else {
+      render();
+    }
+
+    const matchCount = getMatchingCards().length;
+    if (typeof showToast === 'function') {
+      const label = matched.length > 0
+        ? `🗂️ ${matched.length} schwache Themen (${matchCount} Karten) vorausgewählt — klicke „Mix starten“!`
+        : `🗂️ Alle Themen für ${typeof SubjectRegistry !== 'undefined' ? SubjectRegistry.getShortName(sid) : sid} (${matchCount} Karten) ausgewählt!`;
+      showToast(label, 'success');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   function startSession(shuffle = true) {
     const cards = [...getMatchingCards()];
@@ -128,7 +245,6 @@ const FlashcardsHub = (function () {
     progress[card.id] = result;
     saveProgress();
     if (result === 'again' && sessionDeck.length > 1) {
-      // Re-insert later in current session for immediate practice
       const reinsertAt = Math.min(sessionDeck.length, sessionIdx + 4);
       sessionDeck.splice(reinsertAt, 0, card);
     }
@@ -152,7 +268,7 @@ const FlashcardsHub = (function () {
 
   function createCustomCard() {
     const subjectId = document.getElementById('fc-new-subject').value;
-    const subjNames = { 'soop-java': 'SOOP (Java)', gdi: 'Grundlagen der Informatik', mathe: 'Grundlagen der Mathematik', bwl: 'Betriebswirtschaftslehre' };
+    const subjectName = typeof SubjectRegistry !== 'undefined' ? SubjectRegistry.getName(subjectId) : subjectId;
     const topic = document.getElementById('fc-new-topic').value.trim() || 'Eigene Karten';
     const difficulty = document.getElementById('fc-new-diff').value;
     const front = document.getElementById('fc-new-front').value.trim();
@@ -164,7 +280,7 @@ const FlashcardsHub = (function () {
     customCards.unshift({
       id: 'fc-custom-' + Date.now(),
       subjectId,
-      subjectName: subjNames[subjectId] || subjectId,
+      subjectName,
       topic,
       difficulty,
       front,
@@ -184,7 +300,11 @@ const FlashcardsHub = (function () {
     const card = sessionDeck[sessionIdx];
     if (!card) return;
     const pct = Math.round(((sessionIdx + 1) / sessionDeck.length) * 100);
-    const diffBadge = { Leicht: 'bg-ide-green/15 text-ide-green border-ide-green/30', Mittel: 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30', Schwer: 'bg-ide-red/15 text-ide-red border-ide-red/30' };
+    const diffBadge = {
+      Leicht: 'bg-ide-green/15 text-ide-green border-ide-green/30',
+      Mittel: 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30',
+      Schwer: 'bg-ide-red/15 text-ide-red border-ide-red/30',
+    };
 
     document.getElementById('fc-session-panel').innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -201,10 +321,10 @@ const FlashcardsHub = (function () {
         class="cursor-pointer select-none rounded-3xl bg-ide-surface border ${isFlipped ? 'border-ide-green/60' : 'border-ide-blue/50'} p-8 sm:p-12 min-h-[290px] flex flex-col justify-between shadow-2xl transition hover:border-ide-blue">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-ide-elevated border border-ide-border text-ide-blue">${escapeHtml(card.subjectName)}</span>
-            <span class="text-xs text-ide-muted">${escapeHtml(card.topic)}</span>
+            <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-ide-elevated border border-ide-border text-ide-blue">${escapeHtml(card.subjectName || card.subjectId)}</span>
+            <span class="text-xs text-ide-muted">${escapeHtml(card.topic || 'Allgemein')}</span>
           </div>
-          <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${diffBadge[card.difficulty] || diffBadge.Mittel}">${card.difficulty}</span>
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${diffBadge[card.difficulty] || diffBadge.Mittel}">${escapeHtml(card.difficulty || 'Mittel')}</span>
         </div>
 
         <div class="my-6 text-center space-y-4">
@@ -240,6 +360,17 @@ const FlashcardsHub = (function () {
     const sessEl = document.getElementById('fc-session-panel');
     if (!setupEl || !sessEl) return;
 
+    populateNewCardSubjectSelect();
+
+    const heroSub = document.getElementById('fc-hero-sub');
+    if (heroSub && typeof SubjectRegistry !== 'undefined') {
+      const names = SubjectRegistry.getAll().map(s => s.shortName || s.name);
+      if (names.length) {
+        const listStr = names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}` : names[0];
+        heroSub.textContent = `Kombiniere beliebig Themen aus ${listStr} in einem Durchgang.`;
+      }
+    }
+
     setupEl.classList.toggle('hidden', inSession);
     sessEl.classList.toggle('hidden', !inSession);
 
@@ -258,7 +389,6 @@ const FlashcardsHub = (function () {
     const matchEl = document.getElementById('fc-match-count');
     if (matchEl) matchEl.textContent = `${matching.length} Karten im Mix`;
 
-    // Diff & Status filters
     document.getElementById('fc-diff-filters').innerHTML = ['Alle', 'Leicht', 'Mittel', 'Schwer'].map(d => `
       <button onclick="FlashcardsHub.setDiff('${d}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
         diffFilter === d ? 'bg-ide-blue/20 text-ide-blue border-ide-blue/60' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
@@ -271,7 +401,6 @@ const FlashcardsHub = (function () {
         statusFilter === id ? 'bg-ide-purple/20 text-ide-purple border-ide-purple/60' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
       }">${lbl}</button>`).join('');
 
-    // Cross-subject topic matrix
     const groups = getGroupedTopics();
     document.getElementById('fc-topic-builder').innerHTML = groups.map(g => {
       const topicEntries = Array.from(g.topics.entries());
@@ -279,7 +408,7 @@ const FlashcardsHub = (function () {
       return `
         <div class="rounded-2xl bg-ide-surface border border-ide-border p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <h4 class="text-sm font-bold text-white">${escapeHtml(g.subjectName)}</h4>
+            <h4 class="text-sm font-bold text-white flex items-center gap-1.5"><span>${g.icon}</span><span>${escapeHtml(g.subjectName)}</span></h4>
             <button onclick="FlashcardsHub.selectSubjectAll('${g.subjectId}')" class="text-[11px] font-semibold text-ide-blue hover:underline">
               ${selCount === topicEntries.length ? 'Alle abwählen' : 'Alle wählen'}
             </button>
@@ -288,7 +417,7 @@ const FlashcardsHub = (function () {
             ${topicEntries.map(([topic, count]) => {
               const active = selectedTopics.has(`${g.subjectId}::${topic}`);
               return `
-                <button onclick="FlashcardsHub.toggleTopic('${g.subjectId}', '${topic.replace(/'/g, "\\'")}')"
+                <button onclick="FlashcardsHub.toggleTopic('${g.subjectId}', '${topic.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')"
                   class="px-2.5 py-1.5 rounded-xl text-xs border transition flex items-center gap-1.5 ${
                     active ? 'bg-ide-blue/20 text-white border-ide-blue font-semibold' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
                   }">
@@ -304,6 +433,7 @@ const FlashcardsHub = (function () {
 
   function init() {
     load();
+    populateNewCardSubjectSelect();
     window.addEventListener('keydown', (e) => {
       if (!inSession || document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
       if (e.code === 'Space') { e.preventDefault(); flip(); }
@@ -315,7 +445,22 @@ const FlashcardsHub = (function () {
   }
 
   return {
-    init, render, toggleTopic, selectSubjectAll, clearSelection,
-    setDiff, setStatusFilter, startSession, exitSession, flip, rate, step, createCustomCard
+    init,
+    reloadFromProfile,
+    render,
+    getAllCards,
+    toggleTopic,
+    selectSubjectAll,
+    clearSelection,
+    practiceTopics,
+    setDiff,
+    setStatusFilter,
+    startSession,
+    exitSession,
+    flip,
+    rate,
+    step,
+    createCustomCard,
   };
 })();
+if (typeof window !== 'undefined') window.FlashcardsHub = FlashcardsHub;
