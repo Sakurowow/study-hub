@@ -359,13 +359,67 @@
     saveState();
   }
 
+  function computeProfileXp(profile) {
+    var d = (profile && profile.data) || {};
+    var solved = Object.keys(d.solvedIds || {}).length;
+    var fcProgress = d.fcProgress || {};
+    var knownCards = Object.keys(fcProgress).filter(function (k) {
+      var v = fcProgress[k];
+      return v === 'known' || (v && typeof v === 'object' && (v.known || v.box >= 2));
+    }).length;
+    var passedExams = 0;
+    [d.examScores || {}, d.klausurScores || {}].forEach(function (map) {
+      Object.keys(map).forEach(function (k) {
+        var v = map[k];
+        if (!v || typeof v !== 'object') return;
+        var grade = v.bestGrade !== undefined ? v.bestGrade : v.grade;
+        var score = v.bestScore !== undefined ? v.bestScore : (v.pct !== undefined ? v.pct : v.score);
+        if (v.passed || (typeof grade === 'number' && grade <= 4.0) || (typeof score === 'number' && score >= 50)) {
+          passedExams++;
+        }
+      });
+    });
+    var studyMins = Math.round(((d.stats && d.stats.totalStudySeconds) || 0) / 60);
+    return solved * 20 + knownCards * 10 + passedExams * 40 + Math.floor(studyMins / 5) * 5;
+  }
+
   function computeBadgeLevel(profile) {
-    var solved = Object.keys((profile.data && profile.data.solvedIds) || {}).length;
-    if (solved >= 50) return 'Prof.-Legende';
-    if (solved >= 30) return 'Klausur-Endboss';
-    if (solved >= 15) return 'JACK-Bezwinger';
-    if (solved >= 5) return 'Kaffee-Compiler';
-    return 'Erstsemester';
+    var xp = computeProfileXp(profile);
+    var level = Math.floor(xp / 200) + 1;
+    return 'Level ' + level;
+  }
+
+  function getInitials(name) {
+    var parts = String(name || 'P').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return 'P';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function isProfilePicked() {
+    try {
+      return sessionStorage.getItem('study_hub_profile_picked') === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function markProfilePicked() {
+    try {
+      sessionStorage.setItem('study_hub_profile_picked', '1');
+    } catch (e) {}
+  }
+
+  function renderProfileGraphic(profile, sizeCls, textCls) {
+    var av = profile && profile.avatar ? String(profile.avatar).trim() : '';
+    var col = (profile && profile.color) || '#3b82f6';
+    if (av && typeof global.StudyAvatars !== 'undefined' && global.StudyAvatars.render) {
+      return global.StudyAvatars.render(av, sizeCls || 'w-10 h-10');
+    }
+    if (av) {
+      return '<span class="inline-flex items-center justify-center ' + (sizeCls || 'w-10 h-10') + ' rounded-full border ' + (textCls || 'text-lg') + ' shrink-0" style="background:' + escHtml(col) + '1f; border-color:' + escHtml(col) + '55;">' + escHtml(av) + '</span>';
+    }
+    return '<span class="inline-flex items-center justify-center ' + (sizeCls || 'w-10 h-10') + ' rounded-full border font-bold text-white ' + (textCls || 'text-sm') + ' shrink-0" style="background:' + escHtml(col) + '2e; border-color:' + escHtml(col) + '66;">' + escHtml(getInitials(profile && profile.name)) + '</span>';
   }
 
   function ensureModalContainers() {
@@ -531,22 +585,30 @@
     }
   }
 
-  function requestSwitchProfile(profileId) {
+  function finishProfileSelection(profileId, fromGate) {
+    markProfilePicked();
+    activateProfile(profileId);
+    closeProfileModal();
+    if (fromGate && typeof global.switchMainView === 'function') {
+      global.switchMainView('home');
+    }
+  }
+
+  function requestSwitchProfile(profileId, opts) {
     var target = findProfile(profileId);
     if (!target) return;
+    var fromGate = Boolean(opts && opts.fromGate);
     if (!target.pinHash) {
-      activateProfile(target.id);
-      closeProfileModal();
+      finishProfileSelection(target.id, fromGate);
       return;
     }
     openPinModal({
-      title: target.avatar + ' ' + target.name,
+      title: (target.avatar ? target.avatar + ' ' : '') + target.name,
       subtitle: '4-stellige PIN zum Entsperren eingeben',
       allowCancel: true,
       onSubmit: function (pin) {
         if (hashPin(pin, target.pinSalt) === target.pinHash) {
-          activateProfile(target.id);
-          closeProfileModal();
+          finishProfileSelection(target.id, fromGate);
           return true;
         }
         return false;
@@ -831,8 +893,7 @@
           createdAt: new Date().toISOString()
         });
         state.profiles.push(newProf);
-        activateProfile(newProf.id);
-        closeProfileModal();
+        finishProfileSelection(newProf.id, true);
       });
     } else if (profileModalTab === 'settings') {
       root.querySelectorAll('[data-pe-edit-av]').forEach(function (btn) {
@@ -960,8 +1021,7 @@
           var idx = state.profiles.findIndex(function (p) { return p.name.toLowerCase() === norm.name.toLowerCase(); });
           if (idx >= 0) state.profiles[idx] = norm;
           else state.profiles.push(norm);
-          activateProfile(norm.id);
-          closeProfileModal();
+          finishProfileSelection(norm.id, true);
         });
       }
       var pushBtn = document.getElementById('pe-cloud-push');
@@ -992,11 +1052,12 @@
     if (!el) return;
     var p = getActiveProfile();
     if (!p) return;
+    var levelLabel = computeBadgeLevel(p);
     el.innerHTML =
-      '<button type="button" id="pe-header-btn" class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-ide-bg/80 hover:bg-ide-bg border border-ide-border text-xs font-medium text-ide-text transition">' +
-        renderAvatar(p.avatar, 'w-6 h-6') +
-        '<span class="hidden sm:inline max-w-[100px] truncate">' + escHtml(p.name) + '</span>' +
-        (p.pinHash ? '<span class="text-[10px] opacity-75">🔒</span>' : '') +
+      '<button type="button" id="pe-header-btn" class="inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-[#161920] hover:bg-[#1e2330] border border-white/10 hover:border-ide-blue/50 text-xs font-medium text-ide-text transition shadow-sm">' +
+        renderProfileGraphic(p, 'w-6 h-6', 'text-xs') +
+        '<span class="hidden sm:inline max-w-[110px] truncate font-semibold text-white">' + escHtml(p.name) + '</span>' +
+        '<span class="px-1.5 py-0.5 rounded-full bg-ide-blue/15 border border-ide-blue/30 text-[10px] font-semibold text-ide-blue leading-none">' + escHtml(levelLabel) + '</span>' +
       '</button>';
     var btn = document.getElementById('pe-header-btn');
     if (btn) {
@@ -1006,56 +1067,83 @@
     }
   }
 
-  // --- NETFLIX-LIKE FULLSCREEN PROFILE GATE ---
-  function openProfileSelectorScreen() {
+  // --- NETFLIX-STYLE STARTUP PROFILE GATE ---
+  var gateSessionToken = 0;
+
+  function mergeCloudProfiles(remoteList) {
+    if (!Array.isArray(remoteList) || remoteList.length === 0) return false;
+    var changed = false;
+    remoteList.forEach(function (remote) {
+      if (!remote || !remote.name) return;
+      var norm = normalizeProfile(remote);
+      var key = norm.name.trim().toLowerCase();
+      var exists = state.profiles.some(function (lp) {
+        return lp.id === norm.id || lp.name.trim().toLowerCase() === key;
+      });
+      if (!exists) {
+        state.profiles.push(norm);
+        changed = true;
+      }
+    });
+    if (changed) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+    return changed;
+  }
+
+  function renderProfileGateDom(cloudLoading) {
     ensureModalContainers();
     var root = document.getElementById('pe-profile-modal-root');
     if (!root) return;
 
     var cardsHtml = state.profiles.map(function (p) {
-      var badge = computeBadgeLevel(p);
-      var solved = Object.keys((p.data && p.data.solvedIds) || {}).length;
+      var levelLabel = computeBadgeLevel(p);
       return (
-        '<button type="button" data-pe-netflix="' + escHtml(p.id) + '" ' +
-          'class="group flex flex-col items-center gap-3 p-5 rounded-3xl bg-ide-surface/80 hover:bg-ide-elevated border-2 border-ide-border hover:border-ide-blue transition-all duration-200 hover:-translate-y-1.5 w-44 sm:w-48 shadow-xl">' +
-          '<div class="relative w-24 h-24 rounded-2xl flex items-center justify-center text-5xl border-2 transition-transform group-hover:scale-105" ' +
-            'style="background:' + escHtml(p.color) + '22; border-color:' + escHtml(p.color) + '66;">' +
-            escHtml(p.avatar) +
-            (p.pinHash ? '<span class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-ide-bg border border-ide-border text-xs flex items-center justify-center" title="PIN-geschützt">🔒</span>' : '') +
+        '<button type="button" data-pe-gate="' + escHtml(p.id) + '" ' +
+          'class="group relative flex flex-col items-center justify-between gap-3 p-5 rounded-2xl bg-[#161920] hover:bg-[#1c202a] border border-white/10 hover:border-ide-blue/70 transition-all duration-150 hover:-translate-y-1 w-40 sm:w-44 min-h-[192px] shadow-lg text-center">' +
+          (p.pinHash
+            ? '<span class="absolute top-3 right-3 text-xs text-ide-muted group-hover:text-ide-text" title="PIN-geschützt">🔒</span>'
+            : '') +
+          '<div class="mt-2 transition-transform duration-150 group-hover:scale-105">' +
+            renderProfileGraphic(p, 'w-16 h-16', 'text-2xl') +
           '</div>' +
-          '<div class="text-center">' +
-            '<div class="font-display font-bold text-base text-white group-hover:text-ide-blue truncate max-w-[150px]">' + escHtml(p.name) + '</div>' +
-            '<div class="text-[11px] text-ide-muted mt-0.5">' + escHtml(badge) + ' · ' + solved + ' gelöst</div>' +
+          '<div class="w-full space-y-1.5">' +
+            '<div class="font-semibold text-sm text-white group-hover:text-ide-blue truncate">' + escHtml(p.name) + '</div>' +
+            '<div class="inline-flex items-center px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-medium text-ide-muted">' + escHtml(levelLabel) + '</div>' +
           '</div>' +
         '</button>'
       );
     }).join('');
 
     root.innerHTML =
-      '<div class="fixed inset-0 z-[85] bg-[#0b0816] flex flex-col items-center justify-center p-6 overflow-y-auto">' +
+      '<div id="pe-profile-gate" class="fixed inset-0 z-[85] bg-[#0b0d12]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 overflow-y-auto">' +
         '<div class="max-w-4xl w-full text-center space-y-8">' +
           '<div class="space-y-2">' +
-            '<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ide-blue/10 border border-ide-blue/30 text-ide-blue text-xs font-bold">Study Hub · 1. Semester</div>' +
-            '<h1 class="font-display text-3xl sm:text-5xl font-extrabold text-white tracking-tight">Wer lernt heute?</h1>' +
-            '<p class="text-sm text-ide-muted">Wähle dein Profil aus, um deinen persönlichen Lernfortschritt zu laden.</p>' +
+            '<div class="text-xs font-semibold uppercase tracking-widest text-ide-muted">Study Hub</div>' +
+            '<h1 class="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">Wer lernt gerade?</h1>' +
+            '<p class="text-xs sm:text-sm text-ide-muted">' +
+              (cloudLoading ? 'Lade Profile …' : 'Wähle dein Profil aus, um deinen Lernstand zu laden.') +
+            '</p>' +
           '</div>' +
-          '<div class="flex flex-wrap items-center justify-center gap-5">' +
+          '<div class="flex flex-wrap items-center justify-center gap-4">' +
             cardsHtml +
-            '<button type="button" id="pe-netflix-add" ' +
-              'class="group flex flex-col items-center justify-center gap-3 p-5 rounded-3xl bg-ide-bg/60 hover:bg-ide-surface border-2 border-dashed border-ide-border hover:border-ide-purple transition-all duration-200 hover:-translate-y-1.5 w-44 sm:w-48 h-[204px]">' +
-              '<div class="w-16 h-16 rounded-2xl bg-ide-elevated group-hover:bg-ide-purple/20 flex items-center justify-center text-3xl text-ide-muted group-hover:text-ide-purple transition">+</div>' +
-              '<span class="font-display font-bold text-sm text-ide-muted group-hover:text-white">Neues Profil</span>' +
+            '<button type="button" id="pe-gate-add" ' +
+              'class="group flex flex-col items-center justify-center gap-3 p-5 rounded-2xl bg-[#161920]/70 hover:bg-[#1c202a] border border-dashed border-white/15 hover:border-ide-blue/60 transition-all duration-150 hover:-translate-y-1 w-40 sm:w-44 min-h-[192px]">' +
+              '<div class="w-14 h-14 rounded-full bg-white/5 group-hover:bg-ide-blue/15 border border-white/10 flex items-center justify-center text-2xl text-ide-muted group-hover:text-ide-blue transition">+</div>' +
+              '<span class="font-semibold text-sm text-ide-muted group-hover:text-white">+ Neues Profil</span>' +
             '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
 
-    root.querySelectorAll('[data-pe-netflix]').forEach(function (btn) {
+    root.querySelectorAll('[data-pe-gate]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        requestSwitchProfile(btn.getAttribute('data-pe-netflix'));
+        requestSwitchProfile(btn.getAttribute('data-pe-gate'), { fromGate: true });
       });
     });
-    var addBtn = document.getElementById('pe-netflix-add');
+    var addBtn = document.getElementById('pe-gate-add');
     if (addBtn) {
       addBtn.addEventListener('click', function () {
         openProfileModal('create');
@@ -1063,11 +1151,44 @@
     }
   }
 
+  function openProfileGate() {
+    var token = ++gateSessionToken;
+    var hasCloud = typeof global.CloudSync !== 'undefined' && typeof global.CloudSync.listProfiles === 'function' && global.CloudSync.isConfigured();
+    renderProfileGateDom(hasCloud);
+    if (hasCloud) {
+      global.CloudSync.listProfiles().then(function (remoteProfiles) {
+        if (token !== gateSessionToken) return;
+        if (!document.getElementById('pe-profile-gate')) return;
+        mergeCloudProfiles(remoteProfiles);
+        renderProfileGateDom(false);
+      }).catch(function () {
+        if (token !== gateSessionToken) return;
+        if (document.getElementById('pe-profile-gate')) renderProfileGateDom(false);
+      });
+    }
+  }
+
+  function openProfileSelectorScreen() {
+    openProfileGate();
+  }
+
   function init(onProfileActivated) {
     onActivatedCallback = onProfileActivated || null;
     loadState();
     ensureModalContainers();
-    openProfileSelectorScreen();
+    if (!isProfilePicked()) {
+      openProfileGate();
+    } else {
+      var active = getActiveProfile();
+      if (state.lockedProfileId && active && active.id === state.lockedProfileId && active.pinHash) {
+        promptLockedProfile(active);
+      } else if (active) {
+        renderHeaderBadge(headerBadgeElId);
+        if (typeof onActivatedCallback === 'function') {
+          onActivatedCallback(active);
+        }
+      }
+    }
   }
 
   global.ProfileEngine = {
@@ -1079,7 +1200,9 @@
     getSetting: getSetting,
     setSetting: setSetting,
     recordEvent: recordEvent,
+    computeBadgeLevel: computeBadgeLevel,
     openProfileModal: openProfileModal,
+    openProfileGate: openProfileGate,
     openProfileSelectorScreen: openProfileSelectorScreen,
     closeProfileModal: closeProfileModal,
     lockCurrentProfile: lockCurrentProfile,

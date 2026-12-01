@@ -27,20 +27,20 @@
           },
           colors: {
             ide: {
-              bg: '#0d0f17',
-              surface: '#141722',
-              elevated: '#1b1f2e',
-              hover: '#24293d',
-              border: '#282e42',
-              text: '#e6e9f2',
-              muted: '#8b93ab',
-              blue: '#38bdf8',
-              cyan: '#2dd4bf',
-              green: '#34d399',
-              yellow: '#fbbf24',
-              orange: '#fb923c',
-              red: '#f87171',
-              purple: '#a78bfa',
+              bg: '#0f1115',
+              surface: '#161920',
+              elevated: '#1e222b',
+              hover: '#262b36',
+              border: 'rgba(255,255,255,0.08)',
+              text: '#f3f4f6',
+              muted: '#9ca3af',
+              blue: '#6366f1',
+              cyan: '#6366f1',
+              green: '#22c55e',
+              yellow: '#eab308',
+              orange: '#f59e0b',
+              red: '#ef4444',
+              purple: '#818cf8',
             },
           },
         },
@@ -48,34 +48,58 @@
     };
   </script>
   <style>
-    * { scrollbar-width: thin; scrollbar-color: #362860 #0b0816; }
+    :root {
+      --bg-main: #0f1115;
+      --bg-surface: #161920;
+      --bg-elevated: #1e222b;
+      --border: rgba(255,255,255,0.08);
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --accent: #6366f1;
+    }
+
+    * { scrollbar-width: thin; scrollbar-color: #262b36 var(--bg-main); }
     *::-webkit-scrollbar { width: 7px; height: 7px; }
-    *::-webkit-scrollbar-track { background: #0b0816; }
-    *::-webkit-scrollbar-thumb { background: #362860; border-radius: 6px; }
-    *::-webkit-scrollbar-thumb:hover { background: #4c3985; }
+    *::-webkit-scrollbar-track { background: var(--bg-main); }
+    *::-webkit-scrollbar-thumb { background: #262b36; border-radius: 6px; }
+    *::-webkit-scrollbar-thumb:hover { background: #363d4d; }
 
     body {
-      background-color: #0d0f17;
-      background-image:
-        radial-gradient(ellipse 75% 40% at 20% -5%, rgba(56, 189, 248, 0.07), transparent 60%),
-        radial-gradient(ellipse 65% 40% at 85% 0%, rgba(167, 139, 250, 0.06), transparent 60%);
-      background-attachment: fixed;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
     }
 
     h1, h2, h3, h4 { font-family: 'Outfit', 'Inter', system-ui, sans-serif; }
 
     .sunset-card {
-      background: linear-gradient(160deg, rgba(27, 31, 46, 0.85), rgba(20, 23, 34, 0.96));
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.55);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
     }
 
-    .tok-kw { color: #ff5e9c; font-weight: 600; }
-    .tok-type { color: #2de2e6; }
-    .tok-str { color: #ffd166; }
-    .tok-num { color: #ff9e64; }
-    .tok-com { color: #8c7fb0; font-style: italic; }
-    .tok-fn { color: #00f5d4; }
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      padding: 0.625rem 0.75rem;
+      border-radius: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .nav-btn:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .tok-kw { color: #818cf8; font-weight: 600; }
+    .tok-type { color: #60a5fa; }
+    .tok-str { color: #eab308; }
+    .tok-num { color: #f59e0b; }
+    .tok-com { color: #6b7280; font-style: italic; }
+    .tok-fn { color: #22c55e; }
 
     /* Interactive Glossary / Explain Mode */
     .gloss-term {
@@ -84,15 +108,15 @@
       transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
     body.explain-mode-on .gloss-term {
-      background-color: rgba(45, 226, 230, 0.16);
-      border-bottom: 1.5px dotted #2de2e6;
-      color: #a5fcff;
+      background-color: rgba(99, 102, 241, 0.16);
+      border-bottom: 1.5px dotted #6366f1;
+      color: #c7d2fe;
       padding: 0 2px;
       cursor: help;
     }
     body.explain-mode-on .gloss-term:hover {
-      background-color: rgba(255, 94, 156, 0.26);
-      border-bottom-color: #ff5e9c;
+      background-color: rgba(99, 102, 241, 0.28);
+      border-bottom-color: #818cf8;
       color: #ffffff;
     }
 
@@ -100,7 +124,7 @@
     .editor-textarea {
       width: 100%; height: 100%; tab-size: 4; -moz-tab-size: 4; resize: none; outline: none;
       white-space: pre; overflow-wrap: normal; overflow: auto;
-      background-color: #0b0816; color: #f3effd; caret-color: #2de2e6;
+      background-color: var(--bg-main); color: var(--text-primary); caret-color: var(--accent);
       font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
       font-size: 13px; line-height: 24px; padding: 14px 16px; border: 0; box-sizing: border-box;
     }
@@ -108,8 +132,8 @@
       display: flex; flex-direction: column; overflow: hidden; user-select: none;
       padding: 14px 0; box-sizing: border-box;
       font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
-      font-size: 12px; line-height: 24px; color: #c4b8e8; font-variant-numeric: tabular-nums;
-      background: #16102b; border-right: 1px solid rgba(45, 226, 230, 0.25);
+      font-size: 12px; line-height: 24px; color: var(--text-secondary); font-variant-numeric: tabular-nums;
+      background: var(--bg-surface); border-right: 1px solid var(--border);
       width: 60px; min-width: 60px; height: 100%; flex-shrink: 0;
     }
     .gutter-row {
@@ -118,83 +142,89 @@
       cursor: pointer; border-radius: 4px; transition: background 0.12s ease;
     }
     .gutter-row:hover { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
-    .gutter-row:hover .bp-dot { box-shadow: inset 0 0 0 1.5px rgba(255, 77, 109, 0.65); }
-    .gutter-row-err { background: rgba(255, 77, 109, 0.18); color: #ff4d6d; font-weight: 700; }
-    .gutter-row-warn { background: rgba(255, 209, 102, 0.14); color: #ffd166; font-weight: 600; }
-    .gutter-row-dbg { background: rgba(255, 158, 100, 0.28); color: #ff9e64; font-weight: 700; }
+    .gutter-row:hover .bp-dot { box-shadow: inset 0 0 0 1.5px rgba(239, 68, 68, 0.65); }
+    .gutter-row-err { background: rgba(239, 68, 68, 0.18); color: #ef4444; font-weight: 700; }
+    .gutter-row-warn { background: rgba(234, 179, 8, 0.14); color: #eab308; font-weight: 600; }
+    .gutter-row-dbg { background: rgba(245, 158, 11, 0.24); color: #f59e0b; font-weight: 700; }
     .bp-dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; flex-shrink: 0; }
-    .ac-item-active { background-color: rgba(45, 226, 230, 0.20); border-left: 2px solid #2de2e6; }
+    .ac-item-active { background-color: rgba(99, 102, 241, 0.20); border-left: 2px solid #6366f1; }
     .stdin-flash {
-      border-color: #34d399 !important;
-      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.30);
+      border-color: #22c55e !important;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
-    /* CodeMirror 5 Modern Dark Theme */
+    /* CodeMirror 5 Calm Dark Theme */
     .CodeMirror {
       height: 100% !important; width: 100%;
-      background: #0d0f17 !important; color: #e6e9f2 !important;
+      background: #0f1115 !important; color: #f3f4f6 !important;
       font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace !important;
       font-size: 13px; line-height: 24px;
     }
     .CodeMirror-gutters {
-      background: #141722 !important; border-right: 1px solid #282e42 !important;
+      background: #161920 !important; border-right: 1px solid rgba(255,255,255,0.08) !important;
     }
-    .CodeMirror-linenumber { color: #6e7794 !important; padding: 0 8px 0 4px !important; }
-    .CodeMirror-cursor { border-left: 2px solid #38bdf8 !important; }
-    .CodeMirror-activeline-background { background: rgba(56, 189, 248, 0.06) !important; }
-    .CodeMirror-matchingbracket { color: #34d399 !important; font-weight: 700; text-decoration: underline; }
-    .cm-s-default .cm-keyword { color: #a78bfa !important; font-weight: 600; }
-    .cm-s-default .cm-type { color: #38bdf8 !important; }
-    .cm-s-default .cm-string { color: #fbbf24 !important; }
-    .cm-s-default .cm-number { color: #fb923c !important; }
-    .cm-s-default .cm-comment { color: #64748b !important; font-style: italic; }
-    .cm-s-default .cm-def { color: #2dd4bf !important; }
+    .CodeMirror-linenumber { color: #6b7280 !important; padding: 0 8px 0 4px !important; }
+    .CodeMirror-cursor { border-left: 2px solid #6366f1 !important; }
+    .CodeMirror-activeline-background { background: rgba(99, 102, 241, 0.07) !important; }
+    .CodeMirror-matchingbracket { color: #22c55e !important; font-weight: 700; text-decoration: underline; }
+    .cm-s-default .cm-keyword { color: #818cf8 !important; font-weight: 600; }
+    .cm-s-default .cm-type { color: #60a5fa !important; }
+    .cm-s-default .cm-string { color: #eab308 !important; }
+    .cm-s-default .cm-number { color: #f59e0b !important; }
+    .cm-s-default .cm-comment { color: #6b7280 !important; font-style: italic; }
+    .cm-s-default .cm-def { color: #22c55e !important; }
     .cm-breakpoints { width: 14px; }
     .cm-bp-marker { width: 8px; height: 8px; border-radius: 9999px; margin: 8px auto 0; }
-    .cm-active-dbg-line { background: rgba(251, 146, 60, 0.16) !important; }
+    .cm-active-dbg-line { background: rgba(245, 158, 11, 0.16) !important; }
   </style>
 </head>
 <body class="text-ide-text font-sans antialiased min-h-screen flex flex-col selection:bg-ide-purple/35 selection:text-white pb-16 md:pb-0">
 
   <!-- ==================== SLEEK TOP HEADER ==================== -->
-  <header class="sticky top-0 z-40 bg-ide-surface/90 backdrop-blur-md border-b border-ide-border">
-    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-        <!-- Drawer Toggle (nur innerhalb eines Fachs auf < xl sichtbar) -->
+  <header class="sticky top-0 z-40 bg-ide-surface/95 backdrop-blur-md border-b border-ide-border">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+        <!-- Drawer Toggle (< xl) -->
         <button id="btn-drawer-toggle" onclick="toggleMobileDrawer()" aria-label="Menü öffnen"
-          class="hidden xl:hidden w-9 h-9 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border flex items-center justify-center text-ide-text transition shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          class="xl:hidden w-9 h-9 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border flex items-center justify-center text-ide-text transition shrink-0">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
           </svg>
         </button>
 
         <button type="button" onclick="switchMainView('home')" class="flex items-center gap-2.5 hover:opacity-90 transition shrink-0" title="Zur Startseite">
-          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#ff5e9c] via-[#ff9e64] to-[#2de2e6] flex items-center justify-center shadow-lg shadow-pink-500/20 shrink-0">
-            <svg class="w-4 h-4 text-[#0b0816]" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          <div class="w-8 h-8 rounded-xl bg-ide-blue/15 border border-ide-blue/30 text-ide-purple flex items-center justify-center shrink-0">
+            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
             </svg>
           </div>
-          <span class="font-display text-sm sm:text-base font-extrabold tracking-tight text-white">Study Hub</span>
+          <span class="font-display text-sm sm:text-base font-bold tracking-tight text-ide-text">Study Hub</span>
         </button>
 
-        <!-- Fach-Switcher: NUR sichtbar wenn ein Fach aktiv geöffnet ist -->
+        <!-- Fach-Switcher (hidden when subject bar is primary, kept for compatibility) -->
         <div id="header-subject-wrap" class="hidden items-center gap-2 min-w-0">
-          <span class="text-ide-border hidden sm:inline">/</span>
+          <span class="text-ide-muted/40 hidden sm:inline">/</span>
           <select id="subject-switcher" onchange="onSubjectChange(this.value)" aria-label="Fach wechseln"
-            class="bg-ide-bg border border-ide-border hover:border-ide-blue/60 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-ide-blue cursor-pointer transition min-w-0 max-w-[165px] sm:max-w-[240px] truncate">
+            class="bg-ide-bg border border-ide-border hover:border-ide-blue/60 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium text-ide-text focus:outline-none focus:border-ide-blue cursor-pointer transition min-w-0 max-w-[165px] sm:max-w-[240px] truncate">
           </select>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
         <button id="header-next-event" onclick="switchMainView('calendar')" title="Nächster Prüfungstermin im Kalender"
-          class="hidden lg:flex px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-ide-yellow/10 hover:bg-ide-yellow/20 text-ide-yellow border border-ide-yellow/35 transition items-center gap-1.5 shrink-0">
-          <span>📅</span><span id="header-next-event-text">Kalender</span>
+          class="hidden lg:flex px-3 py-1.5 rounded-xl text-xs font-medium bg-ide-elevated hover:bg-ide-hover text-ide-text border border-ide-border transition items-center gap-2 shrink-0">
+          <svg class="w-[16px] h-[16px] text-ide-yellow shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>
+          </svg>
+          <span id="header-next-event-text">Kalender</span>
         </button>
         <button id="btn-explain-mode" onclick="GlossaryEngine.toggleExplainMode()" title="Fachbegriffe im Text erklären (oder einfach Strg halten)"
-          class="hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition items-center gap-1.5 bg-ide-bg text-ide-muted border-ide-border hover:text-white shrink-0">
-          <span>💡</span><span class="hidden lg:inline">Erklärmodus (Strg)</span>
+          class="hidden px-3 py-1.5 rounded-xl text-xs font-medium border transition items-center gap-1.5 bg-ide-bg text-ide-muted border-ide-border hover:text-ide-text shrink-0">
+          <svg class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>
+          </svg>
+          <span class="hidden lg:inline">Erklärmodus (Strg)</span>
         </button>
         <div id="header-profile-btn" class="shrink-0"></div>
       </div>
@@ -202,66 +232,69 @@
   </header>
 
   <div id="toast-container" class="fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-  <div id="glossary-tooltip" class="hidden fixed z-50 w-80 max-w-[90vw] p-3.5 rounded-2xl bg-ide-elevated/95 backdrop-blur-md border border-ide-blue/50 shadow-2xl pointer-events-none"></div>
+  <div id="glossary-tooltip" class="hidden fixed z-50 w-80 max-w-[90vw] p-4 rounded-2xl bg-ide-elevated/95 backdrop-blur-md border border-ide-blue/40 shadow-2xl pointer-events-none"></div>
 
   <!-- SLIDE-OVER DRAWER BACKDROP (< xl) -->
   <div id="drawer-backdrop" onclick="closeMobileDrawer()" class="hidden fixed inset-0 z-40 bg-black/65 backdrop-blur-sm xl:hidden"></div>
 
-  <!-- ==================== APP SHELL: DESKTOP SIDEBAR / MOBILE DRAWER + CONTENT ==================== -->
-  <div class="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 flex gap-6">
+  <!-- ==================== APP SHELL: SLIM 4-ITEM SIDEBAR + CONTENT ==================== -->
+  <div class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 sm:py-6 flex gap-6">
 
-    <!-- NAVIGATION SIDEBAR (Fixed Slide-Over on < xl, Sticky Sidebar on >= xl) -->
+    <!-- SLIM 4-ITEM NAVIGATION SIDEBAR (Slide-Over on < xl, Sticky on >= xl) -->
     <aside id="app-sidebar"
-      class="fixed inset-y-0 left-0 z-50 w-72 xl:w-60 bg-ide-surface xl:bg-transparent border-r border-ide-border xl:border-0 p-4 xl:p-0 transform -translate-x-full xl:translate-x-0 transition-transform duration-200 ease-out xl:static xl:block shrink-0 overflow-y-auto">
+      class="fixed inset-y-0 left-0 z-50 w-64 xl:w-56 bg-ide-surface xl:bg-transparent border-r border-ide-border xl:border-0 p-4 xl:p-0 transform -translate-x-full xl:translate-x-0 transition-transform duration-200 ease-out xl:static xl:block shrink-0 overflow-y-auto">
       <div class="flex items-center justify-between mb-4 pb-3 border-b border-ide-border xl:hidden">
-        <span class="font-display font-bold text-white text-base">Navigation</span>
-        <button onclick="closeMobileDrawer()" class="w-8 h-8 rounded-lg bg-ide-hover text-ide-muted hover:text-white">✕</button>
+        <span class="font-display font-bold text-ide-text text-base">Navigation</span>
+        <button onclick="closeMobileDrawer()" aria-label="Menü schließen" class="w-8 h-8 rounded-lg bg-ide-elevated hover:bg-ide-hover text-ide-muted hover:text-ide-text flex items-center justify-center transition">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
       </div>
 
-      <div class="xl:sticky xl:top-20 space-y-5">
-        <div class="space-y-2 pb-3 border-b border-ide-border/70">
-          <button id="nav-home" onclick="switchMainView('home')" class="w-full px-3 py-2 rounded-xl text-xs font-semibold text-ide-muted hover:text-white hover:bg-ide-elevated border border-ide-border/70 transition flex items-center gap-2">
-            <span>←</span><span>Alle Fächer</span>
+      <div class="xl:sticky xl:top-20 xl:min-h-[calc(100vh-7rem)] flex flex-col justify-between gap-6">
+        <nav aria-label="Hauptnavigation" class="flex flex-col gap-1">
+          <button id="nav-home" onclick="switchMainView('home')" class="nav-btn">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/>
+            </svg>
+            <span>Start</span>
           </button>
-          <div id="sidebar-subject-pill" class="px-3 py-2 rounded-xl bg-ide-elevated/80 border border-ide-blue/30 text-xs font-bold text-white truncate"></div>
-        </div>
+          <button id="nav-verstehen" onclick="switchMainView('lectures')" class="nav-btn">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 4h7a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h8z"/>
+            </svg>
+            <span>Verstehen</span>
+          </button>
+          <button id="nav-ueben" onclick="switchMainView('exercises')" class="nav-btn">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>
+            </svg>
+            <span>Üben</span>
+          </button>
+          <button id="nav-pruefen" onclick="switchMainView('exams')" class="nav-btn">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/>
+            </svg>
+            <span>Prüfen</span>
+          </button>
+        </nav>
 
-        <div>
-          <div class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-ide-muted/80">Lernen &amp; Verstehen</div>
-          <div class="flex flex-col gap-1">
-            <button id="nav-cheatsheet" onclick="switchMainView('cheatsheet')" class="nav-btn"><span>📘</span><span>Spickzettel</span></button>
-            <button id="nav-lectures" onclick="switchMainView('lectures')" class="nav-btn"><span>🎓</span><span>Vorlesungen</span><span id="nav-lectures-badge" class="ml-auto text-[10px] font-mono opacity-80"></span></button>
-            <button id="nav-flashcards" onclick="switchMainView('flashcards')" class="nav-btn"><span>🗂️</span><span>Karteikarten</span><span class="ml-auto text-[10px] font-mono text-ide-purple">Mix</span></button>
-            <button id="nav-glossary" onclick="switchMainView('glossary')" class="nav-btn"><span>📖</span><span>Glossar</span></button>
-          </div>
-        </div>
-
-        <div>
-          <div class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-ide-muted/80">Praxis &amp; Prüfung</div>
-          <div class="flex flex-col gap-1">
-            <button id="nav-exercises" onclick="switchMainView('exercises')" class="nav-btn">
-              <span>🎯</span><span>Aufgaben</span>
-              <span id="nav-exercises-badge" class="ml-auto px-1.5 py-0.2 rounded text-[10px] font-mono bg-ide-purple/15 text-ide-purple">0</span>
-            </button>
-            <button id="nav-exams" onclick="switchMainView('exams')" class="nav-btn"><span>🧪</span><span id="nav-exams-label">Kurz-Tests</span></button>
-            <button id="nav-klausuren" onclick="switchMainView('klausuren')" class="nav-btn"><span>📝</span><span>Probeklausuren</span></button>
-            <button id="nav-sheets" onclick="switchMainView('sheets')" class="nav-btn"><span>📚</span><span id="nav-sheets-label">Übungsblätter</span></button>
-            <button id="nav-projects" onclick="switchMainView('projects')" class="nav-btn"><span>🏗️</span><span id="nav-projects-label">Schwerpunkte</span></button>
-            <button id="nav-pinnwand" onclick="switchMainView('pinnwand')" class="nav-btn hidden"><span>📌</span><span>Projektarbeit</span></button>
-          </div>
-        </div>
-
-        <div>
-          <div class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-ide-muted/80">Hub &amp; Werkzeuge</div>
-          <div class="flex flex-col gap-1">
-            <button id="nav-calendar" onclick="switchMainView('calendar')" class="nav-btn"><span>📅</span><span>Kalender</span></button>
-            <button id="nav-stats" onclick="switchMainView('stats')" class="nav-btn"><span>📈</span><span>Statistik</span></button>
-            <button id="nav-sync" onclick="switchMainView('sync')" class="nav-btn"><span>🔄</span><span>Update &amp; Teilen</span></button>
-            <button id="nav-info" onclick="switchMainView('info')" class="nav-btn">
-              <span>⚙️</span><span>Editor &amp; Snippets</span>
-              <span id="nav-proposals-badge" class="hidden ml-auto px-1.5 py-0.2 rounded text-[10px] font-mono bg-ide-yellow/20 text-ide-yellow">0</span>
-            </button>
-          </div>
+        <!-- Sidebar Footer -->
+        <div class="pt-4 border-t border-ide-border flex flex-col gap-1">
+          <button id="nav-calendar" onclick="switchMainView('calendar')" class="nav-btn">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>
+            </svg>
+            <span>Kalender</span>
+          </button>
+          <button id="nav-tools" onclick="openToolsModal()" class="nav-btn">
+            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>
+            </svg>
+            <span class="truncate">Werkzeuge &amp; Updates</span>
+            <span id="nav-proposals-badge" class="hidden ml-auto px-1.5 py-0.5 rounded text-[10px] font-mono bg-ide-yellow/20 text-ide-yellow">0</span>
+          </button>
         </div>
       </div>
     </aside>
@@ -269,10 +302,19 @@
     <!-- MAIN CONTENT -->
     <main class="flex-1 min-w-0">
 
-      <!-- Global Back Bar (für fachübergreifende Tools wie Kalender, Statistik, Karten-Mix, Sync) -->
+      <!-- Global Subject Filter Pill Bar (populated by app.js, hidden in workspace) -->
+      <div id="global-subject-bar" class="flex items-center gap-1.5 overflow-x-auto pb-1 mb-4"></div>
+
+      <!-- Contextual Sub-Tab Bar (populated by app.js for Verstehen / Üben / Prüfen) -->
+      <div id="section-subtabs" class="hidden flex items-center gap-1.5 overflow-x-auto pb-2 mb-5 border-b border-ide-border"></div>
+
+      <!-- Global Back Bar (kept hidden for compatibility) -->
       <div id="global-back-bar" class="hidden mb-4">
-        <button onclick="switchMainView('home')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-ide-surface hover:bg-ide-elevated border border-ide-border text-xs font-bold text-ide-text transition">
-          <span>←</span><span>Zurück zur Startseite</span>
+        <button onclick="switchMainView('home')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-ide-surface hover:bg-ide-elevated border border-ide-border text-xs font-semibold text-ide-text transition">
+          <svg class="w-[16px] h-[16px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+          </svg>
+          <span>Zurück zur Startseite</span>
         </button>
       </div>
 
@@ -283,24 +325,17 @@
 
       <!-- VIEW 1: SPICKZETTEL -->
       <section id="view-cheatsheet" class="hidden space-y-6">
-        <div class="sunset-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 id="cs-hero-title" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight"></h2>
-            <p id="cs-hero-sub" class="text-xs sm:text-sm text-ide-muted mt-1"></p>
-          </div>
-          <div class="flex flex-wrap gap-2 shrink-0">
-            <button onclick="switchMainView('exercises')" class="px-3.5 py-2 rounded-xl bg-ide-bg/80 hover:bg-ide-hover text-ide-blue border border-ide-blue/35 text-xs font-bold transition">🎯 Aufgaben</button>
-            <button onclick="switchMainView('exams')" class="px-3.5 py-2 rounded-xl bg-ide-purple/20 hover:bg-ide-purple/30 text-ide-purple border border-ide-purple/40 text-xs font-bold transition">🧪 Probe-Testat</button>
-            <button onclick="switchMainView('klausuren')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#ff5e9c] to-[#ff9e64] hover:opacity-95 text-[#0b0816] text-xs font-extrabold transition shadow-lg shadow-pink-500/20">📝 Probeklausur →</button>
-          </div>
+        <div class="sunset-card rounded-2xl p-5 sm:p-6">
+          <h2 id="cs-hero-title" class="text-xl sm:text-2xl font-bold text-ide-text tracking-tight"></h2>
+          <p id="cs-hero-sub" class="text-xs sm:text-sm text-ide-muted mt-1.5"></p>
         </div>
 
         <!-- SOOP Pyramids -->
         <div id="soop-pyramid-tools" class="space-y-6">
           <div class="rounded-2xl bg-ide-surface border border-ide-border overflow-hidden">
             <div class="px-5 py-3.5 border-b border-ide-border bg-ide-elevated/60 flex items-center justify-between gap-3">
-              <h3 class="text-sm sm:text-base font-bold text-white">▲ Standard-Pyramiden-Konfigurator</h3>
-              <button onclick="copyPyramidCode()" class="px-3 py-1 rounded-lg bg-ide-hover hover:bg-ide-border text-xs font-semibold border border-ide-border transition">📋 Kopieren</button>
+              <h3 class="text-sm sm:text-base font-bold text-ide-text">Standard-Pyramiden-Konfigurator</h3>
+              <button onclick="copyPyramidCode()" class="px-3 py-1 rounded-lg bg-ide-hover hover:bg-ide-border text-xs font-semibold border border-ide-border transition">Kopieren</button>
             </div>
             <div class="p-4 border-b border-ide-border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-ide-bg/40">
               <div>
@@ -357,14 +392,14 @@
 
           <div class="rounded-2xl bg-ide-surface border border-ide-border overflow-hidden">
             <div class="px-5 py-3.5 border-b border-ide-border bg-ide-elevated/60 flex items-center justify-between gap-3">
-              <h3 class="text-sm sm:text-base font-bold text-white">◆ Komplexe Pyramiden (Miniprojekt 2 &amp; Klassiker)</h3>
-              <button onclick="copyComplexPyramidCode()" class="px-3 py-1 rounded-lg bg-ide-hover hover:bg-ide-border text-xs font-semibold border border-ide-border transition">📋 Kopieren</button>
+              <h3 class="text-sm sm:text-base font-bold text-ide-text">Komplexe Pyramiden (Miniprojekt 2 &amp; Klassiker)</h3>
+              <button onclick="copyComplexPyramidCode()" class="px-3 py-1 rounded-lg bg-ide-hover hover:bg-ide-border text-xs font-semibold border border-ide-border transition">Kopieren</button>
             </div>
             <div class="px-5 py-3 border-b border-ide-border bg-ide-bg/40 flex flex-wrap items-center justify-between gap-3">
               <div id="complex-pyr-tabs" class="flex flex-wrap gap-1.5"></div>
               <div class="flex items-center gap-2">
                 <label for="complex-pyr-height" class="text-xs text-ide-muted">Höhe:</label>
-                <input id="complex-pyr-height" type="range" min="3" max="14" value="5" oninput="setComplexPyrHeight(this.value)" class="w-24 accent-[#2de2e6] cursor-pointer" />
+                <input id="complex-pyr-height" type="range" min="3" max="14" value="5" oninput="setComplexPyrHeight(this.value)" class="w-24 accent-[#6366f1] cursor-pointer" />
                 <span id="complex-pyr-height-val" class="font-mono text-xs font-bold text-ide-blue">5</span>
               </div>
             </div>
@@ -413,27 +448,33 @@
       <!-- VIEW 1C: CROSS-SUBJECT KARTEIKARTEN-HUB -->
       <section id="view-flashcards" class="hidden space-y-5">
         <div id="fc-setup-panel" class="space-y-5">
-          <div class="sunset-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="sunset-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 class="text-xl font-extrabold text-white">🗂️ Karteikarten-Mix (alle Fächer kombinierbar)</h2>
+              <h2 class="text-xl font-bold text-ide-text">Karteikarten-Mix</h2>
               <p id="fc-hero-sub" class="text-xs sm:text-sm text-ide-muted mt-1">Kombiniere beliebig Themen aus allen Fächern in einem Durchgang.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               <span id="fc-global-stats" class="px-3 py-1.5 rounded-xl bg-ide-bg border border-ide-border text-xs font-mono text-ide-green">0 / 0 gewusst</span>
-              <button onclick="document.getElementById('fc-create-modal').classList.remove('hidden')" class="px-3.5 py-2 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-bold text-white transition">+ Eigene Karte</button>
+              <button onclick="document.getElementById('fc-create-modal').classList.remove('hidden')" class="px-3.5 py-2 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-ide-text transition inline-flex items-center gap-1.5">
+                <svg class="w-[16px] h-[16px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                <span>Eigene Karte</span>
+              </button>
             </div>
           </div>
 
-          <div class="rounded-2xl bg-ide-surface border border-ide-border p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="rounded-2xl bg-ide-surface border border-ide-border p-5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2.5">
               <div class="flex items-center gap-1.5" id="fc-diff-filters"></div>
               <span class="text-ide-border hidden sm:inline">|</span>
               <div class="flex items-center gap-1.5" id="fc-status-filters"></div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <span id="fc-match-count" class="text-xs font-mono text-ide-blue font-semibold">0 Karten</span>
-              <button onclick="FlashcardsHub.clearSelection()" class="px-2.5 py-1.5 rounded-lg bg-ide-bg hover:bg-ide-hover border border-ide-border text-xs text-ide-muted hover:text-white transition">Reset</button>
-              <button onclick="FlashcardsHub.startSession(true)" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#2de2e6] to-[#00f5d4] hover:opacity-95 text-[#0b0816] text-xs font-extrabold transition shadow-lg shadow-cyan-500/20">🔀 Mix starten</button>
+              <span id="fc-match-count" class="text-xs font-mono text-ide-purple font-semibold">0 Karten</span>
+              <button onclick="FlashcardsHub.clearSelection()" class="px-2.5 py-1.5 rounded-lg bg-ide-bg hover:bg-ide-hover border border-ide-border text-xs text-ide-muted hover:text-ide-text transition">Reset</button>
+              <button onclick="FlashcardsHub.startSession(true)" class="px-4 py-2 rounded-xl bg-ide-blue hover:bg-ide-purple text-white text-xs font-semibold transition inline-flex items-center gap-1.5">
+                <svg class="w-[16px] h-[16px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span>Mix starten</span>
+              </button>
             </div>
           </div>
 
@@ -445,18 +486,18 @@
 
       <!-- VIEW 1D: FACH-GLOSSAR -->
       <section id="view-glossary" class="hidden space-y-5">
-        <div class="sunset-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="sunset-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 class="text-xl font-extrabold text-white">📖 Fach-Glossar &amp; Erklärmodus</h2>
-            <p class="text-xs sm:text-sm text-ide-muted mt-1">Alle Schlüsselbegriffe zum Nachschlagen — oder halte überall <strong class="text-ide-blue">Strg</strong> gedrückt für Live-Tooltips im Text.</p>
+            <h2 class="text-xl font-bold text-ide-text">Fach-Glossar &amp; Erklärmodus</h2>
+            <p class="text-xs sm:text-sm text-ide-muted mt-1">Alle Schlüsselbegriffe zum Nachschlagen — oder halte überall <strong class="text-ide-purple">Strg</strong> gedrückt für Live-Tooltips im Text.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="gloss-scope-select" onchange="renderGlossaryView()" class="bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5 text-xs font-semibold text-white">
+            <select id="gloss-scope-select" onchange="renderGlossaryView()" class="bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5 text-xs font-semibold text-ide-text">
               <option value="current">Aktuelles Fach</option>
               <option id="gloss-scope-all-opt" value="all">Alle Fächer</option>
             </select>
             <input id="gloss-search-input" type="text" oninput="renderGlossaryView()" placeholder="Begriff suchen..."
-              class="w-full sm:w-52 bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-ide-muted/60 focus:outline-none focus:border-ide-blue" />
+              class="w-full sm:w-52 bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5 text-xs text-ide-text placeholder:text-ide-muted/60 focus:outline-none focus:border-ide-blue" />
           </div>
         </div>
         <div id="glossary-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -464,18 +505,18 @@
 
       <!-- VIEW 2: AUFGABEN (MIT MULTI-TAG-FILTER) -->
       <section id="view-exercises" class="hidden space-y-5">
-        <div class="sunset-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="sunset-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 id="ex-hero-title" class="text-xl font-extrabold text-white"></h2>
+            <h2 id="ex-hero-title" class="text-xl font-bold text-ide-text"></h2>
             <p id="ex-hero-sub" class="text-xs sm:text-sm text-ide-muted mt-1"></p>
           </div>
-          <div class="shrink-0 w-full sm:w-52 space-y-1">
+          <div class="shrink-0 w-full sm:w-52 space-y-1.5">
             <div class="flex justify-between text-xs">
               <span class="text-ide-muted">Gelöst</span>
               <span id="ex-progress-text" class="font-mono font-bold text-ide-purple">0 / 0</span>
             </div>
             <div class="h-2 rounded-full bg-ide-bg border border-ide-border overflow-hidden">
-              <div id="ex-progress-bar" class="h-full bg-gradient-to-r from-[#ff5e9c] to-[#2de2e6] transition-all duration-300" style="width: 0%"></div>
+              <div id="ex-progress-bar" class="h-full bg-ide-blue transition-all duration-300" style="width: 0%"></div>
             </div>
           </div>
         </div>
@@ -565,120 +606,6 @@
         <div id="mathe-pinnwand-root"></div>
       </section>
 
-      <!-- VIEW 6A: UPDATE, PODCASTS & TEILEN (OHNE ZIP-CHAOS) -->
-      <section id="view-sync" class="hidden space-y-5">
-        <div class="sunset-card rounded-2xl p-5 sm:p-6 space-y-2">
-          <h2 class="text-xl font-extrabold text-white">🔄 Updates einpflegen, Podcasts &amp; Teilen per Link</h2>
-          <p class="text-xs sm:text-sm text-ide-muted max-w-3xl">
-            Damit du nicht ständig neue ZIP-Dateien verteilen musst: Hänge eine neue Vorlesungs-PDF in einen neuen Chat, nutze den fertigen Update-Prompt unten und importiere das Ergebnis per Klick — oder pushe es einmalig auf GitHub/GitLab Pages, damit alle dauerhaft denselben Link nutzen.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <!-- Left: 1-Click Prompt Generator for New Chat -->
-          <div class="lg:col-span-6 rounded-2xl bg-ide-surface border border-ide-border p-5 space-y-3.5 text-xs">
-            <h3 class="text-base font-bold text-white">1. Chat-Update-Prompt erzeugen</h3>
-            <p class="text-ide-muted">Öffne einfach einen neuen Gemini-Chat, hänge deine Vorlesungs-PDF an und füge diesen Prompt ein:</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-ide-muted mb-1">Fach</label>
-                <select id="sync-subject" onchange="ContentSync.buildChatUpdatePrompt()" class="w-full bg-ide-bg border border-ide-border rounded-xl px-3 py-2 text-white">
-                </select>
-              </div>
-              <div>
-                <label class="block text-ide-muted mb-1">Name der Vorlesung / PDF</label>
-                <input id="sync-title" type="text" oninput="ContentSync.buildChatUpdatePrompt()" placeholder="z.B. VL 11 Computernetze" class="w-full bg-ide-bg border border-ide-border rounded-xl px-3 py-2 text-white" />
-              </div>
-            </div>
-            <label class="flex items-center gap-2 text-ide-text cursor-pointer">
-              <input id="sync-podcast" type="checkbox" checked onchange="ContentSync.buildChatUpdatePrompt()" class="accent-[#2de2e6]" />
-              <span>Podcast-Skript &amp; Audio-Einbindung direkt mit anfordern</span>
-            </label>
-            <textarea id="sync-prompt-output" rows="7" readonly class="w-full bg-ide-bg border border-ide-border rounded-xl p-3 font-mono text-[11px] text-ide-blue"></textarea>
-            <button onclick="ContentSync.copyChatPrompt()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#2de2e6] to-[#00f5d4] text-[#0b0816] font-extrabold transition">📋 Update-Prompt kopieren</button>
-          </div>
-
-          <!-- Right: Live JSON Import + Hosting Quickstart -->
-          <div class="lg:col-span-6 space-y-5">
-            <div class="rounded-2xl bg-ide-surface border border-ide-border p-5 space-y-3 text-xs">
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="text-base font-bold text-white">2. Update-JSON direkt einspielen</h3>
-                <span id="sync-stats" class="text-[11px] font-mono text-ide-green"></span>
-              </div>
-              <textarea id="sync-json-input" rows="4" spellcheck="false" placeholder='Hier das generierte JSON einfügen: { "lectures": [...], "flashcards": [...], "glossary": [...] }'
-                class="w-full bg-ide-bg border border-ide-border rounded-xl p-3 font-mono text-[11px] text-white focus:outline-none focus:border-ide-purple"></textarea>
-              <div class="flex flex-wrap gap-2">
-                <button onclick="ContentSync.importFromTextarea()" class="px-4 py-2 rounded-xl bg-ide-purple hover:opacity-90 text-[#0b0816] font-extrabold transition">⬇ Direkt importieren</button>
-                <label class="px-3.5 py-2 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-white font-semibold cursor-pointer transition">
-                  📂 JSON-Datei laden
-                  <input type="file" accept=".json" onchange="ContentSync.importFromFile(this.files[0])" class="hidden" />
-                </label>
-                <button onclick="ContentSync.exportAllUpdatesJson()" class="px-3.5 py-2 rounded-xl bg-ide-bg hover:bg-ide-hover border border-ide-border text-ide-blue font-semibold transition">💾 Export</button>
-              </div>
-            </div>
-
-            <div class="rounded-2xl bg-ide-surface border border-ide-border p-5 space-y-2 text-xs text-ide-muted">
-              <h3 class="text-base font-bold text-white">3. Ein Link für alle (GitHub / GitLab Pages)</h3>
-              <p>Lade diesen Ordner einmalig in ein GitHub- oder GitLab-Repo hoch und aktiviere <strong class="text-white">Pages</strong> (Anleitung liegt als <code class="font-mono text-ide-blue">README_HOSTING.md</code> bei). Danach haben alle dauerhaft denselben HTTPS-Link.</p>
-              <p><strong class="text-ide-purple">Echte Podcasts:</strong> Lege einfach eine MP3 (z. B. aus NotebookLM Audio Overview) als <code class="font-mono text-ide-yellow">audio/gdi-vl-01.mp3</code> ab — der integrierte Podcast-Player erkennt sie sofort!</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW 6B: EDITOR & SNIPPETS -->
-      <section id="view-info" class="hidden space-y-5">
-        <div class="sunset-card rounded-2xl p-5">
-          <h2 class="text-xl font-extrabold text-white">Editor-Shortcuts, Linter, Debugger &amp; Snippets</h2>
-          <p class="text-xs sm:text-sm text-ide-muted mt-1">Nur echte VS-Code-Java-Snippets sowie primitive Typen &amp; Keywords. Unten kannst du neue Vorschläge prüfen und aktivieren.</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div class="rounded-2xl bg-ide-surface border border-ide-border p-4 space-y-1.5 font-mono">
-            <div class="font-display font-bold text-sm text-white mb-2">⚡ Shortcuts</div>
-            <div><span class="text-ide-blue">Strg+Space</span> — IntelliSense</div>
-            <div><span class="text-ide-blue">Tab / Enter</span> — Einfügen</div>
-            <div><span class="text-ide-blue">Shift+Alt+F</span> — Formatieren</div>
-            <div><span class="text-ide-blue">Strg+/</span> — Kommentar</div>
-            <div><span class="text-ide-blue">Alt+↑/↓</span> — Zeile verschieben</div>
-            <div><span class="text-ide-blue">Shift+Alt+↓</span> — Zeile duplizieren</div>
-            <div><span class="text-ide-blue">F2</span> — Symbol umbenennen</div>
-            <div><span class="text-ide-blue">Strg+.</span> — Quick-Fix / Refactor</div>
-            <div><span class="text-ide-blue">Strg+Enter</span> — Ausführen</div>
-          </div>
-          <div class="rounded-2xl bg-ide-surface border border-ide-border p-4 space-y-1.5 text-ide-muted">
-            <div class="font-display font-bold text-sm text-white mb-2">🔍 Markierungen</div>
-            <div><span class="text-ide-red font-bold">Rot:</span> Fehlende/falsche Klammern, offene Strings/Chars, fehlendes Semikolon, <code class="font-mono">=</code> statt <code class="font-mono">==</code>.</div>
-            <div><span class="text-ide-yellow font-bold">Gelb:</span> <code class="font-mono">String ==</code>, <code class="font-mono">int/int</code> in <code class="font-mono">double</code>, zweiter <code class="font-mono">Scanner</code>, fehlendes <code class="font-mono">.close()</code>.</div>
-          </div>
-          <div class="rounded-2xl bg-ide-surface border border-ide-border p-4 space-y-1.5 text-ide-muted">
-            <div class="font-display font-bold text-sm text-white mb-2">🐞 Debugger</div>
-            <div>Klick auf Zeilennummer setzt Breakpoints.</div>
-            <div><code class="font-mono text-ide-orange">🐞 Debug</code> startet Schritt-für-Schritt-Inspektor mit Weiter, Step &amp; Zurück.</div>
-          </div>
-        </div>
-        <div class="rounded-2xl bg-ide-surface border border-ide-border overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-ide-border bg-ide-elevated/60"><h3 class="text-sm font-bold text-white">Aktive VS Code Snippets</h3></div>
-          <div id="info-snippets-list" class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-5 rounded-2xl bg-ide-surface border border-ide-border p-5 space-y-3 text-xs">
-            <h3 class="text-sm font-bold text-white">💡 Snippet-Vorschlag einreichen</h3>
-            <div><label for="prop-trigger" class="block text-ide-muted mb-1">Kürzel</label><input id="prop-trigger" type="text" class="w-full bg-ide-bg border border-ide-border rounded-xl px-3 py-2 font-mono text-white" /></div>
-            <div><label for="prop-detail" class="block text-ide-muted mb-1">Beschreibung</label><input id="prop-detail" type="text" class="w-full bg-ide-bg border border-ide-border rounded-xl px-3 py-2 text-white" /></div>
-            <div><label for="prop-code" class="block text-ide-muted mb-1">Code (<code class="font-mono text-ide-blue">$0</code> = Cursor)</label><textarea id="prop-code" rows="4" spellcheck="false" class="w-full bg-ide-bg border border-ide-border rounded-xl px-3 py-2 font-mono text-white"></textarea></div>
-            <div><label for="prop-reason" class="block text-ide-muted mb-1">Notiz</label><input id="prop-reason" type="text" class="w-full bg-ide-bg border border-ide-border rounded-xl px-3 py-2 text-white" /></div>
-            <button onclick="submitSnippetProposal()" class="w-full py-2.5 rounded-xl bg-ide-blue text-[#0b0816] font-extrabold transition">Vorschlag einreichen</button>
-          </div>
-          <div class="lg:col-span-7 rounded-2xl bg-ide-surface border border-ide-border overflow-hidden flex flex-col">
-            <div class="px-5 py-3.5 border-b border-ide-border bg-ide-elevated/60 flex items-center justify-between">
-              <h3 class="text-sm font-bold text-white">✅ Review-Queue</h3>
-              <span id="review-queue-count" class="px-2 py-0.5 rounded text-xs font-mono bg-ide-yellow/15 text-ide-yellow">0 offen</span>
-            </div>
-            <div id="snippet-proposals-list" class="p-4 space-y-3 flex-1"></div>
-          </div>
-        </div>
-      </section>
-
       <!-- VIEW 6C: PERSÖNLICHER KALENDER -->
       <section id="view-calendar" class="hidden space-y-5">
         <div id="calendar-root"></div>
@@ -705,42 +632,44 @@
 
           <div id="ws-timed-controls" class="hidden flex items-center gap-2.5 flex-wrap">
             <div id="timer-box" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-ide-bg border border-ide-border font-mono">
-              <span>⏱</span>
+              <svg class="w-[16px] h-[16px] text-ide-muted shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
               <span id="timer-display" class="text-sm font-bold text-ide-text">20:00</span>
-              <button id="timer-toggle-btn" onclick="toggleTimer()" class="ml-1 px-2 py-0.5 rounded bg-ide-hover hover:bg-ide-border text-[11px] font-sans font-semibold text-ide-muted hover:text-white transition">Pause</button>
+              <button id="timer-toggle-btn" onclick="toggleTimer()" class="ml-1 px-2 py-0.5 rounded bg-ide-hover hover:bg-ide-border text-[11px] font-sans font-semibold text-ide-muted hover:text-ide-text transition">Pause</button>
             </div>
-            <button id="btn-show-report" onclick="AssessmentEngine.reopenLastReport()" class="hidden px-3.5 py-2 rounded-xl bg-ide-purple/20 hover:bg-ide-purple/30 text-ide-purple border border-ide-purple/50 font-extrabold text-xs sm:text-sm transition flex items-center gap-1.5">
-              <span>📊</span><span>Auswertung anzeigen</span>
+            <button id="btn-show-report" onclick="AssessmentEngine.reopenLastReport()" class="hidden px-3.5 py-2 rounded-xl bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-purple border border-ide-blue/40 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <span>Auswertung anzeigen</span>
             </button>
-            <button id="btn-timed-submit" onclick="submitTimedAssessment(false)" class="px-4 py-2 rounded-xl bg-ide-green hover:opacity-90 text-[#0b0816] font-extrabold text-xs sm:text-sm transition flex items-center gap-1.5">
-              <span>✅</span><span id="ws-submit-btn-label">Abgeben &amp; Auswerten</span>
+            <button id="btn-timed-submit" onclick="submitTimedAssessment(false)" class="px-4 py-2 rounded-xl bg-ide-green hover:opacity-90 text-[#0f1115] font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <svg class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span id="ws-submit-btn-label">Abgeben &amp; Auswerten</span>
             </button>
           </div>
 
           <div id="ws-single-controls" class="hidden flex items-center gap-2 flex-wrap">
-            <button onclick="navigateSingleTask(-1)" class="px-3 py-1.5 rounded-xl bg-ide-hover hover:bg-ide-border text-xs font-semibold border border-ide-border transition">← Zurück</button>
-            <button onclick="navigateSingleTask(1)" class="px-3 py-1.5 rounded-xl bg-ide-hover hover:bg-ide-border text-xs font-semibold border border-ide-border transition">Weiter →</button>
-            <button id="btn-check-single" onclick="checkCurrentSingleTask()" class="px-4 py-2 rounded-xl bg-ide-green hover:opacity-90 text-[#0b0816] font-extrabold text-xs sm:text-sm transition flex items-center gap-1.5">
-              <span>✅</span><span>Prüfen</span>
+            <button onclick="navigateSingleTask(-1)" class="px-3 py-1.5 rounded-xl bg-ide-hover hover:bg-ide-border text-xs font-semibold border border-ide-border transition">Zurück</button>
+            <button onclick="navigateSingleTask(1)" class="px-3 py-1.5 rounded-xl bg-ide-hover hover:bg-ide-border text-xs font-semibold border border-ide-border transition">Weiter</button>
+            <button id="btn-check-single" onclick="checkCurrentSingleTask()" class="px-4 py-2 rounded-xl bg-ide-green hover:opacity-90 text-[#0f1115] font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <svg class="w-[16px] h-[16px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Prüfen</span>
             </button>
           </div>
         </div>
 
         <!-- Mobile/Tablet/Split-Screen Pane Switcher (< lg) -->
         <div class="lg:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-ide-surface border border-ide-border">
-          <button id="ws-pane-btn-prompt" onclick="setWorkspaceMobilePane('prompt')" class="py-2 rounded-lg text-xs font-bold transition">📄 Aufgabe</button>
-          <button id="ws-pane-btn-work" onclick="setWorkspaceMobilePane('work')" class="py-2 rounded-lg text-xs font-bold transition">💻 Editor / Antwort</button>
+          <button id="ws-pane-btn-prompt" onclick="setWorkspaceMobilePane('prompt')" class="py-2 rounded-lg text-xs font-semibold transition">Aufgabe</button>
+          <button id="ws-pane-btn-work" onclick="setWorkspaceMobilePane('work')" class="py-2 rounded-lg text-xs font-semibold transition">Editor / Antwort</button>
         </div>
 
         <div id="ws-task-tabs" class="hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2"></div>
 
         <!-- Banner shown when all tasks in an unsubmitted timed assessment have been worked on -->
-        <div id="ws-all-touched-banner" class="hidden rounded-2xl bg-ide-green/10 border border-ide-green/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div id="ws-all-touched-banner" class="hidden rounded-2xl bg-ide-green/10 border border-ide-green/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div class="text-xs sm:text-sm font-semibold text-ide-green">
-            ✅ Alle Aufgaben bearbeitet! Bereit für die vollständige Auswertung inkl. Note &amp; Themen-Feedback?
+            Alle Aufgaben bearbeitet. Bereit für die vollständige Auswertung inkl. Note &amp; Themen-Feedback?
           </div>
-          <button onclick="submitTimedAssessment(false)" class="px-4 py-1.5 rounded-xl bg-ide-green hover:opacity-95 text-[#0b0816] text-xs font-extrabold transition shrink-0">
-            ✅ Abgeben &amp; Auswerten
+          <button onclick="submitTimedAssessment(false)" class="px-4 py-1.5 rounded-xl bg-ide-green hover:opacity-95 text-[#0f1115] text-xs font-bold transition shrink-0">
+            Abgeben &amp; Auswerten
           </button>
         </div>
 
@@ -862,18 +791,18 @@
               <div id="ws-console-pane" class="flex-1 min-w-0 rounded-2xl bg-ide-surface border border-ide-border overflow-hidden flex flex-col">
                 <div class="px-3 py-2 border-b border-ide-border bg-ide-elevated/70 flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1 flex-wrap">
-                    <button id="btab-terminal" onclick="switchBottomTab('terminal')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition">▶ Konsole</button>
-                    <button id="btab-inspect" onclick="switchBottomTab('inspect')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition">🔍 Analyse</button>
+                    <button id="btab-terminal" onclick="switchBottomTab('terminal')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition">Konsole</button>
+                    <button id="btab-inspect" onclick="switchBottomTab('inspect')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition">Analyse</button>
                     <button id="btab-problems" onclick="switchBottomTab('problems')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5">
-                      <span>⚠ Probleme</span><span id="btab-problems-badge" class="px-1.5 py-0.2 rounded text-[10px] bg-ide-bg text-ide-muted">0</span>
+                      <span>Probleme</span><span id="btab-problems-badge" class="px-1.5 py-0.2 rounded text-[10px] bg-ide-bg text-ide-muted">0</span>
                     </button>
                     <button id="btab-debugger" onclick="switchBottomTab('debugger')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5">
-                      <span>🐞 Debugger</span><span id="btab-debug-status" class="hidden px-1.5 py-0.2 rounded text-[10px] bg-ide-orange/20 text-ide-orange">AKTIV</span>
+                      <span>Debugger</span><span id="btab-debug-status" class="hidden px-1.5 py-0.2 rounded text-[10px] bg-ide-orange/20 text-ide-orange">AKTIV</span>
                     </button>
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
-                    <button onclick="JavaConsole.copyLastOutput()" title="Letzte Ausgabe kopieren" class="text-[11px] text-ide-muted hover:text-white transition">📋 Kopieren</button>
-                    <button onclick="clearTerminal()" title="Konsole leeren" class="text-[11px] text-ide-muted hover:text-white transition">🗑 Leeren</button>
+                    <button onclick="JavaConsole.copyLastOutput()" title="Letzte Ausgabe kopieren" class="text-[11px] text-ide-muted hover:text-ide-text transition">Kopieren</button>
+                    <button onclick="clearTerminal()" title="Konsole leeren" class="text-[11px] text-ide-muted hover:text-ide-text transition">Leeren</button>
                   </div>
                 </div>
                 <div id="panel-terminal" class="flex-1 p-0 bg-ide-bg font-mono text-xs leading-relaxed text-ide-muted"></div>
@@ -900,25 +829,168 @@
   </div>
 
   <!-- MOBILE BOTTOM NAVIGATION BAR (md:hidden) -->
-  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ide-surface/95 backdrop-blur-md border-t border-ide-border grid grid-cols-5 h-16 px-1">
-    <button id="mnav-home" onclick="switchMainView('home')" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-ide-muted">
-      <span class="text-base">🏠</span><span>Start</span>
+  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ide-surface/95 backdrop-blur-md border-t border-ide-border grid grid-cols-4 h-16 px-1">
+    <button id="mnav-home" onclick="switchMainView('home')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
+      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>
+      <span>Start</span>
     </button>
-    <button id="mnav-lectures" onclick="switchMainView('lectures')" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-ide-muted">
-      <span class="text-base">🎓</span><span>Vorlesung</span>
+    <button id="mnav-lectures" onclick="switchMainView('lectures')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
+      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h8z"/></svg>
+      <span>Verstehen</span>
     </button>
-    <button id="mnav-exercises" onclick="switchMainView('exercises')" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-ide-muted">
-      <span class="text-base">🎯</span><span>Aufgaben</span>
+    <button id="mnav-exercises" onclick="switchMainView('exercises')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
+      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+      <span>Üben</span>
     </button>
-    <button id="mnav-flashcards" onclick="switchMainView('flashcards')" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-ide-muted">
-      <span class="text-base">🗂️</span><span>Karten</span>
-    </button>
-    <button id="mnav-klausuren" onclick="switchMainView('klausuren')" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-ide-muted">
-      <span class="text-base">📝</span><span>Prüfen</span>
+    <button id="mnav-klausuren" onclick="switchMainView('exams')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
+      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+      <span>Prüfen</span>
     </button>
   </nav>
 
   <!-- ==================== MODALS ==================== -->
+  <!-- TOOLS & UPDATES MODAL (#view-sync + #view-info) -->
+  <div id="tools-modal" onclick="if(event.target===this) closeToolsModal();" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-ide-surface border border-ide-border rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 sm:px-6 py-4 border-b border-ide-border bg-ide-elevated/60 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-[18px] h-[18px] text-ide-purple shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>
+          </svg>
+          <h3 class="text-base sm:text-lg font-bold text-ide-text">Werkzeuge &amp; Updates</h3>
+        </div>
+        <button onclick="closeToolsModal()" aria-label="Modal schließen" class="w-8 h-8 rounded-lg bg-ide-bg hover:bg-ide-hover border border-ide-border text-ide-muted hover:text-ide-text flex items-center justify-center transition">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-5 sm:px-6 pt-3 border-b border-ide-border bg-ide-bg/40 flex items-center gap-2">
+        <button id="tools-tab-sync" onclick="switchToolsTab('sync')" class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-semibold border-b-2 border-ide-blue text-ide-text transition">
+          Updates &amp; JSON-Import
+        </button>
+        <button id="tools-tab-info" onclick="switchToolsTab('info')" class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-medium border-b-2 border-transparent text-ide-muted hover:text-ide-text transition">
+          Editor-Snippets &amp; Review-Queue
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5">
+        <!-- VIEW 6A: UPDATE, PODCASTS & TEILEN -->
+        <section id="view-sync" class="space-y-5">
+          <div class="rounded-2xl bg-ide-bg border border-ide-border p-5 space-y-1.5">
+            <h2 class="text-lg font-bold text-ide-text">Updates einpflegen, Podcasts &amp; Teilen per Link</h2>
+            <p class="text-xs sm:text-sm text-ide-muted max-w-3xl">
+              Hänge eine neue Vorlesungs-PDF in einen neuen Chat, nutze den fertigen Update-Prompt unten und importiere das Ergebnis per Klick — oder pushe es einmalig auf GitHub/GitLab Pages, damit alle dauerhaft denselben Link nutzen.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6 rounded-2xl bg-ide-bg border border-ide-border p-5 space-y-3.5 text-xs">
+              <h3 class="text-sm font-bold text-ide-text">1. Chat-Update-Prompt erzeugen</h3>
+              <p class="text-ide-muted">Öffne einen neuen Gemini-Chat, hänge deine Vorlesungs-PDF an und füge diesen Prompt ein:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-ide-muted mb-1">Fach</label>
+                  <select id="sync-subject" onchange="ContentSync.buildChatUpdatePrompt()" class="w-full bg-ide-surface border border-ide-border rounded-xl px-3 py-2 text-ide-text">
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-ide-muted mb-1">Name der Vorlesung / PDF</label>
+                  <input id="sync-title" type="text" oninput="ContentSync.buildChatUpdatePrompt()" placeholder="z.B. VL 11 Computernetze" class="w-full bg-ide-surface border border-ide-border rounded-xl px-3 py-2 text-ide-text" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-ide-text cursor-pointer">
+                <input id="sync-podcast" type="checkbox" checked onchange="ContentSync.buildChatUpdatePrompt()" class="accent-[#6366f1]" />
+                <span>Podcast-Skript &amp; Audio-Einbindung direkt mit anfordern</span>
+              </label>
+              <textarea id="sync-prompt-output" rows="7" readonly class="w-full bg-ide-surface border border-ide-border rounded-xl p-3 font-mono text-[11px] text-ide-purple"></textarea>
+              <button onclick="ContentSync.copyChatPrompt()" class="w-full py-2.5 rounded-xl bg-ide-blue hover:bg-ide-purple text-white font-semibold transition">Update-Prompt kopieren</button>
+            </div>
+
+            <div class="lg:col-span-6 space-y-5">
+              <div class="rounded-2xl bg-ide-bg border border-ide-border p-5 space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-ide-text">2. Update-JSON direkt einspielen</h3>
+                  <span id="sync-stats" class="text-[11px] font-mono text-ide-green"></span>
+                </div>
+                <textarea id="sync-json-input" rows="4" spellcheck="false" placeholder='Hier das generierte JSON einfügen: { "lectures": [...], "flashcards": [...], "glossary": [...] }'
+                  class="w-full bg-ide-surface border border-ide-border rounded-xl p-3 font-mono text-[11px] text-ide-text focus:outline-none focus:border-ide-blue"></textarea>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="ContentSync.importFromTextarea()" class="px-4 py-2 rounded-xl bg-ide-blue hover:bg-ide-purple text-white font-semibold transition">Direkt importieren</button>
+                  <label class="px-3.5 py-2 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-ide-text font-semibold cursor-pointer transition">
+                    JSON-Datei laden
+                    <input type="file" accept=".json" onchange="ContentSync.importFromFile(this.files[0])" class="hidden" />
+                  </label>
+                  <button onclick="ContentSync.exportAllUpdatesJson()" class="px-3.5 py-2 rounded-xl bg-ide-surface hover:bg-ide-hover border border-ide-border text-ide-purple font-semibold transition">Export</button>
+                </div>
+              </div>
+
+              <div class="rounded-2xl bg-ide-bg border border-ide-border p-5 space-y-2 text-xs text-ide-muted">
+                <h3 class="text-sm font-bold text-ide-text">3. Ein Link für alle (GitHub / GitLab Pages)</h3>
+                <p>Lade diesen Ordner einmalig in ein GitHub- oder GitLab-Repo hoch und aktiviere <strong class="text-ide-text">Pages</strong> (Anleitung liegt als <code class="font-mono text-ide-purple">README_HOSTING.md</code> bei). Danach haben alle dauerhaft denselben HTTPS-Link.</p>
+                <p><strong class="text-ide-purple">Echte Podcasts:</strong> Lege einfach eine MP3 (z. B. aus NotebookLM Audio Overview) als <code class="font-mono text-ide-yellow">audio/gdi-vl-01.mp3</code> ab — der integrierte Podcast-Player erkennt sie sofort.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6B: EDITOR & SNIPPETS -->
+        <section id="view-info" class="hidden space-y-5">
+          <div class="rounded-2xl bg-ide-bg border border-ide-border p-5">
+            <h2 class="text-lg font-bold text-ide-text">Editor-Shortcuts, Linter, Debugger &amp; Snippets</h2>
+            <p class="text-xs sm:text-sm text-ide-muted mt-1">Nur echte VS-Code-Java-Snippets sowie primitive Typen &amp; Keywords. Unten kannst du neue Vorschläge prüfen und aktivieren.</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="rounded-2xl bg-ide-bg border border-ide-border p-5 space-y-1.5 font-mono">
+              <div class="font-display font-bold text-sm text-ide-text mb-2">Shortcuts</div>
+              <div><span class="text-ide-purple">Strg+Space</span> — IntelliSense</div>
+              <div><span class="text-ide-purple">Tab / Enter</span> — Einfügen</div>
+              <div><span class="text-ide-purple">Shift+Alt+F</span> — Formatieren</div>
+              <div><span class="text-ide-purple">Strg+/</span> — Kommentar</div>
+              <div><span class="text-ide-purple">Alt+↑/↓</span> — Zeile verschieben</div>
+              <div><span class="text-ide-purple">Shift+Alt+↓</span> — Zeile duplizieren</div>
+              <div><span class="text-ide-purple">F2</span> — Symbol umbenennen</div>
+              <div><span class="text-ide-purple">Strg+.</span> — Quick-Fix / Refactor</div>
+              <div><span class="text-ide-purple">Strg+Enter</span> — Ausführen</div>
+            </div>
+            <div class="rounded-2xl bg-ide-bg border border-ide-border p-5 space-y-1.5 text-ide-muted">
+              <div class="font-display font-bold text-sm text-ide-text mb-2">Markierungen</div>
+              <div><span class="text-ide-red font-bold">Rot:</span> Fehlende/falsche Klammern, offene Strings/Chars, fehlendes Semikolon, <code class="font-mono">=</code> statt <code class="font-mono">==</code>.</div>
+              <div><span class="text-ide-yellow font-bold">Gelb:</span> <code class="font-mono">String ==</code>, <code class="font-mono">int/int</code> in <code class="font-mono">double</code>, zweiter <code class="font-mono">Scanner</code>, fehlendes <code class="font-mono">.close()</code>.</div>
+            </div>
+            <div class="rounded-2xl bg-ide-bg border border-ide-border p-5 space-y-1.5 text-ide-muted">
+              <div class="font-display font-bold text-sm text-ide-text mb-2">Debugger</div>
+              <div>Klick auf Zeilennummer setzt Breakpoints.</div>
+              <div><code class="font-mono text-ide-orange">Debug</code> startet Schritt-für-Schritt-Inspektor mit Weiter, Step &amp; Zurück.</div>
+            </div>
+          </div>
+          <div class="rounded-2xl bg-ide-bg border border-ide-border overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-ide-border bg-ide-elevated/60"><h3 class="text-sm font-bold text-ide-text">Aktive VS Code Snippets</h3></div>
+            <div id="info-snippets-list" class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 rounded-2xl bg-ide-bg border border-ide-border p-5 space-y-3 text-xs">
+              <h3 class="text-sm font-bold text-ide-text">Snippet-Vorschlag einreichen</h3>
+              <div><label for="prop-trigger" class="block text-ide-muted mb-1">Kürzel</label><input id="prop-trigger" type="text" class="w-full bg-ide-surface border border-ide-border rounded-xl px-3 py-2 font-mono text-ide-text" /></div>
+              <div><label for="prop-detail" class="block text-ide-muted mb-1">Beschreibung</label><input id="prop-detail" type="text" class="w-full bg-ide-surface border border-ide-border rounded-xl px-3 py-2 text-ide-text" /></div>
+              <div><label for="prop-code" class="block text-ide-muted mb-1">Code (<code class="font-mono text-ide-purple">$0</code> = Cursor)</label><textarea id="prop-code" rows="4" spellcheck="false" class="w-full bg-ide-surface border border-ide-border rounded-xl px-3 py-2 font-mono text-ide-text"></textarea></div>
+              <div><label for="prop-reason" class="block text-ide-muted mb-1">Notiz</label><input id="prop-reason" type="text" class="w-full bg-ide-surface border border-ide-border rounded-xl px-3 py-2 text-ide-text" /></div>
+              <button onclick="submitSnippetProposal()" class="w-full py-2.5 rounded-xl bg-ide-blue hover:bg-ide-purple text-white font-semibold transition">Vorschlag einreichen</button>
+            </div>
+            <div class="lg:col-span-7 rounded-2xl bg-ide-bg border border-ide-border overflow-hidden flex flex-col">
+              <div class="px-5 py-3.5 border-b border-ide-border bg-ide-elevated/60 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-ide-text">Review-Queue</h3>
+                <span id="review-queue-count" class="px-2 py-0.5 rounded text-xs font-mono bg-ide-yellow/15 text-ide-yellow">0 offen</span>
+              </div>
+              <div id="snippet-proposals-list" class="p-4 space-y-3 flex-1"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <div id="glossary-modal" onclick="if(event.target===this) GlossaryEngine.closeDetailModal();" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-ide-surface border border-ide-blue/50 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-3">
@@ -1076,10 +1148,11 @@
   <script src="subjects/mci/glossary.js"></script>
 
   <script src="core/flashcards-engine.js"></script>
+  <script src="core/ui-icons.js?v=29"></script>
   <script src="core/avatars.js?v=16"></script>
-  <script src="core/cloud-sync.js?v=18"></script>
-  <script src="core/profile-engine.js?v=16"></script>
-  <script src="core/calendar-stats.js?v=21"></script>
+  <script src="core/cloud-sync.js?v=29"></script>
+  <script src="core/profile-engine.js?v=29"></script>
+  <script src="core/calendar-stats.js?v=29"></script>
   <script src="core/mathe-pinnwand.js?v=13"></script>
   <script src="core/java-console.js?v=23"></script>
   <script src="core/cheatsheet-enhancer.js?v=17"></script>
@@ -1087,6 +1160,6 @@
   <script src="core/editor-bridge.js?v=19"></script>
   <script src="core/jack2-pipeline.js?v=22"></script>
   <script src="core/ai-slides.js?v=26"></script>
-  <script src="core/app.js?v=26"></script>
+  <script src="core/app.js?v=29"></script>
 </body>
 </html>

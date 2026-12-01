@@ -384,21 +384,130 @@
   }
 
   function computeRank(xp) {
-    var ranks = [
-      { min: 0, title: 'Erstsemester-Rookie', next: 150 },
-      { min: 150, title: 'Kaffee-Compiler', next: 400 },
-      { min: 400, title: 'Semikolon-Ninja', next: 800 },
-      { min: 800, title: 'JACK-Bezwinger', next: 1400 },
-      { min: 1400, title: 'Klausur-Endboss', next: 2200 },
-      { min: 2200, title: 'Prof.-Legende', next: 5000 }
-    ];
-    var current = ranks[0];
-    for (var i = 0; i < ranks.length; i++) {
-      if (xp >= ranks[i].min) current = ranks[i];
+    var safeXp = Math.max(0, Math.floor(Number(xp) || 0));
+    var level = Math.floor(safeXp / 200) + 1;
+    var min = (level - 1) * 200;
+    var next = level * 200;
+    var pct = Math.min(100, Math.round(((safeXp - min) / 200) * 100));
+    return { title: 'Level ' + level, level: level, xp: safeXp, next: next, pct: pct };
+  }
+
+  function getStatusBadge(pct) {
+    var val = Number(pct) || 0;
+    if (val >= 85) return 'Klausurbereit';
+    if (val >= 60) return 'Vertieft';
+    if (val >= 25) return 'Grundlagen';
+    return 'Einstieg';
+  }
+
+  function getUpcomingEvents(limit) {
+    var max = limit === undefined ? 3 : Math.max(0, Number(limit) || 0);
+    var data = getProfileDataSafe();
+    var events = Array.isArray(data.calendarEvents) ? data.calendarEvents : [];
+    return events
+      .map(function (ev) { return { ev: ev, days: diffDaysFromToday(ev.date) }; })
+      .filter(function (x) { return x.days >= 0; })
+      .sort(function (a, b) {
+        if (a.days !== b.days) return a.days - b.days;
+        return String(a.ev.time || '').localeCompare(String(b.ev.time || ''));
+      })
+      .slice(0, max)
+      .map(function (x) {
+        return Object.assign({}, x.ev, { daysLeft: x.days });
+      });
+  }
+
+  function isCardKnownSafe(val) {
+    return val === 'known' || (val && typeof val === 'object' && (val.known || val.box >= 2));
+  }
+
+  function collectExamEntries(data) {
+    var all = [];
+    [data.examScores || {}, data.klausurScores || {}].forEach(function (map) {
+      Object.keys(map).forEach(function (k) {
+        var v = map[k];
+        if (!v || typeof v !== 'object') return;
+        var grade = v.bestGrade !== undefined ? v.bestGrade : v.grade;
+        var score = v.bestScore !== undefined ? v.bestScore : (v.pct !== undefined ? v.pct : v.score);
+        if (typeof grade === 'number' || typeof score === 'number') {
+          var passed = Boolean(v.passed || (typeof grade === 'number' && grade <= 4.0) || (typeof score === 'number' && score >= 50));
+          all.push({ grade: grade, score: score, passed: passed });
+        }
+      });
+    });
+    return all;
+  }
+
+  function getCoreMetrics() {
+    var data = getProfileDataSafe();
+    var stats = data.stats || {};
+    var solved = Object.keys(data.solvedIds || {}).length;
+    var fcProgress = data.fcProgress || {};
+    var fcKeys = Object.keys(fcProgress);
+    var knownCards = fcKeys.filter(function (k) { return isCardKnownSafe(fcProgress[k]); }).length;
+    var exams = collectExamEntries(data);
+    var passedExams = exams.filter(function (e) { return e.passed; }).length;
+    var studyMins = Math.round((stats.totalStudySeconds || 0) / 60);
+
+    var xp = solved * 20 + knownCards * 10 + passedExams * 40 + Math.floor(studyMins / 5) * 5;
+    var rank = computeRank(xp);
+    var streak = computeStreak(stats.activeDays || []);
+
+    var scoreVals = exams.filter(function (e) { return typeof e.score === 'number'; }).map(function (e) { return e.score; });
+    var avgExamScore = scoreVals.length > 0
+      ? Math.round(scoreVals.reduce(function (a, b) { return a + b; }, 0) / scoreVals.length)
+      : null;
+
+    var flashcardHitRate = fcKeys.length > 0 ? Math.round((knownCards / fcKeys.length) * 100) : 0;
+
+    return {
+      level: rank.level,
+      xp: rank.xp,
+      nextXp: rank.next,
+      pct: rank.pct,
+      streak: streak,
+      avgExamScore: avgExamScore,
+      flashcardHitRate: flashcardHitRate
+    };
+  }
+
+  function renderActivityGridHtml(weeks) {
+    var numWeeks = Math.max(1, Number(weeks) || 8);
+    var totalDays = numWeeks * 7;
+    var data = getProfileDataSafe();
+    var activeDays = (data.stats && Array.isArray(data.stats.activeDays)) ? data.stats.activeDays : [];
+    var activeSet = {};
+    activeDays.forEach(function (d) { activeSet[d] = true; });
+    var streak = computeStreak(activeDays);
+
+    var cells = [];
+    var now = new Date();
+    var activeInWindow = 0;
+    for (var i = totalDays - 1; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var isActive = Boolean(activeSet[iso]);
+      if (isActive) activeInWindow++;
+      var isToday = i === 0;
+      cells.push(
+        '<div title="' + escHtml(iso + (isActive ? ' · Aktiv' : ' · Inaktiv')) + '" ' +
+          'class="w-3.5 h-3.5 rounded-[3px] transition ' +
+          (isActive ? 'bg-emerald-500 border border-emerald-400/50' : 'bg-[#1e2330] border border-white/5') +
+          (isToday ? ' ring-1 ring-ide-blue' : '') + '"></div>'
+      );
     }
-    var span = Math.max(1, current.next - current.min);
-    var pct = Math.min(100, Math.round(((xp - current.min) / span) * 100));
-    return { title: current.title, xp: xp, next: current.next, pct: pct };
+
+    return (
+      '<div class="space-y-2.5">' +
+        '<div class="flex items-center justify-between text-xs">' +
+          '<span class="text-ide-muted font-medium">Aktivität (' + numWeeks + ' Wochen · ' + activeInWindow + ' Tage)</span>' +
+          '<span class="font-semibold text-emerald-400">Streak: ' + streak + ' ' + (streak === 1 ? 'Tag' : 'Tage') + '</span>' +
+        '</div>' +
+        '<div class="grid grid-rows-7 grid-flow-col gap-1 w-max">' +
+          cells.join('') +
+        '</div>' +
+      '</div>'
+    );
   }
 
   function renderStatsView(containerId) {
@@ -411,31 +520,18 @@
     var solvedIds = data.solvedIds || {};
     var totalSolved = Object.keys(solvedIds).length;
     var fcProgress = data.fcProgress || {};
-    var isCardKnown = function (val) {
-      return val === 'known' || (val && typeof val === 'object' && (val.known || val.box >= 2));
-    };
+    var isCardKnown = isCardKnownSafe;
     var knownCards = Object.keys(fcProgress).filter(function (k) { return isCardKnown(fcProgress[k]); }).length;
 
     var studyMins = Math.round((stats.totalStudySeconds || 0) / 60);
     var studyHrs = (studyMins / 60).toFixed(1);
     var streak = computeStreak(stats.activeDays || []);
 
-    var xp = totalSolved * 20 + knownCards * 10 + Math.floor(studyMins / 5) * 5 + (stats.codeRuns || 0) * 2;
-    var rank = computeRank(xp);
-
     // Exam / Klausur scores
-    var allScores = [];
-    [data.examScores || {}, data.klausurScores || {}].forEach(function (map) {
-      Object.keys(map).forEach(function (k) {
-        var v = map[k];
-        if (!v || typeof v !== 'object') return;
-        var grade = v.bestGrade !== undefined ? v.bestGrade : v.grade;
-        var score = v.bestScore !== undefined ? v.bestScore : (v.pct !== undefined ? v.pct : v.score);
-        if (typeof grade === 'number' || typeof score === 'number') {
-          allScores.push({ grade: grade, score: score, passed: v.passed });
-        }
-      });
-    });
+    var allScores = collectExamEntries(data);
+    var passedExams = allScores.filter(function (s) { return s.passed; }).length;
+    var xp = totalSolved * 20 + knownCards * 10 + passedExams * 40 + Math.floor(studyMins / 5) * 5;
+    var rank = computeRank(xp);
     var avgGrade = '–';
     var passRate = '–';
     var bestScore = '–';
@@ -520,7 +616,7 @@
         '<div class="p-5 rounded-2xl bg-gradient-to-br from-ide-blue/20 via-ide-surface to-ide-purple/20 border border-ide-border shadow-lg">' +
           '<div class="flex flex-wrap items-center justify-between gap-4">' +
             '<div>' +
-              '<div class="text-xs uppercase tracking-wider text-ide-blue font-bold">Studien-Rang</div>' +
+              '<div class="text-xs uppercase tracking-wider text-ide-blue font-bold">Lernstand</div>' +
               '<h2 id="cs-rank-trigger" class="text-2xl font-extrabold text-ide-text mt-0.5 cursor-pointer select-none">' + escHtml(rank.title) + '</h2>' +
               '<div class="text-xs text-ide-muted mt-1">' + rank.xp + ' XP • Nächstes Level bei ' + rank.next + ' XP</div>' +
             '</div>' +
@@ -602,6 +698,10 @@
   global.CalendarStats = {
     renderCalendarView: renderCalendarView,
     renderStatsView: renderStatsView,
-    getNextEventSummary: getNextEventSummary
+    getNextEventSummary: getNextEventSummary,
+    getCoreMetrics: getCoreMetrics,
+    renderActivityGridHtml: renderActivityGridHtml,
+    getUpcomingEvents: getUpcomingEvents,
+    getStatusBadge: getStatusBadge
   };
 })(window);

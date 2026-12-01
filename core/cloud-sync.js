@@ -96,6 +96,32 @@
     }
   }
 
+  async function listProfiles() {
+    if (!isConfigured()) return [];
+    try {
+      const res = await fetch(`${getEndpoint()}/profiles.json`, { method: 'GET' });
+      if (!res.ok) return [];
+      const raw = await res.json();
+      if (!raw || typeof raw !== 'object') return [];
+      const entries = Array.isArray(raw) ? raw : Object.values(raw);
+      return entries
+        .filter((p) => p && typeof p === 'object' && p.name)
+        .map((p) => ({
+          id: p.id || `cloud_${userKeyFromName(p.name)}`,
+          name: String(p.name).slice(0, 40),
+          avatar: p.avatar || '',
+          color: p.color || '#3b82f6',
+          pinSalt: p.pinSalt || null,
+          pinHash: p.pinHash || null,
+          createdAt: p.createdAt || new Date().toISOString(),
+          updatedAt: p.updatedAt || p.createdAt || new Date().toISOString(),
+          data: p.data && typeof p.data === 'object' ? p.data : {},
+        }));
+    } catch (_) {
+      return [];
+    }
+  }
+
   global.CloudSync = {
     getEndpoint,
     setEndpoint,
@@ -103,6 +129,7 @@
     pushProfile,
     pushProfileNow,
     fetchProfile,
+    listProfiles,
     getStatus: () => lastStatus,
   };
 })(window);

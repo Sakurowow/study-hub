@@ -128,10 +128,13 @@ function highlightJava(code) {
    ========================================================================= */
 const STORAGE_KEY = 'study_code_trainer_v5';
 const PROPOSALS_KEY = 'study_code_trainer_snippet_proposals_v1';
+const LAST_VISITED_KEY = 'study_hub_last_visited';
 
 const state = {
   mainView: 'home',
   returnView: 'exercises',
+  globalSubjectFilter: 'all', // 'all' | subjectId
+  toolsTab: 'sync',
   workspaceMode: 'single',   // 'single' | 'timed'
   timedKind: 'exam',         // 'exam' | 'klausur'
   activeTimedItem: null,
@@ -174,6 +177,33 @@ let linterTimer = null;
 let activeBottomTab = 'terminal';
 
 function activeSubject() { return SubjectRegistry.getActive(); }
+
+function uiIcon(name, cls = 'w-[18px] h-[18px] shrink-0') {
+  if (typeof window !== 'undefined' && window.UiIcons && typeof window.UiIcons.svg === 'function') {
+    return window.UiIcons.svg(name, cls);
+  }
+  return '';
+}
+
+const RESUMABLE_VIEWS = new Set(['lectures', 'cheatsheet', 'glossary', 'pinnwand', 'exercises', 'sheets', 'projects', 'exams', 'klausuren']);
+
+function saveLastVisited(subjectId, view) {
+  if (!subjectId || !RESUMABLE_VIEWS.has(view)) return;
+  try {
+    localStorage.setItem(LAST_VISITED_KEY, JSON.stringify({ subjectId, view, ts: Date.now() }));
+  } catch (e) {}
+}
+
+function getLastVisited() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LAST_VISITED_KEY) || 'null');
+    if (raw && raw.subjectId && RESUMABLE_VIEWS.has(raw.view) && SubjectRegistry.getById(raw.subjectId)) {
+      return raw;
+    }
+  } catch (e) {}
+  const fallbackSubj = activeSubject() || SubjectRegistry.getAll()[0];
+  return { subjectId: fallbackSubj ? fallbackSubj.id : 'soop-java', view: 'lectures' };
+}
 
 function loadStorage() {
   if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile && ProfileEngine.getActiveProfile()) {
@@ -239,33 +269,91 @@ function updateGlobalBadges() {
 }
 
 /* =========================================================================
-   SUBJECT SWITCHING & NAVIGATION
+   SUBJECT SWITCHING, GLOBAL SUBJECT BAR, SUB-TABS & NAVIGATION
    ========================================================================= */
 function renderSubjectSwitcher() {
   const sel = document.getElementById('subject-switcher');
+  if (!sel) return;
   const all = SubjectRegistry.getAll();
   const cur = activeSubject();
   sel.innerHTML = all.map(s => {
-    const label = `${s.icon ? s.icon + ' ' : ''}${s.name}`;
+    const label = s.name || s.shortName || s.id;
     return `<option value="${s.id}" ${cur && s.id === cur.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
   }).join('');
+}
+
+function renderGlobalSubjectBar() {
+  const bar = document.getElementById('global-subject-bar');
+  if (!bar) return;
+  const isWorkspace = state.mainView === 'workspace';
+  bar.classList.toggle('hidden', isWorkspace);
+  if (isWorkspace) return;
+
+  const allSubjects = SubjectRegistry.getAll();
+  const items = [
+    { id: 'all', label: 'Alle Fächer' },
+    ...allSubjects.map(s => ({ id: s.id, label: s.shortName || s.name || s.id })),
+  ];
+  const activeFilter = state.globalSubjectFilter || 'all';
+
+  bar.innerHTML = items.map(item => {
+    const isActive = activeFilter === item.id;
+    return `
+      <button type="button" onclick="selectGlobalSubject('${item.id}')"
+        class="px-3.5 py-1.5 rounded-full text-xs border transition whitespace-nowrap shrink-0 ${
+          isActive
+            ? 'bg-ide-blue text-white border-ide-blue font-semibold shadow-sm'
+            : 'bg-ide-surface text-ide-muted hover:text-white hover:bg-ide-elevated border-ide-border font-medium'
+        }">
+        ${escapeHtml(item.label)}
+      </button>`;
+  }).join('');
+}
+
+function syncSoopPyramidVisibility() {
+  const pyrTools = document.getElementById('soop-pyramid-tools');
+  if (!pyrTools) return;
+  const subj = activeSubject();
+  const show = state.globalSubjectFilter === 'soop-java' && Boolean(subj && subj.hasPyramids);
+  pyrTools.classList.toggle('hidden', !show);
+}
+
+function selectGlobalSubject(id) {
+  const target = id || 'all';
+  if (target === 'all') {
+    state.globalSubjectFilter = 'all';
+    syncSoopPyramidVisibility();
+    const glossScope = document.getElementById('gloss-scope-select');
+    if (glossScope) glossScope.value = 'all';
+    renderGlobalSubjectBar();
+    renderSectionSubtabs();
+    if (state.mainView === 'home') renderHomeView();
+    if (state.mainView === 'glossary') renderGlossaryView();
+    return;
+  }
+  state.globalSubjectFilter = target;
+  onSubjectChange(target);
 }
 
 function applySubjectLabels() {
   const subj = activeSubject();
   if (!subj) return;
-  document.getElementById('nav-exams-label').textContent = subj.navLabels.exams;
-  document.getElementById('nav-sheets-label').textContent = subj.navLabels.sheets;
-  document.getElementById('nav-projects-label').textContent = subj.navLabels.projects;
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+  setTxt('nav-exams-label', subj.navLabels?.exams || 'Kurz-Tests');
+  setTxt('nav-sheets-label', subj.navLabels?.sheets || 'Übungsblätter');
+  setTxt('nav-projects-label', subj.navLabels?.projects || 'Schwerpunkte');
   document.getElementById('nav-info')?.classList.toggle('hidden', subj.mode !== 'code-java');
+
   const hasExams = (subj.getExamGroups() || []).length > 0;
   const hasKlausuren = (subj.getKlausuren() || []).length > 0;
   document.getElementById('nav-exams')?.classList.toggle('hidden', !hasExams);
   document.getElementById('nav-klausuren')?.classList.toggle('hidden', !hasKlausuren);
   document.querySelectorAll('#view-cheatsheet button[onclick*="exams"]').forEach(b => b.classList.toggle('hidden', !hasExams));
   document.querySelectorAll('#view-cheatsheet button[onclick*="klausuren"]').forEach(b => b.classList.toggle('hidden', !hasKlausuren));
+
   const vls = (window.LECTURES_BY_SUBJECT && window.LECTURES_BY_SUBJECT[subj.id]) || [];
-  const lb = document.getElementById('nav-lectures-badge'); if (lb) lb.textContent = String(vls.length);
+  setTxt('nav-lectures-badge', String(vls.length));
 
   const glossAllOpt = document.getElementById('gloss-scope-all-opt');
   if (glossAllOpt) {
@@ -273,32 +361,34 @@ function applySubjectLabels() {
     glossAllOpt.textContent = `Alle ${cnt} Fächer`;
   }
 
-  document.getElementById('cs-hero-title').textContent = subj.hero.cheatsheetTitle;
-  document.getElementById('cs-hero-sub').textContent = subj.hero.cheatsheetSub;
-  document.getElementById('ex-hero-title').textContent = subj.hero.exercisesTitle;
-  document.getElementById('ex-hero-sub').textContent = subj.hero.exercisesSub;
-  document.getElementById('exams-hero-title').textContent = subj.hero.examsTitle;
-  document.getElementById('exams-hero-sub').textContent = subj.hero.examsSub;
-  document.getElementById('kl-hero-title').textContent = subj.hero.klausurenTitle;
-  document.getElementById('kl-hero-sub').textContent = subj.hero.klausurenSub;
-  document.getElementById('sheets-hero-title').textContent = subj.hero.sheetsTitle;
-  document.getElementById('sheets-hero-sub').textContent = subj.hero.sheetsSub;
-  document.getElementById('projects-hero-title').textContent = subj.hero.projectsTitle;
-  document.getElementById('projects-hero-sub').textContent = subj.hero.projectsSub;
+  setTxt('cs-hero-title', subj.hero?.cheatsheetTitle || '');
+  setTxt('cs-hero-sub', subj.hero?.cheatsheetSub || '');
+  setTxt('ex-hero-title', subj.hero?.exercisesTitle || '');
+  setTxt('ex-hero-sub', subj.hero?.exercisesSub || '');
+  setTxt('exams-hero-title', subj.hero?.examsTitle || '');
+  setTxt('exams-hero-sub', subj.hero?.examsSub || '');
+  setTxt('kl-hero-title', subj.hero?.klausurenTitle || '');
+  setTxt('kl-hero-sub', subj.hero?.klausurenSub || '');
+  setTxt('sheets-hero-title', subj.hero?.sheetsTitle || '');
+  setTxt('sheets-hero-sub', subj.hero?.sheetsSub || '');
+  setTxt('projects-hero-title', subj.hero?.projectsTitle || '');
+  setTxt('projects-hero-sub', subj.hero?.projectsSub || '');
 
-  document.getElementById('soop-pyramid-tools').classList.toggle('hidden', !subj.hasPyramids);
+  syncSoopPyramidVisibility();
   document.getElementById('nav-pinnwand')?.classList.toggle('hidden', subj.id !== 'mathe');
-  const sbPill = document.getElementById('sidebar-subject-pill');
-  if (sbPill) sbPill.textContent = `${subj.icon ? subj.icon + ' ' : ''}${subj.name}`;
+  setTxt('sidebar-subject-pill', subj.name || '');
 }
 
 function onSubjectChange(id) {
   saveCurrentEditorCode();
   stopTimer();
-  JavaDebugger.stop();
+  if (typeof JavaDebugger !== 'undefined' && JavaDebugger.stop) JavaDebugger.stop();
   SubjectRegistry.setActive(id);
+  state.globalSubjectFilter = id;
   const subj = activeSubject();
-  PodcastPlayer.stop();
+  if (!subj) return;
+  if (typeof PodcastPlayer !== 'undefined' && PodcastPlayer.stop) PodcastPlayer.stop();
+
   state.exSection = 'all';
   state.exDiff = 'Alle';
   state.exTag = 'Alle';
@@ -313,19 +403,154 @@ function onSubjectChange(id) {
   const projects = subj.getProjects();
   state.activeProjectId = projects.length ? projects[0].id : null;
 
+  const glossScope = document.getElementById('gloss-scope-select');
+  if (glossScope) glossScope.value = 'current';
+
+  renderSubjectSwitcher();
   applySubjectLabels();
   renderCheatsheetCards();
   updateGlobalBadges();
-  switchMainView(state.mainView === 'workspace' || (state.mainView === 'info' && subj.mode !== 'code-java') ? 'cheatsheet' : state.mainView);
-  showToast(`Fach gewechselt: ${subj.name}`, 'info');
+  renderGlobalSubjectBar();
+
+  const nextView = state.mainView === 'workspace'
+    ? 'lectures'
+    : (state.mainView === 'info' && subj.mode !== 'code-java' ? 'lectures' : state.mainView);
+  switchMainView(nextView);
+  showToast(`Fach gewechselt: ${subj.shortName || subj.name}`, 'info');
+}
+
+function getSidebarSectionForView(view) {
+  if (view === 'home' || view === 'stats') return 'home';
+  if (['lectures', 'cheatsheet', 'glossary', 'pinnwand'].includes(view)) return 'verstehen';
+  if (['exercises', 'sheets', 'flashcards', 'projects'].includes(view)) return 'ueben';
+  if (['exams', 'klausuren'].includes(view)) return 'pruefen';
+  if (view === 'calendar') return 'calendar';
+  return 'home';
+}
+
+function renderSectionSubtabs() {
+  const container = document.getElementById('section-subtabs');
+  if (!container) return;
+
+  const view = state.mainView;
+  if (['home', 'calendar', 'stats', 'workspace'].includes(view)) {
+    container.classList.add('hidden');
+    container.innerHTML = '';
+    return;
+  }
+
+  const subj = activeSubject();
+  const section = getSidebarSectionForView(view);
+  let tabs = [];
+
+  if (section === 'verstehen') {
+    tabs = [
+      { id: 'lectures', label: 'Vorlesungen & Podcasts' },
+      { id: 'cheatsheet', label: 'Spickzettel' },
+      { id: 'glossary', label: 'Glossar' },
+    ];
+    if (subj && subj.id === 'mathe') {
+      tabs.push({ id: 'pinnwand', label: 'Projektarbeit' });
+    }
+  } else if (section === 'ueben') {
+    tabs = [
+      { id: 'exercises', label: 'Aufgaben' },
+      { id: 'sheets', label: 'Übungsblätter' },
+      { id: 'flashcards', label: 'Karteikarten-Mix' },
+      { id: 'projects', label: 'Schwerpunkte' },
+    ];
+  } else if (section === 'pruefen') {
+    const hasExams = subj && (subj.getExamGroups() || []).length > 0;
+    const hasKlausuren = subj && (subj.getKlausuren() || []).length > 0;
+    if (hasExams) tabs.push({ id: 'exams', label: 'Kurz-Tests' });
+    if (hasKlausuren) tabs.push({ id: 'klausuren', label: 'Probeklausuren' });
+  }
+
+  if (!tabs.length) {
+    container.classList.add('hidden');
+    container.innerHTML = '';
+    return;
+  }
+
+  container.classList.remove('hidden');
+  container.innerHTML = tabs.map(t => {
+    const isActive = t.id === view;
+    return `
+      <button type="button" onclick="switchMainView('${t.id}')"
+        class="px-3.5 py-2 text-xs transition border-b-2 whitespace-nowrap shrink-0 ${
+          isActive
+            ? 'border-ide-blue text-white font-semibold'
+            : 'border-transparent text-ide-muted hover:text-white hover:border-white/20 font-medium'
+        }">
+        ${escapeHtml(t.label)}
+      </button>`;
+  }).join('');
+}
+
+function openToolsModal(tab = 'sync') {
+  closeMobileDrawer();
+  const modal = document.getElementById('tools-modal');
+  if (!modal) {
+    switchMainView(tab === 'info' ? 'info' : 'sync');
+    return;
+  }
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  switchToolsTab(tab || 'sync');
+}
+
+function closeToolsModal() {
+  const modal = document.getElementById('tools-modal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function switchToolsTab(tab) {
+  const activeTab = tab === 'info' ? 'info' : 'sync';
+  state.toolsTab = activeTab;
+  const syncEl = document.getElementById('view-sync');
+  const infoEl = document.getElementById('view-info');
+  if (syncEl) syncEl.classList.toggle('hidden', activeTab !== 'sync');
+  if (infoEl) infoEl.classList.toggle('hidden', activeTab !== 'info');
+
+  const activeCls = 'px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-ide-blue/15 text-white border border-ide-blue/40';
+  const idleCls = 'px-3.5 py-2 rounded-xl text-xs font-medium transition text-ide-muted hover:text-white hover:bg-ide-elevated border border-transparent';
+
+  ['sync', 'info'].forEach(t => {
+    const byId = document.getElementById(`tools-tab-${t}`);
+    if (byId) byId.className = t === activeTab ? activeCls : idleCls;
+    document.querySelectorAll(`#tools-modal [data-tools-tab="${t}"]`).forEach(btn => {
+      btn.className = t === activeTab ? activeCls : idleCls;
+    });
+  });
+
+  if (activeTab === 'sync' && typeof ContentSync !== 'undefined' && ContentSync.renderSyncView) {
+    ContentSync.renderSyncView();
+  }
+  if (activeTab === 'info') {
+    renderInfoView();
+  }
 }
 
 function switchMainView(view) {
+  // Route sync/info into the Tools Modal when present
+  if ((view === 'sync' || view === 'info') && document.getElementById('tools-modal')) {
+    openToolsModal(view);
+    return;
+  }
+
   const curSubj = activeSubject();
   if (curSubj) {
-    if (view === 'exams' && (curSubj.getExamGroups() || []).length === 0) view = 'exercises';
-    if (view === 'klausuren' && (curSubj.getKlausuren() || []).length === 0) view = 'exercises';
-    if (view === 'pinnwand' && curSubj.id !== 'mathe') view = 'cheatsheet';
+    const hasExams = (curSubj.getExamGroups() || []).length > 0;
+    const hasKlausuren = (curSubj.getKlausuren() || []).length > 0;
+    if (view === 'exams' && !hasExams) {
+      view = hasKlausuren ? 'klausuren' : 'exercises';
+    }
+    if (view === 'klausuren' && !hasKlausuren) {
+      view = hasExams ? 'exams' : 'exercises';
+    }
+    if (view === 'pinnwand' && curSubj.id !== 'mathe') view = 'lectures';
   }
   if (state.mainView === 'workspace' && view !== 'workspace') {
     saveCurrentEditorCode();
@@ -333,67 +558,83 @@ function switchMainView(view) {
   }
   state.mainView = view;
 
-  if (view !== 'lectures') PodcastPlayer.stop();
+  if (curSubj && RESUMABLE_VIEWS.has(view)) {
+    saveLastVisited(curSubj.id, view);
+  }
+
+  if (view !== 'lectures' && typeof PodcastPlayer !== 'undefined' && PodcastPlayer.stop) PodcastPlayer.stop();
   closeMobileDrawer();
 
   const isHome = view === 'home';
-  const isGlobalTool = ['flashcards', 'calendar', 'stats', 'sync'].includes(view);
-  const isSubjectView = !isHome && !isGlobalTool;
+  const isWorkspace = view === 'workspace';
 
-  // Sidebar nur innerhalb eines Fachs anzeigen (und im Workspace auf Desktop ausblenden)
+  // Keep sidebar visible on desktop for all non-workspace views; collapse cleanly in workspace
   const sidebarEl = document.getElementById('app-sidebar');
   if (sidebarEl) {
-    sidebarEl.classList.toggle('hidden', !isSubjectView);
-    sidebarEl.classList.toggle('xl:block', isSubjectView && view !== 'workspace');
-    sidebarEl.classList.toggle('xl:hidden', !isSubjectView || view === 'workspace');
+    sidebarEl.classList.toggle('hidden', isWorkspace);
+    sidebarEl.classList.toggle('xl:block', !isWorkspace);
+    sidebarEl.classList.toggle('xl:hidden', isWorkspace);
   }
 
-  // Drawer-Button & Fach-Switcher & Erklärmodus nur in Fach-Ansichten anzeigen
   const drawerBtn = document.getElementById('btn-drawer-toggle');
   if (drawerBtn) {
-    drawerBtn.classList.toggle('hidden', !isSubjectView);
-    drawerBtn.classList.toggle('flex', isSubjectView);
+    drawerBtn.classList.toggle('hidden', isWorkspace);
+    drawerBtn.classList.toggle('flex', !isWorkspace);
   }
   const subjWrap = document.getElementById('header-subject-wrap');
   if (subjWrap) {
-    subjWrap.classList.toggle('hidden', !isSubjectView);
-    subjWrap.classList.toggle('flex', isSubjectView);
+    subjWrap.classList.toggle('hidden', isHome || isWorkspace);
+    subjWrap.classList.toggle('flex', !isHome && !isWorkspace);
   }
   const explainBtn = document.getElementById('btn-explain-mode');
   if (explainBtn) {
     explainBtn.classList.toggle('hidden', isHome);
     explainBtn.classList.toggle('flex', !isHome);
   }
+  document.getElementById('global-back-bar')?.classList.add('hidden');
 
-  // Zurück-zur-Startseite-Leiste bei fachübergreifenden Tools
-  document.getElementById('global-back-bar')?.classList.toggle('hidden', !isGlobalTool);
-
-  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'calendar', 'stats', 'sync', 'info', 'workspace'].forEach(v => {
+  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'calendar', 'stats', 'workspace'].forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle('hidden', v !== view);
   });
 
-  const activeCls = 'w-full px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 shrink-0 bg-ide-blue/15 text-ide-blue border border-ide-blue/45 shadow-sm';
-  const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2 shrink-0 text-ide-muted hover:text-white hover:bg-ide-surface/80 border border-transparent';
-  const navHighlight = view === 'workspace' ? state.returnView : view;
+  const navHighlightView = isWorkspace ? state.returnView : view;
+  const activeSection = getSidebarSectionForView(navHighlightView);
+  const activeCls = 'w-full px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2.5 shrink-0 bg-ide-blue/15 text-white border border-ide-blue/40';
+  const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2.5 shrink-0 text-ide-muted hover:text-white hover:bg-ide-elevated border border-transparent';
 
-  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'calendar', 'stats', 'sync', 'info'].forEach(n => {
-    const btn = document.getElementById(`nav-${n}`);
-    if (btn) btn.className = navHighlight === n ? activeCls : idleCls;
+  ['home', 'verstehen', 'ueben', 'pruefen', 'calendar'].forEach(sec => {
+    const btn = document.getElementById(`nav-${sec}`);
+    if (btn) btn.className = activeSection === sec ? activeCls : idleCls;
   });
 
-  // Mobile bottom nav highlight
-  ['home', 'lectures', 'exercises', 'flashcards', 'klausuren'].forEach(m => {
-    const mb = document.getElementById(`mnav-${m}`);
-    if (mb) mb.className = navHighlight === m
+  // Mobile bottom nav highlight (supports both new 4-item and legacy IDs)
+  const mobileMap = [
+    ['mnav-home', activeSection === 'home'],
+    ['mnav-verstehen', activeSection === 'verstehen'],
+    ['mnav-ueben', activeSection === 'ueben'],
+    ['mnav-pruefen', activeSection === 'pruefen'],
+    ['mnav-calendar', activeSection === 'calendar'],
+    ['mnav-lectures', navHighlightView === 'lectures'],
+    ['mnav-exercises', navHighlightView === 'exercises'],
+    ['mnav-flashcards', navHighlightView === 'flashcards'],
+    ['mnav-klausuren', navHighlightView === 'klausuren'],
+  ];
+  mobileMap.forEach(([id, isAct]) => {
+    const mb = document.getElementById(id);
+    if (mb) mb.className = isAct
       ? 'flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-ide-blue'
       : 'flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-ide-muted';
   });
 
+  syncSoopPyramidVisibility();
+  renderGlobalSubjectBar();
+  renderSectionSubtabs();
+
   if (view === 'home') renderHomeView();
   if (view === 'cheatsheet') renderCheatsheetCards();
   if (view === 'lectures') renderLecturesView();
-  if (view === 'flashcards') FlashcardsHub.render();
+  if (view === 'flashcards' && typeof FlashcardsHub !== 'undefined') FlashcardsHub.render();
   if (view === 'glossary') renderGlossaryView();
   if (view === 'exercises') renderExercisesView();
   if (view === 'exams') renderExamsView();
@@ -404,7 +645,7 @@ function switchMainView(view) {
   if (view === 'workspace' && typeof JavaConsole !== 'undefined') JavaConsole.mount('panel-terminal');
   if (view === 'calendar' && typeof CalendarStats !== 'undefined') CalendarStats.renderCalendarView('calendar-root');
   if (view === 'stats' && typeof CalendarStats !== 'undefined') CalendarStats.renderStatsView('stats-root');
-  if (view === 'sync') ContentSync.renderSyncView();
+  if (view === 'sync' && typeof ContentSync !== 'undefined') ContentSync.renderSyncView();
   if (view === 'info') renderInfoView();
 }
 
@@ -2610,163 +2851,334 @@ function updateHeaderNextEvent() {
   }
 }
 
-function enterSubject(subjectId, targetView = 'cheatsheet') {
+function enterSubject(subjectId, targetView = 'lectures') {
+  state.globalSubjectFilter = subjectId;
   if (activeSubject()?.id !== subjectId) {
     SubjectRegistry.setActive(subjectId);
     const subj = activeSubject();
-    state.exSection = 'all';
-    state.exDiff = 'Alle';
-    state.exTag = 'Alle';
-    state.activeLectureId = null;
-    state.klausurLevel = 'all';
-    const groups = subj.getExamGroups();
-    state.activeExamGroup = groups.length ? groups[0].id : null;
-    const sheets = subj.getSheets();
-    state.activeSheetId = sheets.length ? sheets[0].id : null;
-    const projects = subj.getProjects();
-    state.activeProjectId = projects.length ? projects[0].id : null;
-    renderSubjectSwitcher();
+    if (subj) {
+      state.exSection = 'all';
+      state.exDiff = 'Alle';
+      state.exTag = 'Alle';
+      state.activeLectureId = null;
+      state.klausurLevel = 'all';
+      const groups = subj.getExamGroups();
+      state.activeExamGroup = groups.length ? groups[0].id : null;
+      const sheets = subj.getSheets();
+      state.activeSheetId = sheets.length ? sheets[0].id : null;
+      const projects = subj.getProjects();
+      state.activeProjectId = projects.length ? projects[0].id : null;
+      renderSubjectSwitcher();
+      applySubjectLabels();
+      updateGlobalBadges();
+    }
+  } else {
     applySubjectLabels();
-    updateGlobalBadges();
   }
+  renderGlobalSubjectBar();
   switchMainView(targetView);
+}
+
+function resumeLastVisited() {
+  const last = getLastVisited();
+  enterSubject(last.subjectId, last.view || 'lectures');
+}
+
+function openDailyMixFromHome() {
+  switchMainView('flashcards');
+}
+
+function startQuickTestFromHome() {
+  let subj = activeSubject();
+  const hasExams = s => s && (s.getExamGroups() || []).length > 0;
+  if (!hasExams(subj)) {
+    subj = SubjectRegistry.getAll().find(hasExams) || subj;
+  }
+  if (!subj) return;
+  if (activeSubject()?.id !== subj.id) {
+    enterSubject(subj.id, 'exams');
+  } else {
+    state.globalSubjectFilter = subj.id;
+    renderGlobalSubjectBar();
+    switchMainView('exams');
+  }
+}
+
+function getFactualStatusBadge(pct) {
+  if (typeof CalendarStats !== 'undefined' && typeof CalendarStats.getStatusBadge === 'function') {
+    return CalendarStats.getStatusBadge(pct);
+  }
+  if (pct >= 85) return 'Klausurbereit';
+  if (pct >= 60) return 'Vertieft';
+  if (pct >= 25) return 'Grundlagen';
+  return 'Einstieg';
 }
 
 function renderHomeView() {
   const root = document.getElementById('home-root');
   if (!root) return;
-  const prof = typeof ProfileEngine !== 'undefined' ? ProfileEngine.getActiveProfile() : null;
+  const prof = typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile ? ProfileEngine.getActiveProfile() : null;
   const name = prof ? prof.name : 'Student';
-  const avatar = prof ? prof.avatar : '🎓';
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Guten Morgen' : (hour < 18 ? 'Guten Tag' : 'Guten Abend');
   const allSubjects = SubjectRegistry.getAll();
-  const nextEvent = (typeof CalendarStats !== 'undefined' && CalendarStats.getNextEventSummary) ? CalendarStats.getNextEventSummary() : null;
 
-  const subjectAccents = {
-    soop: { border: 'hover:border-[#2de2e6]/70', bg: 'bg-[#2de2e6]/10', text: 'text-[#2de2e6]', bar: 'from-[#2de2e6] to-[#00f5d4]' },
-    gdi:  { border: 'hover:border-[#ff5e9c]/70', bg: 'bg-[#ff5e9c]/10', text: 'text-[#ff5e9c]', bar: 'from-[#ff5e9c] to-[#ff9e64]' },
-    mathe:{ border: 'hover:border-[#ffd166]/70', bg: 'bg-[#ffd166]/10', text: 'text-[#ffd166]', bar: 'from-[#ffd166] to-[#ff9e64]' },
-    bwl:  { border: 'hover:border-[#38ef7d]/70', bg: 'bg-[#38ef7d]/10', text: 'text-[#38ef7d]', bar: 'from-[#38ef7d] to-[#2de2e6]' },
-    egov: { border: 'hover:border-[#a855f7]/70', bg: 'bg-[#a855f7]/10', text: 'text-[#c084fc]', bar: 'from-[#a855f7] to-[#ff5e9c]' },
-    mci:  { border: 'hover:border-[#ff9e64]/70', bg: 'bg-[#ff9e64]/10', text: 'text-[#ff9e64]', bar: 'from-[#ff9e64] to-[#ffd166]' },
+  const metrics = (typeof CalendarStats !== 'undefined' && typeof CalendarStats.getCoreMetrics === 'function')
+    ? CalendarStats.getCoreMetrics()
+    : { level: 1, xp: 0, nextXp: 200, pct: 0, streak: 0, avgExamScore: null, flashcardHitRate: 0 };
+
+  const last = getLastVisited();
+  const lastSubj = SubjectRegistry.getById(last.subjectId) || activeSubject();
+  const viewLabels = {
+    lectures: 'Vorlesungen & Podcasts',
+    cheatsheet: 'Spickzettel',
+    glossary: 'Glossar',
+    pinnwand: 'Projektarbeit',
+    exercises: 'Aufgaben',
+    sheets: 'Übungsblätter',
+    projects: 'Schwerpunkte',
+    exams: 'Kurz-Tests',
+    klausuren: 'Probeklausuren',
+  };
+  const resumeMeta = `${lastSubj ? (lastSubj.shortName || lastSubj.name) : 'Modul'} · ${viewLabels[last.view] || 'Vorlesungen'}`;
+
+  const activeSubjForTest = activeSubject();
+  const quickTestSubj = (activeSubjForTest && (activeSubjForTest.getExamGroups() || []).length > 0)
+    ? activeSubjForTest
+    : (allSubjects.find(s => (s.getExamGroups() || []).length > 0) || activeSubjForTest);
+  const quickTestMeta = quickTestSubj ? `Kurz-Tests in ${quickTestSubj.shortName || quickTestSubj.name}` : 'Übungen & Tests';
+
+  const statusTone = (badge) => {
+    if (badge === 'Klausurbereit') return 'bg-ide-green/15 text-ide-green border-ide-green/30';
+    if (badge === 'Vertieft') return 'bg-ide-blue/15 text-ide-blue border-ide-blue/30';
+    if (badge === 'Grundlagen') return 'bg-white/5 text-ide-text border-white/10';
+    return 'bg-ide-bg text-ide-muted border-ide-border';
   };
 
-  const subjectCardsHtml = allSubjects.map(s => {
+  const moduleRowsHtml = allSubjects.map(s => {
     const exs = s.getExercises ? s.getExercises() : [];
     const solved = exs.filter(e => state.solvedIds[e.id]).length;
     const pct = exs.length ? Math.round((solved / exs.length) * 100) : 0;
-    const vls = (window.LECTURES_BY_SUBJECT && window.LECTURES_BY_SUBJECT[s.id]) ? window.LECTURES_BY_SUBJECT[s.id].length : 0;
-    const acc = subjectAccents[s.id] || subjectAccents.soop;
-    const metaText = s.mode === 'code-java'
-      ? `Java IDE · ${vls} VL · ${exs.length} Aufgaben`
-      : `${vls} Vorlesungen · ${exs.length} Aufgaben`;
-
+    const badge = getFactualStatusBadge(pct);
+    const isHighlighted = state.globalSubjectFilter === s.id;
     return `
-      <button type="button" onclick="enterSubject('${s.id}')"
-        class="group text-left rounded-2xl bg-ide-surface/90 hover:bg-ide-elevated/90 border border-ide-border ${acc.border} p-5 transition-all duration-200 hover:-translate-y-1 shadow-lg flex flex-col justify-between gap-4">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div class="w-11 h-11 rounded-xl ${acc.bg} border border-white/5 flex items-center justify-center text-2xl">
-              ${s.icon || '📘'}
-            </div>
-            <span class="px-2.5 py-1 rounded-lg bg-ide-bg border border-ide-border font-mono text-[11px] font-bold ${solved > 0 ? 'text-ide-green' : 'text-ide-muted'}">
-              ${solved}/${exs.length}
-            </span>
-          </div>
-          <div>
-            <h3 class="font-display text-base font-bold text-white group-hover:text-ide-blue transition leading-snug">${escapeHtml(s.name)}</h3>
-            <p class="text-xs text-ide-muted mt-1">${escapeHtml(metaText)}</p>
+      <button type="button" onclick="enterSubject('${s.id}', 'lectures')"
+        class="w-full text-left p-3 rounded-xl border transition group ${
+          isHighlighted
+            ? 'bg-ide-elevated border-ide-blue/40'
+            : 'bg-ide-bg/50 hover:bg-ide-elevated border-ide-border hover:border-white/15'
+        }">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-semibold text-white group-hover:text-ide-blue transition truncate">${escapeHtml(s.shortName || s.name)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-medium border ${statusTone(badge)}">${escapeHtml(badge)}</span>
+            <span class="text-[11px] font-mono text-ide-muted w-8 text-right">${pct}%</span>
           </div>
         </div>
-        <div class="space-y-2">
-          <div class="h-1.5 rounded-full bg-ide-bg overflow-hidden">
-            <div class="h-full rounded-full bg-gradient-to-r ${acc.bar} transition-all duration-300" style="width: ${pct}%"></div>
-          </div>
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-ide-muted font-mono">${pct}% gelöst</span>
-            <span class="${acc.text} font-bold opacity-80 group-hover:opacity-100 group-hover:translate-x-0.5 transition">Öffnen →</span>
-          </div>
+        <div class="h-1.5 rounded-full bg-ide-surface overflow-hidden">
+          <div class="h-full rounded-full bg-ide-blue transition-all duration-300" style="width: ${pct}%"></div>
         </div>
       </button>`;
   }).join('');
 
+  const activityGridHtml = (typeof CalendarStats !== 'undefined' && typeof CalendarStats.renderActivityGridHtml === 'function')
+    ? CalendarStats.renderActivityGridHtml(8)
+    : `<div class="text-xs text-ide-muted">Lern-Streak: ${metrics.streak} ${metrics.streak === 1 ? 'Tag' : 'Tage'}</div>`;
+
+  const upcomingEvents = (typeof CalendarStats !== 'undefined' && typeof CalendarStats.getUpcomingEvents === 'function')
+    ? (CalendarStats.getUpcomingEvents(3) || [])
+    : [];
+
+  const formatDaysLabel = (days) => {
+    if (days === 0) return 'Heute';
+    if (days === 1) return 'Morgen';
+    return `in ${days} T.`;
+  };
+
+  const upcomingHtml = upcomingEvents.length
+    ? upcomingEvents.map(ev => {
+        const subjName = ev.subjectId ? SubjectRegistry.getShortName(ev.subjectId) : '';
+        return `
+          <div class="p-3 rounded-xl bg-ide-bg/50 border border-ide-border flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${escapeHtml(ev.title || 'Termin')}</div>
+              <div class="text-[11px] text-ide-muted mt-0.5 truncate">
+                ${escapeHtml(ev.date || '')}${ev.time ? ' · ' + escapeHtml(ev.time) : ''}${subjName ? ' · ' + escapeHtml(subjName) : ''}
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-ide-elevated border border-ide-border text-ide-text shrink-0">
+              ${typeof ev.daysLeft === 'number' ? escapeHtml(formatDaysLabel(ev.daysLeft)) : escapeHtml(ev.type || '')}
+            </span>
+          </div>`;
+      }).join('')
+    : '<div class="py-6 text-center text-xs text-ide-muted">Keine anstehenden Termine eingetragen.</div>';
+
+  const avgExamDisplay = (typeof metrics.avgExamScore === 'number') ? `${metrics.avgExamScore}%` : '–';
+  const fcQuoteDisplay = (typeof metrics.flashcardHitRate === 'number') ? `${metrics.flashcardHitRate}%` : '–';
+  const streakDisplay = `${metrics.streak || 0} ${(metrics.streak === 1) ? 'Tag' : 'Tage'}`;
+
   root.innerHTML = `
-    <div class="max-w-5xl mx-auto space-y-10 py-2 sm:py-6">
-
-      <!-- Begrüßung -->
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-ide-border/60">
-        <div class="space-y-1.5">
-          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-ide-blue">
-            <span>${escapeHtml(avatar)}</span><span>${greeting}</span>
+    <div class="space-y-6">
+      <!-- Greeting & Core Metrics -->
+      <div class="rounded-2xl bg-ide-surface border border-ide-border p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Hallo ${escapeHtml(name)}, womit möchtest du weitermachen?
+            </h1>
+            <p class="text-xs sm:text-sm text-ide-muted">
+              1. Semester · ${allSubjects.length} Module im Überblick
+            </p>
           </div>
-          <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Hallo ${escapeHtml(name)} 👋
-          </h1>
-          <p class="text-sm text-ide-muted">
-            Wähle ein Fach aus, um zu lernen — oder starte direkt ein fachübergreifendes Tool.
-          </p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          ${nextEvent && nextEvent.label ? `
-            <button onclick="switchMainView('calendar')" class="px-3.5 py-2 rounded-xl bg-ide-yellow/10 hover:bg-ide-yellow/20 border border-ide-yellow/35 text-xs font-semibold text-ide-yellow transition">
-              📅 ${escapeHtml(nextEvent.label)}
-            </button>` : ''}
-          <button onclick="ProfileEngine.openProfileSelectorScreen()" class="px-3.5 py-2 rounded-xl bg-ide-surface hover:bg-ide-elevated border border-ide-border text-xs font-semibold text-ide-muted hover:text-white transition">
-            👥 Profil wechseln
+          <button type="button" onclick="switchMainView('stats')"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-ide-bg hover:bg-ide-elevated border border-ide-border text-xs font-medium text-ide-muted hover:text-white transition shrink-0 self-start sm:self-auto">
+            ${uiIcon('chart', 'w-4 h-4')}
+            <span>Statistik</span>
           </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-ide-border">
+          <div class="p-3 rounded-xl bg-ide-bg/60 border border-ide-border space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-white">Level ${metrics.level || 1}</span>
+              <span class="font-mono text-[11px] text-ide-muted">${metrics.xp || 0} / ${metrics.nextXp || 200} XP</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-ide-surface overflow-hidden">
+              <div class="h-full rounded-full bg-ide-blue transition-all duration-300" style="width: ${metrics.pct || 0}%"></div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-ide-bg/60 border border-ide-border flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] text-ide-muted">Lern-Streak</div>
+              <div class="text-sm font-semibold text-white mt-0.5">${escapeHtml(streakDisplay)}</div>
+            </div>
+            <span class="text-ide-muted">${uiIcon('flame', 'w-[18px] h-[18px]')}</span>
+          </div>
+
+          <div class="p-3 rounded-xl bg-ide-bg/60 border border-ide-border flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] text-ide-muted">Klausur-Ø</div>
+              <div class="text-sm font-semibold text-white mt-0.5 font-mono">${escapeHtml(avgExamDisplay)}</div>
+            </div>
+            <span class="text-ide-muted">${uiIcon('clipboard', 'w-[18px] h-[18px]')}</span>
+          </div>
+
+          <div class="p-3 rounded-xl bg-ide-bg/60 border border-ide-border flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] text-ide-muted">Karteikarten-Quote</div>
+              <div class="text-sm font-semibold text-white mt-0.5 font-mono">${escapeHtml(fcQuoteDisplay)}</div>
+            </div>
+            <span class="text-ide-muted">${uiIcon('layers', 'w-[18px] h-[18px]')}</span>
+          </div>
         </div>
       </div>
 
-      <!-- 1. Fächer -->
-      <div class="space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="font-display text-sm font-bold uppercase tracking-widest text-ide-muted">Deine Fächer</h2>
-          <span class="text-xs text-ide-muted/80">${allSubjects.length} Module · 1. Semester</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          ${subjectCardsHtml}
-        </div>
+      <!-- 3 Quick-Action Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <button type="button" onclick="resumeLastVisited()"
+          class="group text-left rounded-2xl bg-ide-surface hover:bg-ide-elevated border border-ide-border hover:border-ide-blue/50 p-5 sm:p-6 transition flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <div class="w-10 h-10 rounded-xl bg-ide-blue/15 text-ide-blue border border-ide-blue/25 flex items-center justify-center">
+              ${uiIcon('play', 'w-5 h-5')}
+            </div>
+            <span class="text-ide-muted group-hover:text-white group-hover:translate-x-0.5 transition">${uiIcon('chevronRight', 'w-4 h-4')}</span>
+          </div>
+          <div>
+            <div class="text-base font-bold text-white">Weiterlernen</div>
+            <div class="text-xs text-ide-muted mt-1 truncate">${escapeHtml(resumeMeta)}</div>
+          </div>
+        </button>
+
+        <button type="button" onclick="openDailyMixFromHome()"
+          class="group text-left rounded-2xl bg-ide-surface hover:bg-ide-elevated border border-ide-border hover:border-ide-blue/50 p-5 sm:p-6 transition flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <div class="w-10 h-10 rounded-xl bg-ide-elevated text-ide-text border border-ide-border flex items-center justify-center">
+              ${uiIcon('layers', 'w-5 h-5')}
+            </div>
+            <span class="text-ide-muted group-hover:text-white group-hover:translate-x-0.5 transition">${uiIcon('chevronRight', 'w-4 h-4')}</span>
+          </div>
+          <div>
+            <div class="text-base font-bold text-white">Tages-Mix</div>
+            <div class="text-xs text-ide-muted mt-1">10 fällige Karteikarten trainieren</div>
+          </div>
+        </button>
+
+        <button type="button" onclick="startQuickTestFromHome()"
+          class="group text-left rounded-2xl bg-ide-surface hover:bg-ide-elevated border border-ide-border hover:border-ide-blue/50 p-5 sm:p-6 transition flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <div class="w-10 h-10 rounded-xl bg-ide-elevated text-ide-text border border-ide-border flex items-center justify-center">
+              ${uiIcon('zap', 'w-5 h-5')}
+            </div>
+            <span class="text-ide-muted group-hover:text-white group-hover:translate-x-0.5 transition">${uiIcon('chevronRight', 'w-4 h-4')}</span>
+          </div>
+          <div>
+            <div class="text-base font-bold text-white">Schnell-Test</div>
+            <div class="text-xs text-ide-muted mt-1 truncate">${escapeHtml(quickTestMeta)}</div>
+          </div>
+        </button>
       </div>
 
-      <!-- 2. Fachübergreifend -->
-      <div class="space-y-4">
-        <h2 class="font-display text-sm font-bold uppercase tracking-widest text-ide-muted">Fachübergreifend</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <button onclick="switchMainView('flashcards')" class="group text-left p-4 rounded-2xl bg-ide-surface/80 hover:bg-ide-elevated border border-ide-border hover:border-ide-purple/60 transition flex items-start gap-3">
-            <span class="text-2xl leading-none mt-0.5">🗂️</span>
-            <div class="min-w-0">
-              <div class="text-sm font-bold text-white group-hover:text-ide-purple transition">Karteikarten-Mix</div>
-              <div class="text-xs text-ide-muted mt-0.5">Alle Fächer kombinieren</div>
+      <!-- 3-Column Bento Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- a) Modul-Fortschritt -->
+        <div class="rounded-2xl bg-ide-surface border border-ide-border p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Modul-Fortschritt</h2>
+            <span class="text-[11px] text-ide-muted">${allSubjects.length} Fächer</span>
+          </div>
+          <div class="space-y-2.5">
+            ${moduleRowsHtml}
+          </div>
+        </div>
+
+        <!-- b) Aktivität -->
+        <div class="rounded-2xl bg-ide-surface border border-ide-border p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">Aktivität</h2>
+              <span class="text-xs font-medium text-ide-green">${escapeHtml(streakDisplay)}</span>
             </div>
-          </button>
-          <button onclick="switchMainView('calendar')" class="group text-left p-4 rounded-2xl bg-ide-surface/80 hover:bg-ide-elevated border border-ide-border hover:border-ide-yellow/60 transition flex items-start gap-3">
-            <span class="text-2xl leading-none mt-0.5">📅</span>
-            <div class="min-w-0">
-              <div class="text-sm font-bold text-white group-hover:text-ide-yellow transition">Kalender</div>
-              <div class="text-xs text-ide-muted mt-0.5">Klausuren &amp; Abgaben</div>
+            <div class="overflow-x-auto">
+              ${activityGridHtml}
             </div>
-          </button>
-          <button onclick="switchMainView('stats')" class="group text-left p-4 rounded-2xl bg-ide-surface/80 hover:bg-ide-elevated border border-ide-border hover:border-ide-green/60 transition flex items-start gap-3">
-            <span class="text-2xl leading-none mt-0.5">📈</span>
-            <div class="min-w-0">
-              <div class="text-sm font-bold text-white group-hover:text-ide-green transition">Statistik</div>
-              <div class="text-xs text-ide-muted mt-0.5">Fortschritt &amp; Lernzeit</div>
+          </div>
+          <div class="pt-3 border-t border-ide-border flex items-center justify-between">
+            <span class="text-[11px] text-ide-muted">Letzte 8 Wochen</span>
+            <button type="button" onclick="switchMainView('stats')" class="text-xs font-medium text-ide-blue hover:underline inline-flex items-center gap-1">
+              <span>Alle Statistiken</span>
+              ${uiIcon('chevronRight', 'w-3.5 h-3.5')}
+            </button>
+          </div>
+        </div>
+
+        <!-- c) Anstehend -->
+        <div class="rounded-2xl bg-ide-surface border border-ide-border p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">Anstehend</h2>
+              <span class="text-ide-muted">${uiIcon('calendar', 'w-4 h-4')}</span>
             </div>
-          </button>
-          <button onclick="switchMainView('sync')" class="group text-left p-4 rounded-2xl bg-ide-surface/80 hover:bg-ide-elevated border border-ide-border hover:border-ide-blue/60 transition flex items-start gap-3">
-            <span class="text-2xl leading-none mt-0.5">🔄</span>
-            <div class="min-w-0">
-              <div class="text-sm font-bold text-white group-hover:text-ide-blue transition">Update &amp; Teilen</div>
-              <div class="text-xs text-ide-muted mt-0.5">PDFs &amp; JSON einspielen</div>
+            <div class="space-y-2.5">
+              ${upcomingHtml}
             </div>
-          </button>
+          </div>
+          <div class="pt-3 border-t border-ide-border flex items-center justify-end">
+            <button type="button" onclick="switchMainView('calendar')" class="text-xs font-medium text-ide-blue hover:underline inline-flex items-center gap-1">
+              <span>Kalender öffnen</span>
+              ${uiIcon('chevronRight', 'w-3.5 h-3.5')}
+            </button>
+          </div>
         </div>
       </div>
-
     </div>
   `;
 }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('tools-modal');
+    if (modal && !modal.classList.contains('hidden')) closeToolsModal();
+  }
+});
 
 function onProfileActivated(profile) {
   loadStorage();
