@@ -203,54 +203,103 @@ public class Testat1Muster {
 }`
   },
   {
-    id: 'cs-t2',
-    badge: 'Testat 2',
+    id: 'cs-t2-ziffern',
+    badge: 'Testat 2 · Ziffern',
     badgeColor: 'blue',
-    title: 'Methoden, Ziffern, Buchstaben & Palindrome',
-    htmlBefore: `<p class="text-xs text-ide-muted mb-3"><code class="font-mono text-ide-blue">'5' - '0' == 5</code> · <code class="font-mono text-ide-green">char</code> mit <code class="font-mono">==</code> vergleichen, <code class="font-mono text-ide-green">String</code> immer mit <code class="font-mono">.equals()</code> / <code class="font-mono">.equalsIgnoreCase()</code>.</p>`,
-    code: `public static int addiereErsteUndLetzte(int n) {
+    title: 'Erste & letzte Ziffer addieren (2 Wege)',
+    htmlBefore: `<p class="text-xs text-ide-muted mb-3"><code class="font-mono text-ide-blue">'5' - '0' == 5</code> · Beide Wege liefern dasselbe Ergebnis.</p>`,
+    code: `// === Weg 1: Über String & charAt ===
+public static int addiereErsteUndLetzte(int n) {
     String s = "" + Math.abs(n);
     return (s.charAt(0) - '0') + (s.charAt(s.length() - 1) - '0');
 }
 
+// === Weg 2: Rein mathematisch mit % 10 und while ===
+public static int addiereErsteUndLetzteMath(int n) {
+    n = Math.abs(n);
+    int letzte = n % 10;
+    while (n >= 10) n /= 10;
+    return n + letzte;
+}`
+  },
+  {
+    id: 'cs-t2-palindrom',
+    badge: 'Testat 2 · Strings',
+    badgeColor: 'blue',
+    title: 'Palindrom prüfen (2 Wege)',
+    htmlBefore: `<p class="text-xs text-ide-muted mb-3"><code class="font-mono text-ide-green">char</code> mit <code class="font-mono">==</code> vergleichen, <code class="font-mono text-ide-green">String</code> immer mit <code class="font-mono">.equalsIgnoreCase()</code>.</p>`,
+    code: `// === Weg 1: String rückwärts bauen ===
 public static boolean istPalindrom(String text) {
     text = text.replace(" ", "");
     String rev = "";
     for (int i = text.length() - 1; i >= 0; i--) rev += text.charAt(i);
     return text.equalsIgnoreCase(rev);
+}
+
+// === Weg 2: Zwei-Zeiger (ohne neuen String) ===
+public static boolean istPalindromZeiger(String text) {
+    String s = text.replace(" ", "").toLowerCase();
+    for (int l = 0, r = s.length() - 1; l < r; l++, r--) {
+        if (s.charAt(l) != s.charAt(r)) return false;
+    }
+    return true;
 }`
   },
   {
-    id: 'cs-t3',
-    badge: 'Testat 3',
+    id: 'cs-t3-2d',
+    badge: 'Testat 3 · 2D-Arrays',
     badgeColor: 'purple',
-    title: '1D- & 2D-Arrays + Rekursion',
-    htmlBefore: `<p class="text-xs text-ide-muted mb-3">Typische Testat-3-Aufgaben: Vektor-Addition, erste Position suchen (-1 falls nicht da), Zeile mit Max-Summe im 2D-Array, aufsteigend sortiert prüfen &amp; Rekursion mit Abbruchbedingung.</p>`,
-    code: `public static int[] findeReiheMitMaxSumme(int[][] a) {
+    title: '2D-Array: Zeile mit Max-Summe (2 Wege)',
+    htmlBefore: `<p class="text-xs text-ide-muted mb-3">Zeilenweise summieren und das beste <code class="font-mono text-ide-cyan">int[]</code> merken.</p>`,
+    code: `// === Weg 1: Klassische Index-Schleifen ===
+public static int[] findeReiheMitMaxSumme(int[][] a) {
     int maxSumme = Integer.MIN_VALUE;
     int[] best = null;
     for (int i = 0; i < a.length; i++) {
         int summe = 0;
         for (int j = 0; j < a[i].length; j++) summe += a[i][j];
-        if (summe > maxSumme) {
-            maxSumme = summe;
-            best = a[i];
-        }
+        if (summe > maxSumme) { maxSumme = summe; best = a[i]; }
     }
     return best;
 }
 
-public static int quersummeRek(int n) {
-    if (n == 0) return 0;
-    return (n % 10) + quersummeRek(n / 10);
+// === Weg 2: Kompakte for-each-Schleifen ===
+public static int[] findeReiheMitMaxSummeForEach(int[][] a) {
+    int maxSumme = Integer.MIN_VALUE;
+    int[] best = null;
+    for (int[] zeile : a) {
+        int summe = 0;
+        for (int wert : zeile) summe += wert;
+        if (summe > maxSumme) { maxSumme = summe; best = zeile; }
+    }
+    return best;
 }`
   },
   {
-    id: 'cs-t4',
-    badge: 'Testat 4 & Klausur',
+    id: 'cs-t3-rek',
+    badge: 'Testat 3 · Rekursion',
+    badgeColor: 'purple',
+    title: 'Quersumme: Rekursiv vs. Iterativ',
+    htmlBefore: `<p class="text-xs text-ide-muted mb-3">Bei Rekursion immer zuerst den <strong>Basisfall</strong> (<code class="font-mono">n == 0</code>) prüfen.</p>`,
+    code: `// === Weg 1: Rekursiv ===
+public static int quersummeRek(int n) {
+    if (n == 0) return 0;
+    return (n % 10) + quersummeRek(n / 10);
+}
+
+// === Weg 2: Iterativ mit while ===
+public static int quersummeIter(int n) {
+    int sum = 0;
+    while (n > 0) { sum += n % 10; n /= 10; }
+    return sum;
+}`
+  },
+  {
+    id: 'cs-t4-oop',
+    badge: 'Testat 4 · Vererbung',
     badgeColor: 'yellow',
-    title: 'OOP, Vererbung, super() & Objekt-Arrays',
-    htmlBefore: `<p class="text-xs text-ide-muted mb-3">In Miniprojekt 4 &amp; Klausuren oft gefordert: <strong>echte Arrays statt ArrayList</strong> vergrößern (<code class="font-mono text-ide-cyan">Arrays.copyOf</code> oder manuelles Kopieren) und Vererbung mit <code class="font-mono text-ide-green">extends</code> + <code class="font-mono text-ide-green">super(...)</code>.</p>`,
+    title: 'OOP: Vererbung mit extends & super()',
+    htmlBefore: `<p class="text-xs text-ide-muted mb-3"><code class="font-mono text-ide-green">super(...)</code> muss immer die erste Anweisung im Konstruktor der Unterklasse sein.</p>`,
     code: `public class Artikel {
     protected String name;
     protected double preis;
@@ -268,6 +317,21 @@ class Getraenk extends Artikel {
         this.pfand = pfand;
     }
 }`
+  },
+  {
+    id: 'cs-t4-array',
+    badge: 'Testat 4 · Arrays',
+    badgeColor: 'yellow',
+    title: 'Objekt-Array vergrößern ohne ArrayList (2 Wege)',
+    htmlBefore: `<p class="text-xs text-ide-muted mb-3">Wenn <code class="font-mono">ArrayList</code> verboten ist (MP4 / Klausur).</p>`,
+    code: `// === Weg 1: Manuelles Kopieren ===
+Artikel[] neu = new Artikel[alt.length + 1];
+for (int i = 0; i < alt.length; i++) neu[i] = alt[i];
+neu[alt.length] = neuerArtikel;
+
+// === Weg 2: Arrays.copyOf ===
+Artikel[] neu2 = java.util.Arrays.copyOf(alt, alt.length + 1);
+neu2[alt.length] = neuerArtikel;`
   },
   {
     id: 'cs-jack',

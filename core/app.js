@@ -1158,9 +1158,13 @@ function loadCurrentTaskIntoWorkspace() {
   const solBox = document.getElementById('ws-solution-actions');
   const solPre = document.getElementById('ws-inline-solution');
   solPre.classList.add('hidden');
-  solPre.innerHTML = isTheory
-    ? escapeHtml(`Lösung: ${task.sampleAnswer}\n\nErklärung: ${task.explanation}`)
-    : highlightJava(JavaFormatter.format(task.solution || ''));
+  state.activeSolutionIdx = 0;
+  if (isTheory) {
+    document.getElementById('ws-solution-tabs')?.classList.add('hidden');
+    solPre.innerHTML = escapeHtml(`Lösung: ${task.sampleAnswer}\n\nErklärung: ${task.explanation}`);
+  } else {
+    renderSolutionTabsAndCode(task);
+  }
   solBox.classList.toggle('hidden', !showSol);
 
   if (isTheory) {
@@ -1465,10 +1469,45 @@ function formatVal(v) { return Array.isArray(v) ? JSON.stringify(v) : (typeof v 
 function toggleHint() { const el = document.getElementById('ws-task-hint'); document.getElementById('ws-hint-arrow').textContent = el.classList.toggle('hidden') ? '▾' : '▴'; }
 function toggleInlineSolution() { document.getElementById('ws-inline-solution').classList.toggle('hidden'); }
 
+function renderSolutionTabsAndCode(task) {
+  const tabsEl = document.getElementById('ws-solution-tabs');
+  const solPre = document.getElementById('ws-inline-solution');
+  const list = (typeof AltSolutions !== 'undefined')
+    ? AltSolutions.getSolutionsForTask(task)
+    : [{ label: 'Standard', code: task.solution || '' }];
+  const idx = Math.min(state.activeSolutionIdx || 0, Math.max(0, list.length - 1));
+  state.activeSolutionIdx = idx;
+  if (tabsEl) {
+    if (list.length > 1) {
+      tabsEl.classList.remove('hidden');
+      tabsEl.innerHTML = list.map((s, i) => `
+        <button type="button" onclick="selectSolutionVariant(${i})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+          i === idx ? 'bg-ide-purple text-[#0d0f17] border-ide-purple font-bold' : 'bg-ide-bg text-ide-muted hover:text-white border-ide-border'
+        }">${escapeHtml(s.label)}</button>`).join('') +
+        `<span class="ml-auto text-[10px] text-ide-muted self-center">Alle korrekten Wege werden akzeptiert</span>`;
+    } else {
+      tabsEl.classList.add('hidden');
+    }
+  }
+  if (solPre && list[idx]) {
+    solPre.innerHTML = highlightJava(JavaFormatter.format(list[idx].code || ''));
+  }
+}
+
+function selectSolutionVariant(idx) {
+  state.activeSolutionIdx = idx;
+  const { task } = getCurrentTaskAndKey();
+  if (task) renderSolutionTabsAndCode(task);
+}
+
 function loadCurrentSolutionIntoEditor() {
   const { task } = getCurrentTaskAndKey();
   if (task.kind === 'theory') return;
-  const val = JavaFormatter.format(task.solution);
+  const list = (typeof AltSolutions !== 'undefined')
+    ? AltSolutions.getSolutionsForTask(task)
+    : [{ code: task.solution || '' }];
+  const chosen = list[state.activeSolutionIdx || 0] || list[0];
+  const val = JavaFormatter.format((chosen && chosen.code) || task.solution || '');
   if (typeof EditorBridge !== 'undefined' && EditorBridge.isActive()) EditorBridge.setValue(val);
   else document.getElementById('code-editor').value = val;
   saveCurrentEditorCode();

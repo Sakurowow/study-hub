@@ -43,17 +43,30 @@ Character.isDigit(c) / Character.isLetter(c) / Character.toLowerCase(c)`,
       },
       {
         category: 'Arrays & Rekursion',
-        badge: 'Arrays & 2D-Matrix',
+        badge: '2D-Matrix',
         badgeColor: 'green',
-        title: '1D/2D-Array-Patterns & Rekursions-Schema',
+        title: '2D-Matrix-Muster & Diagonalen',
         code: `// 2D-Matrix durchlaufen (Zeilen i, Spalten j):
 for (int i = 0; i < m.length; i++) {
     for (int j = 0; j < m[i].length; j++) {
         // Hauptdiagonale: i == j | Nebendiagonale: i + j == m.length - 1
     }
-}
-// Rekursion: IMMER 1. Basisfall, 2. rekursiver Schritt:
-int fak(int n) { return (n <= 1) ? 1 : n * fak(n - 1); }`,
+}`,
+      },
+      {
+        category: 'Arrays & Rekursion',
+        badge: 'Rekursion',
+        badgeColor: 'green',
+        title: 'Fakultät: Rekursiv vs. Iterativ (2 Wege)',
+        code: `// === Weg 1: Rekursiv ===
+int fakRek(int n) { return (n <= 1) ? 1 : n * fakRek(n - 1); }
+
+// === Weg 2: Iterativ ===
+int fakIter(int n) {
+    int res = 1;
+    for (int i = 2; i <= n; i++) res *= i;
+    return res;
+}`,
       },
       {
         category: 'OOP & Architektur',
