@@ -7,10 +7,10 @@
   'use strict';
 
   const CLOUD_URL_KEY = 'study_hub_cloud_url_v1';
-  const CLOUD_DEFAULT_URL = ''; // Optional fest eintragen, z.B. 'https://dein-projekt.europe-west1.firebasedatabase.app'
+  const CLOUD_DEFAULT_URL = 'https://study-hub-e29a5-default-rtdb.europe-west1.firebasedatabase.app';
 
   let pushTimer = null;
-  let lastStatus = { state: 'idle', msg: 'Lokal gespeichert' };
+  let lastStatus = { state: 'ready', msg: 'Cloud-Server verbunden' };
 
   function getEndpoint() {
     try {
