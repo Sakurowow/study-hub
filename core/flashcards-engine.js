@@ -9,10 +9,15 @@
 const FlashcardsHub = (function () {
   const PROGRESS_KEY = 'study_hub_fc_progress_v8';
   const CUSTOM_KEY = 'study_hub_fc_custom_v8';
+  const STACK_KEY = 'study_hub_fc_stack_v1';
   const DAY_MS = 24 * 60 * 60 * 1000;
 
   let customCards = [];
   let progress = {}; // { cardId: { repetitions, interval, easeFactor, nextReviewAt, known, seen } }
+  const activeTopics = new Set(); // Opt-in SM-2 stack: "subjectId::topic"
+  let newPerDay = 20; // 10 | 20 | 30 | 0 (0 = Alle)
+  let newSeenToday = { date: '', count: 0 };
+  let stackManagerOpen = null; // null = auto (open if activeTopics.size === 0)
 
   // Selection & filter state: Set of "subjectId::topic"
   const selectedTopics = new Set();
@@ -153,12 +158,26 @@ const FlashcardsHub = (function () {
     };
   }
 
+  function todayKey() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
   function load() {
+    activeTopics.clear();
+    newPerDay = 20;
+    newSeenToday = { date: todayKey(), count: 0 };
     if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile && ProfileEngine.getActiveProfile()) {
       const data = ProfileEngine.getProfileData();
       const rawProgress = (data && data.fcProgress && typeof data.fcProgress === 'object') ? data.fcProgress : {};
       progress = migrateProgressMap(rawProgress);
       customCards = (data && Array.isArray(data.fcCustom)) ? [...data.fcCustom] : [];
+      if (data && Array.isArray(data.activeFlashcardTopics)) {
+        data.activeFlashcardTopics.forEach(k => activeTopics.add(k));
+      }
+      if (data && typeof data.fcNewPerDay === 'number') newPerDay = data.fcNewPerDay;
+      if (data && data.fcNewSeenToday && data.fcNewSeenToday.date === todayKey()) {
+        newSeenToday = { date: todayKey(), count: Number(data.fcNewSeenToday.count) || 0 };
+      }
       return;
     }
     try {
@@ -171,6 +190,24 @@ const FlashcardsHub = (function () {
     } catch (e) {
       customCards = [];
     }
+    try {
+      const st = JSON.parse(localStorage.getItem(STACK_KEY) || '{}');
+      if (Array.isArray(st.activeFlashcardTopics)) st.activeFlashcardTopics.forEach(k => activeTopics.add(k));
+      if (typeof st.fcNewPerDay === 'number') newPerDay = st.fcNewPerDay;
+      if (st.fcNewSeenToday && st.fcNewSeenToday.date === todayKey()) newSeenToday = st.fcNewSeenToday;
+    } catch (e) {}
+  }
+
+  function saveStackPrefs() {
+    const payload = {
+      activeFlashcardTopics: Array.from(activeTopics),
+      fcNewPerDay: newPerDay,
+      fcNewSeenToday: newSeenToday,
+    };
+    if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile && ProfileEngine.getActiveProfile()) {
+      ProfileEngine.saveProfileData(payload);
+    }
+    try { localStorage.setItem(STACK_KEY, JSON.stringify(payload)); } catch (e) {}
   }
 
   function saveProgress() {
@@ -225,15 +262,42 @@ const FlashcardsHub = (function () {
     return out;
   }
 
-  function getDueCount(subjectId = 'all') {
+  function hasActiveStack() {
+    return activeTopics.size > 0;
+  }
+
+  function getDueSummary(subjectId = 'all') {
     const now = Date.now();
+    if (activeTopics.size === 0) {
+      return { hasActiveStack: false, activeTopicCount: 0, dueReviews: 0, newAvailable: 0, dueTotal: 0 };
+    }
     const cards = getAllCards();
-    let count = 0;
+    let dueReviews = 0;
+    let newPool = 0;
     for (const c of cards) {
       if (subjectId && subjectId !== 'all' && c.subjectId !== subjectId) continue;
-      if (isCardDue(c.id, now)) count++;
+      if (!activeTopics.has(`${c.subjectId}::${c.topic}`)) continue;
+      const e = getEntry(c.id);
+      if (e.repetitions === 0 && e.seen === 0) {
+        newPool++;
+      } else if (!e.nextReviewAt || e.nextReviewAt <= now) {
+        dueReviews++;
+      }
     }
-    return count;
+    const seenCount = newSeenToday.date === todayKey() ? newSeenToday.count : 0;
+    const remLimit = newPerDay === 0 ? newPool : Math.max(0, newPerDay - seenCount);
+    const newAvailable = Math.min(newPool, remLimit);
+    return {
+      hasActiveStack: true,
+      activeTopicCount: activeTopics.size,
+      dueReviews,
+      newAvailable,
+      dueTotal: dueReviews + newAvailable,
+    };
+  }
+
+  function getDueCount(subjectId = 'all') {
+    return getDueSummary(subjectId).dueTotal;
   }
 
   function getGroupedTopics() {
@@ -414,35 +478,36 @@ const FlashcardsHub = (function () {
   }
 
   function startSession(shuffle = true) {
-    const cards = [...getMatchingCards()];
-    if (cards.length === 0) {
-      showToast('Keine Karten für diese Auswahl gefunden.', 'warn');
-      return;
-    }
+    let cards = [...getMatchingCards()];
 
-    if (sessionMode === 'sm2') {
+    if (sessionMode === 'sm2' && selectedTopics.size === 0) {
+      if (activeTopics.size === 0) {
+        showToast('Noch kein Lernstapel gewählt — aktiviere oben Themen oder nutze Freies Üben.', 'warn');
+        return;
+      }
+      cards = cards.filter(c => activeTopics.has(`${c.subjectId}::${c.topic}`));
       const now = Date.now();
       const overdue = [];
       const unseen = [];
-      const upcoming = [];
-
       for (const c of cards) {
         const entry = getEntry(c.id);
-        if (!entry.nextReviewAt) {
-          unseen.push(c);
-        } else if (entry.nextReviewAt <= now) {
-          overdue.push(c);
-        } else {
-          upcoming.push(c);
-        }
+        if (entry.repetitions === 0 && entry.seen === 0) unseen.push(c);
+        else if (!entry.nextReviewAt || entry.nextReviewAt <= now) overdue.push(c);
       }
-
       overdue.sort((a, b) => getEntry(a.id).nextReviewAt - getEntry(b.id).nextReviewAt);
       if (shuffle) shuffleArray(unseen);
-      upcoming.sort((a, b) => getEntry(a.id).nextReviewAt - getEntry(b.id).nextReviewAt);
-
-      sessionDeck = [...overdue, ...unseen, ...upcoming];
+      const seenCount = newSeenToday.date === todayKey() ? newSeenToday.count : 0;
+      const limit = newPerDay === 0 ? unseen.length : Math.max(0, newPerDay - seenCount);
+      sessionDeck = [...overdue, ...unseen.slice(0, limit)];
+      if (sessionDeck.length === 0) {
+        showToast('Alle fälligen Karten für heute erledigt!', 'success');
+        return;
+      }
     } else {
+      if (cards.length === 0) {
+        showToast('Keine Karten für diese Auswahl gefunden.', 'warn');
+        return;
+      }
       sessionDeck = shuffle ? shuffleArray(cards) : cards;
     }
 
@@ -472,6 +537,12 @@ const FlashcardsHub = (function () {
     if (![1, 3, 4, 5].includes(quality)) quality = 4;
 
     const card = sessionDeck[sessionIdx];
+    const prevEntry = getEntry(card.id);
+    if (prevEntry.repetitions === 0 && prevEntry.seen === 0) {
+      if (newSeenToday.date !== todayKey()) newSeenToday = { date: todayKey(), count: 0 };
+      newSeenToday.count++;
+      saveStackPrefs();
+    }
     progress[card.id] = sm2Schedule(progress[card.id], quality);
     saveProgress();
 
@@ -635,6 +706,36 @@ const FlashcardsHub = (function () {
     return bar;
   }
 
+  function toggleActiveTopic(subjectId, topic) {
+    const key = `${subjectId}::${topic}`;
+    if (activeTopics.has(key)) activeTopics.delete(key);
+    else activeTopics.add(key);
+    saveStackPrefs();
+    render();
+  }
+
+  function toggleActiveSubject(subjectId) {
+    const groups = getGroupedTopics();
+    const grp = groups.find(g => g.subjectId === subjectId);
+    if (!grp) return;
+    const keys = Array.from(grp.topics.keys()).map(t => `${subjectId}::${t}`);
+    const allIn = keys.length > 0 && keys.every(k => activeTopics.has(k));
+    keys.forEach(k => (allIn ? activeTopics.delete(k) : activeTopics.add(k)));
+    saveStackPrefs();
+    render();
+  }
+
+  function setNewPerDay(n) {
+    newPerDay = Number(n) || 0;
+    saveStackPrefs();
+    render();
+  }
+
+  function toggleStackManager() {
+    stackManagerOpen = !(stackManagerOpen === null ? activeTopics.size === 0 : stackManagerOpen);
+    render();
+  }
+
   function render() {
     const setupEl = document.getElementById('fc-setup-panel');
     const sessEl = document.getElementById('fc-session-panel');
@@ -661,8 +762,11 @@ const FlashcardsHub = (function () {
 
     const allCards = getAllCards();
     const knownTotal = allCards.filter(c => isCardKnown(c.id)).length;
-    const dueTotal = getDueCount('all');
+    const dueSum = getDueSummary('all');
+    const dueTotal = dueSum.dueTotal;
     const matching = getMatchingCards();
+    const groups = getGroupedTopics();
+    const isStackOpen = stackManagerOpen === null ? activeTopics.size === 0 : stackManagerOpen;
 
     const statsEl = document.getElementById('fc-global-stats');
     if (statsEl) statsEl.textContent = `${knownTotal} / ${allCards.length} gewusst`;
@@ -677,26 +781,82 @@ const FlashcardsHub = (function () {
 
     const sm2Bar = ensureSm2Bar(setupEl);
     sm2Bar.innerHTML = `
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="px-3.5 py-2 rounded-xl bg-ide-blue/15 border border-ide-blue/40 text-ide-blue text-xs sm:text-sm font-bold flex items-center gap-2">
-          <span>📅</span>
-          <span>Heute fällig: <strong class="font-mono text-white">${dueTotal}</strong> Karten</span>
+      <div class="w-full space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            ${dueSum.hasActiveStack
+              ? `<div class="px-3.5 py-2 rounded-xl bg-ide-blue/15 border border-ide-blue/40 text-ide-blue text-xs sm:text-sm font-bold flex items-center gap-2">
+                  <span>Heute fällig: <strong class="font-mono text-white">${dueTotal}</strong> Karten</span>
+                  <span class="text-[11px] font-normal text-ide-muted">(${dueSum.dueReviews} Wiederh. · ${dueSum.newAvailable} Neue)</span>
+                </div>`
+              : `<div class="px-3.5 py-2 rounded-xl bg-ide-bg border border-ide-border text-ide-muted text-xs">
+                  Noch kein Stapel gewählt — wähle Themen für SM-2 oder nutze Freies Üben.
+                </div>`
+            }
+            <div class="flex items-center gap-1.5 bg-ide-bg p-1 rounded-xl border border-ide-border">
+              <button onclick="FlashcardsHub.setSessionMode('sm2')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                sessionMode === 'sm2' ? 'bg-ide-blue text-white shadow' : 'text-ide-muted hover:text-white'
+              }">SM-2 Stapel</button>
+              <button onclick="FlashcardsHub.setSessionMode('shuffle')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                sessionMode === 'shuffle' ? 'bg-ide-purple text-white shadow' : 'text-ide-muted hover:text-white'
+              }">Freies Üben / Mix</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="text-[11px] text-ide-muted flex items-center gap-1.5">
+              <span>Neue/Tag:</span>
+              <select onchange="FlashcardsHub.setNewPerDay(this.value)" class="bg-ide-bg border border-ide-border rounded-lg px-2 py-1 text-xs text-white">
+                ${[10, 20, 30, 0].map(v => `<option value="${v}" ${newPerDay === v ? 'selected' : ''}>${v === 0 ? 'Alle' : v}</option>`).join('')}
+              </select>
+            </label>
+            <button onclick="FlashcardsHub.toggleStackManager()" class="px-3 py-1.5 rounded-xl bg-ide-bg hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white transition">
+              Mein Lernstapel (${activeTopics.size}) ${isStackOpen ? '▴' : '▾'}
+            </button>
+          </div>
         </div>
-        <div class="flex items-center gap-1.5 bg-ide-bg p-1 rounded-xl border border-ide-border">
-          <button onclick="FlashcardsHub.setSessionMode('sm2')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-            sessionMode === 'sm2' ? 'bg-ide-blue text-white shadow' : 'text-ide-muted hover:text-white'
-          }">Fällige zuerst (SM-2)</button>
-          <button onclick="FlashcardsHub.setSessionMode('shuffle')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-            sessionMode === 'shuffle' ? 'bg-ide-purple text-white shadow' : 'text-ide-muted hover:text-white'
-          }">Alle mischen</button>
+
+        ${isStackOpen ? `
+          <div class="rounded-xl bg-ide-bg/80 border border-ide-border p-3.5 space-y-2.5">
+            <div class="text-xs font-bold text-white">Mein Lernstapel verwalten <span class="text-[11px] font-normal text-ide-muted">(Opt-in für SM-2 · Fortschritt bleibt beim Abwählen erhalten)</span></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${groups.map(g => {
+                const topicEntries = Array.from(g.topics.entries());
+                const activeCount = topicEntries.filter(([t]) => activeTopics.has(`${g.subjectId}::${t}`)).length;
+                const allIn = topicEntries.length > 0 && activeCount === topicEntries.length;
+                return `
+                  <details class="rounded-xl bg-ide-surface border border-ide-border p-2.5 text-xs">
+                    <summary class="cursor-pointer flex items-center justify-between gap-2 font-semibold text-white">
+                      <label class="flex items-center gap-2 cursor-pointer" onclick="event.stopPropagation()">
+                        <input type="checkbox" ${allIn ? 'checked' : ''} onchange="FlashcardsHub.toggleActiveSubject('${g.subjectId}')" class="accent-[#FF4FA0]" />
+                        <span>${escapeHtml(g.subjectName)}</span>
+                      </label>
+                      <span class="text-[11px] font-mono text-ide-muted">${activeCount}/${topicEntries.length}</span>
+                    </summary>
+                    <div class="mt-2 pt-2 border-t border-ide-border/60 space-y-1 max-h-40 overflow-y-auto">
+                      ${topicEntries.map(([topic, cnt]) => {
+                        const checked = activeTopics.has(`${g.subjectId}::${topic}`);
+                        return `
+                          <label class="flex items-center justify-between gap-2 px-1.5 py-1 rounded hover:bg-ide-bg cursor-pointer">
+                            <span class="flex items-center gap-2 min-w-0">
+                              <input type="checkbox" ${checked ? 'checked' : ''} onchange="FlashcardsHub.toggleActiveTopic('${g.subjectId}', '${topic.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}')" class="accent-[#19C3C0]" />
+                              <span class="truncate text-ide-text">${escapeHtml(topic)}</span>
+                            </span>
+                            <span class="text-[10px] font-mono text-ide-muted shrink-0">(${cnt})</span>
+                          </label>`;
+                      }).join('')}
+                    </div>
+                  </details>`;
+              }).join('')}
+            </div>
+          </div>` : ''}
+
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <input id="fc-search-input" type="search" value="${escapeHtml(searchQuery)}"
+            oninput="FlashcardsHub.setSearchQuery(this.value)"
+            placeholder="Thema oder Begriff filtern..."
+            class="w-full sm:w-56 bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5 text-xs text-white placeholder-ide-muted focus:outline-none focus:border-ide-blue" />
+          ${searchQuery ? `<button onclick="FlashcardsHub.setSearchQuery('')" class="px-2 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-muted hover:text-white">✕</button>` : ''}
         </div>
-      </div>
-      <div class="flex items-center gap-2 w-full sm:w-auto">
-        <input id="fc-search-input" type="search" value="${escapeHtml(searchQuery)}"
-          oninput="FlashcardsHub.setSearchQuery(this.value)"
-          placeholder="Thema oder Begriff filtern..."
-          class="w-full sm:w-56 bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5 text-xs text-white placeholder-ide-muted focus:outline-none focus:border-ide-blue" />
-        ${searchQuery ? `<button onclick="FlashcardsHub.setSearchQuery('')" class="px-2 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-muted hover:text-white">✕</button>` : ''}
       </div>
     `;
 
@@ -778,6 +938,12 @@ const FlashcardsHub = (function () {
     render,
     getAllCards,
     getDueCount,
+    getDueSummary,
+    hasActiveStack,
+    toggleActiveTopic,
+    toggleActiveSubject,
+    setNewPerDay,
+    toggleStackManager,
     sm2Schedule,
     setSessionMode,
     setSearchQuery,

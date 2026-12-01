@@ -3045,9 +3045,15 @@ function renderHomeView() {
   const avgExamDisplay = (typeof metrics.avgExamScore === 'number') ? `${metrics.avgExamScore}%` : '–';
   const fcQuoteDisplay = (typeof metrics.flashcardHitRate === 'number') ? `${metrics.flashcardHitRate}%` : '–';
   const streakDisplay = `${metrics.streak || 0} ${(metrics.streak === 1) ? 'Tag' : 'Tage'}`;
-  const dueCount = (typeof FlashcardsHub !== 'undefined' && typeof FlashcardsHub.getDueCount === 'function')
+  const hasStack = (typeof FlashcardsHub !== 'undefined' && typeof FlashcardsHub.hasActiveStack === 'function')
+    ? FlashcardsHub.hasActiveStack()
+    : false;
+  const dueCount = (hasStack && typeof FlashcardsHub !== 'undefined' && typeof FlashcardsHub.getDueCount === 'function')
     ? FlashcardsHub.getDueCount(state.globalSubjectFilter || state.globalSubject || 'all')
     : 0;
+  const tagesMixSub = !hasStack
+    ? 'Noch kein Stapel gewählt — optional Themen aktivieren'
+    : (dueCount > 0 ? `Heute fällig: ${dueCount} Karten` : 'Alles erledigt für heute');
   const nextStepHtml = (typeof LearningPath !== 'undefined' && typeof LearningPath.renderNextStepWidget === 'function')
     ? (LearningPath.renderNextStepWidget(activeSubject()?.id) || '')
     : '';
@@ -3135,7 +3141,7 @@ function renderHomeView() {
           </div>
           <div>
             <div class="text-base font-bold text-white">Tages-Mix</div>
-            <div class="text-xs text-ide-muted mt-1">Heute fällig: ${dueCount} Karten</div>
+            <div class="text-xs text-ide-muted mt-1">${tagesMixSub}</div>
           </div>
         </button>
 
