@@ -2528,6 +2528,7 @@ function renderLecturesView() {
       </div>
 
       <div class="p-5 sm:p-6 space-y-5">
+        <div id="lecture-ai-slides"></div>
         <div class="rounded-xl bg-ide-blue/10 border border-ide-blue/30 p-4">
           <div class="text-xs font-bold text-ide-blue mb-2">🎯 Lernziele dieser Vorlesung</div>
           <ul class="space-y-1 text-xs sm:text-sm text-ide-text/90 list-disc pl-5">
@@ -2553,6 +2554,9 @@ function renderLecturesView() {
       </div>
     </div>`;
 
+  if (typeof AiSlides !== 'undefined') {
+    AiSlides.renderInto(document.getElementById('lecture-ai-slides'), active, subj);
+  }
   if (typeof SlideViewer !== 'undefined') {
     SlideViewer.renderInto(document.getElementById('lecture-slide-viewer'), active);
   }
