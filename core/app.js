@@ -1792,37 +1792,52 @@ const lineNumbersEl = document.getElementById('editor-line-numbers');
 
 function switchBottomTab(tab) {
   activeBottomTab = tab;
-  ['terminal', 'problems', 'debugger'].forEach(t => {
+  ['terminal', 'inspect', 'problems', 'debugger'].forEach(t => {
     document.getElementById(`panel-${t}`)?.classList.toggle('hidden', t !== tab);
     const btn = document.getElementById(`btab-${t}`);
     if (btn) btn.className = t === tab
       ? 'px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 bg-ide-bg text-white border border-ide-border'
       : 'px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 text-ide-muted hover:text-white';
   });
+  if (tab === 'inspect' && typeof JavaConsole !== 'undefined' && JavaConsole.renderInspectPanel) {
+    JavaConsole.renderInspectPanel('panel-inspect');
+  }
+}
+
+function updateCursorStatus() {
+  const posEl = document.getElementById('editor-cursor-pos');
+  if (!posEl || !codeEditorEl) return;
+  const pos = codeEditorEl.selectionStart || 0;
+  const before = (codeEditorEl.value || '').slice(0, pos);
+  const lines = before.split('\n');
+  posEl.textContent = `Zeile ${lines.length}, Spalte ${lines[lines.length - 1].length + 1}`;
 }
 
 function updateLineNumbers() {
-  const linesCount = Math.max(codeEditorEl.value.split('\n').length, 16);
-  const bps = JavaDebugger.getBreakpoints();
-  const dbgLine = JavaDebugger.getCurrentStep()?.line || -1;
-  const diagByLine = new Map();
-  currentDiagnostics.forEach(d => { const p = diagByLine.get(d.line); if (!p || d.severity === 'error') diagByLine.set(d.line, d.severity); });
+  if (!lineNumbersEl || !codeEditorEl) return;
+  try {
+    const linesCount = Math.max((codeEditorEl.value || '').split('\n').length, 16);
+    const bps = (typeof JavaDebugger !== 'undefined' && JavaDebugger.getBreakpoints) ? JavaDebugger.getBreakpoints() : new Set();
+    const dbgLine = (typeof JavaDebugger !== 'undefined' && JavaDebugger.getCurrentStep) ? (JavaDebugger.getCurrentStep()?.line || -1) : -1;
+    const diagByLine = new Map();
+    (currentDiagnostics || []).forEach(d => { const p = diagByLine.get(d.line); if (!p || d.severity === 'error') diagByLine.set(d.line, d.severity); });
 
-  let html = '';
-  for (let i = 1; i <= linesCount; i++) {
-    const hasBp = bps.has(i), sev = diagByLine.get(i), isDbg = i === dbgLine;
-    let rowCls = 'gutter-row';
-    if (isDbg) rowCls += ' gutter-row-dbg';
-    else if (sev === 'error') rowCls += ' gutter-row-err';
-    else if (sev === 'warning') rowCls += ' gutter-row-warn';
-    const dot = hasBp ? '<span class="bp-dot bg-ide-red"></span>'
-      : (isDbg ? '<span class="bp-dot bg-ide-orange"></span>'
-      : (sev === 'error' ? '<span class="bp-dot bg-ide-red/80"></span>'
-      : (sev === 'warning' ? '<span class="bp-dot bg-ide-yellow/80"></span>' : '<span class="bp-dot"></span>')));
-    html += `<div class="${rowCls}" onclick="toggleEditorBreakpoint(${i})">${dot}<span>${i}</span></div>`;
-  }
-  lineNumbersEl.innerHTML = html;
-  lineNumbersEl.scrollTop = codeEditorEl.scrollTop;
+    let html = '';
+    for (let i = 1; i <= linesCount; i++) {
+      const hasBp = bps.has(i), sev = diagByLine.get(i), isDbg = i === dbgLine;
+      let rowCls = 'gutter-row';
+      if (isDbg) rowCls += ' gutter-row-dbg';
+      else if (sev === 'error') rowCls += ' gutter-row-err';
+      else if (sev === 'warning') rowCls += ' gutter-row-warn';
+      const dot = hasBp ? '<span class="bp-dot bg-ide-red"></span>'
+        : (isDbg ? '<span class="bp-dot bg-ide-orange"></span>'
+        : (sev === 'error' ? '<span class="bp-dot bg-ide-red/80"></span>'
+        : (sev === 'warning' ? '<span class="bp-dot bg-ide-yellow/80"></span>' : '<span class="bp-dot"></span>')));
+      html += `<div class="${rowCls}" onclick="toggleEditorBreakpoint(${i})">${dot}<span>${i}</span></div>`;
+    }
+    lineNumbersEl.innerHTML = html;
+    lineNumbersEl.scrollTop = codeEditorEl.scrollTop;
+  } catch (_) {}
 }
 
 function runLiveLinter() {
@@ -1911,8 +1926,17 @@ function renderDebuggerPanel(finished = false) {
           <span class="${changed ? 'text-ide-green font-bold' : 'text-ide-text'} truncate">${escapeHtml(valStr)}${changed ? ' ●' : ''}</span>
         </div>`;
       }).join('') + '</div>';
-  const codeLineHtml = st.step.codeLine !== undefined
-    ? `<div class="px-2.5 py-1.5 rounded-lg bg-ide-orange/10 border border-ide-orange/35 text-xs font-mono text-ide-text truncate"><span class="text-ide-orange font-bold mr-2">Z.${st.step.line} →</span>${escapeHtml(st.step.codeLine.trim())}</div>`
+  const allLines = (codeEditorEl?.value || '').split('\n');
+  const ln = st.step.line;
+  const ctxLines = [ln - 1, ln, ln + 1].filter(n => n >= 1 && n <= allLines.length).map(n => {
+    const active = n === ln;
+    return `<div class="px-2 py-0.5 flex gap-2 ${active ? 'bg-ide-orange/15 text-white font-bold' : 'text-ide-muted'}">
+      <span class="w-6 text-right shrink-0 ${active ? 'text-ide-orange' : ''}">${active ? '▶' : ''}${n}</span>
+      <span class="truncate">${escapeHtml(allLines[n - 1] || '')}</span>
+    </div>`;
+  }).join('');
+  const codeLineHtml = ctxLines
+    ? `<div class="rounded-lg bg-ide-surface border border-ide-border overflow-hidden text-xs font-mono">${ctxLines}</div>`
     : '';
   const bpChips = (st.breakpoints && st.breakpoints.length)
     ? `<div class="flex flex-wrap items-center gap-1.5 text-[10px] pt-1"><span class="text-ide-muted">Breakpoints:</span>${st.breakpoints.map(ln => `<button onclick="toggleEditorBreakpoint(${ln});renderDebuggerPanel();" class="px-1.5 py-0.5 rounded bg-ide-red/15 text-ide-red border border-ide-red/35 font-mono hover:bg-ide-red/25">🔴 Z.${ln} ✕</button>`).join('')}</div>`
@@ -1973,6 +1997,8 @@ if (quizTextInputEl) {
   });
 }
 codeEditorEl.addEventListener('scroll', () => { lineNumbersEl.scrollTop = codeEditorEl.scrollTop; });
+codeEditorEl.addEventListener('keyup', updateCursorStatus);
+codeEditorEl.addEventListener('click', updateCursorStatus);
 codeEditorEl.addEventListener('keydown', (e) => {
   if (JavaAutocomplete.handleKeyDown(e)) return;
   const start = codeEditorEl.selectionStart, end = codeEditorEl.selectionEnd, val = codeEditorEl.value;

@@ -71,35 +71,27 @@
     }
     el.dataset.jcMounted = '1';
     el.innerHTML = `
-      <div class="flex flex-col h-[280px]">
-        <!-- Top Quick-Bar -->
-        <div class="px-3 py-1.5 border-b border-ide-border bg-ide-elevated/40 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
-          <div class="flex items-center gap-1 flex-wrap">
-            <button onclick="JavaConsole.execInput(':run')" class="px-2 py-0.5 rounded bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue border border-ide-blue/30 font-bold">:run</button>
-            <button onclick="JavaConsole.execInput(':methods')" class="px-2 py-0.5 rounded bg-ide-purple/15 hover:bg-ide-purple/25 text-ide-purple border border-ide-purple/30 font-bold">:methods</button>
-            <button onclick="JavaConsole.execInput(':vars')" class="px-2 py-0.5 rounded bg-ide-cyan/15 hover:bg-ide-cyan/25 text-ide-cyan border border-ide-cyan/30 font-bold">:vars</button>
-            <button onclick="JavaConsole.execInput(':inspect')" class="px-2 py-0.5 rounded bg-ide-yellow/15 hover:bg-ide-yellow/25 text-ide-yellow border border-ide-yellow/30 font-bold">:inspect</button>
-            <button onclick="JavaConsole.execInput(':help')" class="px-2 py-0.5 rounded bg-ide-bg hover:bg-ide-hover text-ide-muted border border-ide-border font-bold">:help</button>
-          </div>
-          <div class="flex items-center gap-2">
-            <label class="flex items-center gap-1 text-ide-muted cursor-pointer">
-              <input id="jc-autoclear" type="checkbox" ${state.autoClear ? 'checked' : ''} onchange="JavaConsole.toggleAutoClear(this.checked)" class="accent-[#2de2e6]" />
-              <span>Auto-Clear</span>
-            </label>
-            <button onclick="JavaConsole.copyLastOutput()" class="px-2 py-0.5 rounded bg-ide-bg hover:bg-ide-hover text-ide-muted hover:text-white border border-ide-border">📋 Kopieren</button>
-          </div>
-        </div>
-
+      <div class="flex flex-col h-[260px]">
         <!-- Scrollable Log -->
-        <div id="jc-log-box" class="flex-1 overflow-y-auto p-3 space-y-1 font-mono text-xs leading-relaxed bg-ide-bg"></div>
+        <div id="jc-log-box" class="flex-1 overflow-y-auto p-3.5 space-y-2 font-mono text-xs leading-relaxed bg-ide-bg"></div>
 
-        <!-- REPL Input -->
-        <div class="px-3 py-2 border-t border-ide-border bg-ide-surface/90 flex items-center gap-2">
+        <!-- Clean REPL Input -->
+        <div class="px-3 py-2 border-t border-ide-border bg-ide-surface/90 flex items-center gap-2 shrink-0">
           <span class="font-mono text-xs font-bold text-ide-cyan shrink-0">java&gt;</span>
           <input id="jc-repl-input" type="text" spellcheck="false" autocomplete="off"
-            placeholder="Ausdruck, Methode (z.B. Math.pow(2,10)) oder :help — ↑/↓ Verlauf · Tab Autocomplete"
-            class="flex-1 bg-transparent text-xs font-mono text-white placeholder:text-ide-muted/50 focus:outline-none" />
-          <button onclick="JavaConsole.submitRepl()" class="px-2.5 py-1 rounded-lg bg-ide-cyan/20 hover:bg-ide-cyan/30 text-ide-cyan text-[11px] font-bold border border-ide-cyan/40">↵</button>
+            placeholder="Java-Ausdruck, Methode oder :help (↑/↓ Verlauf · Tab Autocomplete)"
+            class="flex-1 min-w-0 bg-transparent text-xs font-mono text-white placeholder:text-ide-muted/50 focus:outline-none" />
+          <select onchange="if(this.value){JavaConsole.execInput(this.value);this.value='';}"
+            class="bg-ide-bg border border-ide-border rounded-lg px-2 py-1 text-[11px] font-sans text-ide-muted hover:text-white cursor-pointer focus:outline-none">
+            <option value="">Befehle ▾</option>
+            <option value=":run">▶ :run</option>
+            <option value=":methods">🧩 :methods</option>
+            <option value=":vars">📦 :vars</option>
+            <option value=":inspect">🔍 :inspect</option>
+            <option value=":reset">↺ :reset</option>
+            <option value=":help">📘 :help</option>
+          </select>
+          <button onclick="JavaConsole.submitRepl()" class="px-2.5 py-1 rounded-lg bg-ide-cyan/20 hover:bg-ide-cyan/30 text-ide-cyan text-[11px] font-bold border border-ide-cyan/40 shrink-0">↵</button>
         </div>
       </div>
     `;
@@ -395,12 +387,68 @@
     execInput(val);
   }
 
+  function renderInspectPanel(targetId = 'panel-inspect') {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const { code } = getEditorContext();
+    const classes = [...code.matchAll(/\bclass\s+([A-Za-z_]\w*)/g)].map(m => m[1]);
+    const methods = extractMethods(code);
+    const loops = (code.match(/\b(for|while)\s*\(/g) || []).length;
+    const scanners = (code.match(/new\s+Scanner\s*\(/g) || []).length;
+    const hasArrayList = /\bArrayList\b/.test(code);
+    const oHint = loops >= 2 ? 'O(n²)+' : loops === 1 ? 'O(n)' : 'O(1)';
+    const varEntries = Object.entries(state.vars);
+
+    el.innerHTML = `
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="rounded-xl bg-ide-surface border border-ide-border p-2.5">
+            <div class="text-[10px] text-ide-muted uppercase">Klassen</div>
+            <div class="text-xs font-bold text-white mt-0.5 truncate">${esc(classes.join(', ') || '—')}</div>
+          </div>
+          <div class="rounded-xl bg-ide-surface border border-ide-border p-2.5">
+            <div class="text-[10px] text-ide-muted uppercase">Methoden</div>
+            <div class="text-xs font-bold text-ide-cyan mt-0.5">${methods.length}</div>
+          </div>
+          <div class="rounded-xl bg-ide-surface border border-ide-border p-2.5">
+            <div class="text-[10px] text-ide-muted uppercase">Komplexität</div>
+            <div class="text-xs font-bold text-ide-green mt-0.5">${oHint} (${loops} Schleifen)</div>
+          </div>
+          <div class="rounded-xl bg-ide-surface border border-ide-border p-2.5">
+            <div class="text-[10px] text-ide-muted uppercase">Scanner / List</div>
+            <div class="text-xs font-bold ${scanners > 1 ? 'text-ide-red' : 'text-white'} mt-0.5">${scanners}× Scanner · ${hasArrayList ? 'ArrayList' : 'Arrays'}</div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-ide-surface border border-ide-border p-3 space-y-2">
+          <div class="text-[11px] font-bold text-ide-purple">🧩 Gefundene Methoden</div>
+          ${methods.length ? `<div class="flex flex-wrap gap-1.5">${methods.map(m => `
+            <button onclick="if(typeof switchBottomTab==='function')switchBottomTab('terminal');JavaConsole.prefill('${esc(m.name)}(')"
+              class="px-2.5 py-1 rounded-lg bg-ide-bg border border-ide-border hover:border-ide-cyan text-[11px] text-ide-text transition">
+              ${esc(m.ret)} <span class="text-ide-cyan font-bold">${esc(m.name)}</span>(${esc(m.params)}) ▶
+            </button>`).join('')}</div>`
+            : `<div class="text-[11px] text-ide-muted">Keine Methoden im Editor gefunden.</div>`}
+        </div>
+
+        ${varEntries.length ? `
+          <div class="rounded-xl bg-ide-surface border border-ide-border p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-ide-cyan">📦 Aktive REPL-Variablen</span>
+              <button onclick="JavaConsole.execInput(':reset');JavaConsole.renderInspectPanel();" class="text-[10px] text-ide-muted hover:text-white">↺ Reset</button>
+            </div>
+            <div class="flex flex-wrap gap-2">${varEntries.map(([k, v]) => `<span class="px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-[11px]"><code>${esc(v.type)} ${esc(k)}</code> = <span class="text-ide-yellow">${esc(v.expr)}</span></span>`).join('')}</div>
+          </div>` : ''}
+      </div>
+    `;
+  }
+
   global.JavaConsole = {
     mount,
     runMain,
     execInput,
     submitRepl,
     diagnoseError,
+    renderInspectPanel,
     clear() { state.logs = []; renderLogs(); },
     toggleAutoClear(v) { state.autoClear = Boolean(v); },
     prefill(txt) {
