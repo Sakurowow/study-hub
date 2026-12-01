@@ -2445,6 +2445,11 @@ function downloadActiveLectureScript() {
   if (vl) PodcastPlayer.downloadScript(vl);
 }
 
+function setLectureSlidesTab(tab) {
+  state.lectureSlidesTab = tab;
+  renderLecturesView();
+}
+
 function renderLecturesView() {
   const subj = activeSubject();
   const vls = (window.LECTURES_BY_SUBJECT && window.LECTURES_BY_SUBJECT[subj.id]) || [];
@@ -2486,9 +2491,18 @@ function renderLecturesView() {
       </button>`;
   }).join('');
 
+  const slidesTab = state.lectureSlidesTab || 'ai';
   document.getElementById('lecture-detail').innerHTML = `
-    <!-- PowerPoint-Style Embedded Slide Viewer DIRECTLY ABOVE Lecture Summary -->
-    <div id="lecture-slide-viewer"></div>
+    <div class="flex items-center gap-2 mb-3">
+      <button type="button" onclick="setLectureSlidesTab('ai')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+        slidesTab === 'ai' ? 'bg-ide-blue text-[#0d0f17] border-ide-blue' : 'bg-ide-surface text-ide-muted hover:text-white border-ide-border'
+      }">✨ KI-Erklärfolien</button>
+      <button type="button" onclick="setLectureSlidesTab('pdf')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition ${
+        slidesTab === 'pdf' ? 'bg-ide-blue text-[#0d0f17] border-ide-blue' : 'bg-ide-surface text-ide-muted hover:text-white border-ide-border'
+      }">📽️ Original-PDF-Folien</button>
+    </div>
+    <div id="lecture-ai-slides" class="${slidesTab === 'ai' ? '' : 'hidden'}"></div>
+    <div id="lecture-slide-viewer" class="${slidesTab === 'pdf' ? '' : 'hidden'}"></div>
 
     <div class="rounded-2xl bg-ide-surface border border-ide-border overflow-hidden">
       <div class="p-5 border-b border-ide-border bg-ide-elevated/60 space-y-4">
@@ -2528,7 +2542,6 @@ function renderLecturesView() {
       </div>
 
       <div class="p-5 sm:p-6 space-y-5">
-        <div id="lecture-ai-slides"></div>
         <div class="rounded-xl bg-ide-blue/10 border border-ide-blue/30 p-4">
           <div class="text-xs font-bold text-ide-blue mb-2">🎯 Lernziele dieser Vorlesung</div>
           <ul class="space-y-1 text-xs sm:text-sm text-ide-text/90 list-disc pl-5">
