@@ -215,6 +215,7 @@
             <button id="nav-klausuren" onclick="switchMainView('klausuren')" class="nav-btn"><span>📝</span><span>Probeklausuren</span></button>
             <button id="nav-sheets" onclick="switchMainView('sheets')" class="nav-btn"><span>📚</span><span id="nav-sheets-label">Übungsblätter</span></button>
             <button id="nav-projects" onclick="switchMainView('projects')" class="nav-btn"><span>🏗️</span><span id="nav-projects-label">Schwerpunkte</span></button>
+            <button id="nav-pinnwand" onclick="switchMainView('pinnwand')" class="nav-btn hidden"><span>📌</span><span>Projektarbeit</span></button>
           </div>
         </div>
 
@@ -526,6 +527,11 @@
         <div id="project-tasks-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
+      <!-- VIEW 6M: MATHE PROJEKTARBEIT-PINNWAND -->
+      <section id="view-pinnwand" class="hidden space-y-4">
+        <div id="mathe-pinnwand-root"></div>
+      </section>
+
       <!-- VIEW 6A: UPDATE, PODCASTS & TEILEN (OHNE ZIP-CHAOS) -->
       <section id="view-sync" class="hidden space-y-5">
         <div class="sunset-card rounded-2xl p-5 sm:p-6 space-y-2">
@@ -811,7 +817,7 @@
                   </div>
                   <button onclick="clearTerminal()" class="text-[11px] text-ide-muted hover:text-white transition">Leeren</button>
                 </div>
-                <div id="panel-terminal" class="p-4 bg-ide-bg font-mono text-xs leading-relaxed min-h-[140px] max-h-[320px] overflow-y-auto text-ide-muted"></div>
+                <div id="panel-terminal" class="p-0 bg-ide-bg font-mono text-xs leading-relaxed min-h-[210px] max-h-[380px] flex flex-col text-ide-muted"></div>
                 <div id="panel-problems" class="hidden p-4 bg-ide-bg font-mono text-xs leading-relaxed min-h-[140px] max-h-[320px] overflow-y-auto"></div>
                 <div id="panel-debugger" class="hidden p-4 bg-ide-bg font-mono text-xs leading-relaxed min-h-[140px] max-h-[320px] overflow-y-auto space-y-3"></div>
               </div>
@@ -1012,6 +1018,8 @@
   <script src="core/flashcards-engine.js"></script>
   <script src="core/profile-engine.js"></script>
   <script src="core/calendar-stats.js"></script>
+  <script src="core/mathe-pinnwand.js"></script>
+  <script src="core/java-console.js"></script>
   <script src="core/app.js"></script>
 </body>
 </html>

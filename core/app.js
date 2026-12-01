@@ -286,6 +286,7 @@ function applySubjectLabels() {
   document.getElementById('projects-hero-sub').textContent = subj.hero.projectsSub;
 
   document.getElementById('soop-pyramid-tools').classList.toggle('hidden', !subj.hasPyramids);
+  document.getElementById('nav-pinnwand')?.classList.toggle('hidden', subj.id !== 'mathe');
   const sbPill = document.getElementById('sidebar-subject-pill');
   if (sbPill) sbPill.textContent = `${subj.icon ? subj.icon + ' ' : ''}${subj.name}`;
 }
@@ -321,6 +322,7 @@ function switchMainView(view) {
   if (curSubj) {
     if (view === 'exams' && (curSubj.getExamGroups() || []).length === 0) view = 'exercises';
     if (view === 'klausuren' && (curSubj.getKlausuren() || []).length === 0) view = 'exercises';
+    if (view === 'pinnwand' && curSubj.id !== 'mathe') view = 'cheatsheet';
   }
   if (state.mainView === 'workspace' && view !== 'workspace') {
     saveCurrentEditorCode();
@@ -363,7 +365,7 @@ function switchMainView(view) {
   // Zurück-zur-Startseite-Leiste bei fachübergreifenden Tools
   document.getElementById('global-back-bar')?.classList.toggle('hidden', !isGlobalTool);
 
-  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'calendar', 'stats', 'sync', 'info', 'workspace'].forEach(v => {
+  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'calendar', 'stats', 'sync', 'info', 'workspace'].forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle('hidden', v !== view);
   });
@@ -372,7 +374,7 @@ function switchMainView(view) {
   const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2 shrink-0 text-ide-muted hover:text-white hover:bg-ide-surface/80 border border-transparent';
   const navHighlight = view === 'workspace' ? state.returnView : view;
 
-  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'calendar', 'stats', 'sync', 'info'].forEach(n => {
+  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'calendar', 'stats', 'sync', 'info'].forEach(n => {
     const btn = document.getElementById(`nav-${n}`);
     if (btn) btn.className = navHighlight === n ? activeCls : idleCls;
   });
@@ -395,6 +397,8 @@ function switchMainView(view) {
   if (view === 'klausuren') renderKlausurenView();
   if (view === 'sheets') renderSheetsView();
   if (view === 'projects') renderProjectsView();
+  if (view === 'pinnwand' && typeof MathePinnwand !== 'undefined') MathePinnwand.render('mathe-pinnwand-root');
+  if (view === 'workspace' && typeof JavaConsole !== 'undefined') JavaConsole.mount('panel-terminal');
   if (view === 'calendar' && typeof CalendarStats !== 'undefined') CalendarStats.renderCalendarView('calendar-root');
   if (view === 'stats' && typeof CalendarStats !== 'undefined') CalendarStats.renderStatsView('stats-root');
   if (view === 'sync') ContentSync.renderSyncView();
@@ -1388,6 +1392,7 @@ function formatEditorCode() {
 }
 
 function clearTerminal() {
+  if (typeof JavaConsole !== 'undefined') { JavaConsole.clear(); return; }
   const el = document.getElementById('panel-terminal');
   if (el) el.innerHTML = `<span class="text-ide-muted">Bereit. Nutze <span class="text-ide-blue font-semibold">▶ Run</span>, <span class="text-ide-orange font-semibold">🐞 Debug</span> oder <span class="text-ide-purple font-semibold">⚡ Tests</span>.</span>`;
 }
@@ -1441,6 +1446,13 @@ function runMainInteractive() {
   const { task, key } = getCurrentTaskAndKey();
   const code = state.userCode[key] || '';
   const stdin = document.getElementById('stdin-input').value;
+  if (typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {
+    ProfileEngine.recordEvent('code_run');
+  }
+  if (typeof JavaConsole !== 'undefined') {
+    JavaConsole.runMain(task, code, stdin);
+    return;
+  }
   const term = document.getElementById('panel-terminal');
 
   let program;

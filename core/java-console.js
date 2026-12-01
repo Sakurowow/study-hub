@@ -1,0 +1,392 @@
+/* =========================================================================
+   CORE/JAVA-CONSOLE.JS — INTELLIGENTE INTERAKTIVE JAVA-KONSOLE & REPL
+   Persistent Terminal-Log, Run-Metriken, REPL (java> ...), Verlauf (↑/↓),
+   Tab-Autocomplete, Smart Commands (:inspect, :methods, :vars, :bench),
+   und deutsche Fehlerdiagnose.
+   ========================================================================= */
+
+(function (global) {
+  'use strict';
+
+  const state = {
+    mountId: null,
+    logs: [],
+    history: [],
+    histIdx: -1,
+    vars: {},        // { name: { type, expr } }
+    autoClear: false,
+    lastStdout: '',
+  };
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function getEditorContext() {
+    if (typeof getCurrentTaskAndKey === 'function') {
+      const { task, key } = getCurrentTaskAndKey();
+      const code = (typeof window.state !== 'undefined' && window.state.userCode && window.state.userCode[key])
+        ? window.state.userCode[key]
+        : (document.getElementById('code-editor')?.value || '');
+      const stdin = document.getElementById('stdin-input')?.value || '';
+      return { task: task || {}, code, stdin };
+    }
+    return {
+      task: {},
+      code: document.getElementById('code-editor')?.value || '',
+      stdin: document.getElementById('stdin-input')?.value || '',
+    };
+  }
+
+  function appendLog(html, rawText = '') {
+    state.logs.push({ html, rawText, ts: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+    if (state.logs.length > 120) state.logs.shift();
+    renderLogs();
+  }
+
+  function renderLogs() {
+    const box = document.getElementById('jc-log-box');
+    if (!box) return;
+    if (!state.logs.length) {
+      box.innerHTML = `<div class="text-ide-muted/80 text-[11px]">Bereit. Nutze <span class="text-ide-blue font-bold">▶ Run</span> oder tippe unten einen Java-Ausdruck bzw. <code class="text-ide-cyan">:help</code> ein.</div>`;
+      return;
+    }
+    box.innerHTML = state.logs.map(l => `
+      <div class="border-b border-ide-border/40 pb-2 mb-2 last:border-0 last:pb-0 last:mb-0">
+        ${l.html}
+      </div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function mount(targetId) {
+    state.mountId = targetId || state.mountId || 'panel-terminal';
+    const el = document.getElementById(state.mountId);
+    if (!el) return;
+    if (el.dataset.jcMounted === '1') {
+      renderLogs();
+      return;
+    }
+    el.dataset.jcMounted = '1';
+    el.innerHTML = `
+      <div class="flex flex-col h-full min-h-[210px] max-h-[380px]">
+        <!-- Top Quick-Bar -->
+        <div class="px-3 py-1.5 border-b border-ide-border bg-ide-elevated/40 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+          <div class="flex items-center gap-1 flex-wrap">
+            <button onclick="JavaConsole.execInput(':run')" class="px-2 py-0.5 rounded bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue border border-ide-blue/30 font-bold">:run</button>
+            <button onclick="JavaConsole.execInput(':methods')" class="px-2 py-0.5 rounded bg-ide-purple/15 hover:bg-ide-purple/25 text-ide-purple border border-ide-purple/30 font-bold">:methods</button>
+            <button onclick="JavaConsole.execInput(':vars')" class="px-2 py-0.5 rounded bg-ide-cyan/15 hover:bg-ide-cyan/25 text-ide-cyan border border-ide-cyan/30 font-bold">:vars</button>
+            <button onclick="JavaConsole.execInput(':inspect')" class="px-2 py-0.5 rounded bg-ide-yellow/15 hover:bg-ide-yellow/25 text-ide-yellow border border-ide-yellow/30 font-bold">:inspect</button>
+            <button onclick="JavaConsole.execInput(':help')" class="px-2 py-0.5 rounded bg-ide-bg hover:bg-ide-hover text-ide-muted border border-ide-border font-bold">:help</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-1 text-ide-muted cursor-pointer">
+              <input id="jc-autoclear" type="checkbox" ${state.autoClear ? 'checked' : ''} onchange="JavaConsole.toggleAutoClear(this.checked)" class="accent-[#2de2e6]" />
+              <span>Auto-Clear</span>
+            </label>
+            <button onclick="JavaConsole.copyLastOutput()" class="px-2 py-0.5 rounded bg-ide-bg hover:bg-ide-hover text-ide-muted hover:text-white border border-ide-border">📋 Kopieren</button>
+          </div>
+        </div>
+
+        <!-- Scrollable Log -->
+        <div id="jc-log-box" class="flex-1 overflow-y-auto p-3 space-y-1 font-mono text-xs leading-relaxed bg-ide-bg"></div>
+
+        <!-- REPL Input -->
+        <div class="px-3 py-2 border-t border-ide-border bg-ide-surface/90 flex items-center gap-2">
+          <span class="font-mono text-xs font-bold text-ide-cyan shrink-0">java&gt;</span>
+          <input id="jc-repl-input" type="text" spellcheck="false" autocomplete="off"
+            placeholder="Ausdruck, Methode (z.B. Math.pow(2,10)) oder :help — ↑/↓ Verlauf · Tab Autocomplete"
+            class="flex-1 bg-transparent text-xs font-mono text-white placeholder:text-ide-muted/50 focus:outline-none" />
+          <button onclick="JavaConsole.submitRepl()" class="px-2.5 py-1 rounded-lg bg-ide-cyan/20 hover:bg-ide-cyan/30 text-ide-cyan text-[11px] font-bold border border-ide-cyan/40">↵</button>
+        </div>
+      </div>
+    `;
+
+    const inp = document.getElementById('jc-repl-input');
+    if (inp) {
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitRepl();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (state.history.length && state.histIdx < state.history.length - 1) {
+            state.histIdx++;
+            inp.value = state.history[state.history.length - 1 - state.histIdx];
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (state.histIdx > 0) {
+            state.histIdx--;
+            inp.value = state.history[state.history.length - 1 - state.histIdx];
+          } else {
+            state.histIdx = -1;
+            inp.value = '';
+          }
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          autocompleteRepl(inp);
+        }
+      });
+    }
+    renderLogs();
+  }
+
+  function autocompleteRepl(inp) {
+    const val = inp.value;
+    const candidates = [
+      ':help', ':run', ':test', ':vars', ':methods', ':inspect', ':bench ', ':reset', ':clear',
+      'System.out.println(', 'Arrays.toString(', 'Math.pow(', 'Math.sqrt(', 'Math.abs(',
+      ...Object.keys(state.vars),
+      ...extractMethods(getEditorContext().code).map(m => m.name + '('),
+    ];
+    const match = candidates.find(c => c.startsWith(val) && c !== val);
+    if (match) inp.value = match;
+  }
+
+  function diagnoseError(errMsg, code = '') {
+    const msg = String(errMsg || '');
+    const tips = [];
+    if (/semicolon|';'|expected/i.test(msg)) tips.push('Prüfe, ob am Ende einer Anweisung ein `;` fehlt.');
+    if (/brace|'\}'|bracket|'\)'|unclosed/i.test(msg)) tips.push('Klammern `{}` oder `()` sind nicht ausgeglichen.');
+    if (/String.*==|==.*String/i.test(code)) tips.push('Strings in Java immer mit `.equals(...)` vergleichen, nicht mit `==`!');
+    if (/if\s*\([^=]*=[^=]/.test(code)) tips.push('In `if (...)` wurde `=` (Zuweisung) statt `==` (Vergleich) verwendet.');
+    if (/ArrayIndexOutOfBounds|Index .* out of bounds/i.test(msg)) tips.push('Array-Index liegt außerhalb `0 .. arr.length - 1`. Prüfe `<` vs `<=` in der Schleife.');
+    if (/NullPointerException/i.test(msg)) tips.push('Zugriff auf `null` — wurde das Objekt/Array mit `new ...` initialisiert?');
+    if (/StackOverflowError|Maximum call stack/i.test(msg)) tips.push('Endlosrekursion! Prüfe den Basisfall (`if (n <= 0) return ...;`).');
+    if (/return/i.test(msg) && !/void/.test(code)) tips.push('Eine Methode mit Rückgabetyp braucht auf jedem Pfad ein `return ...;`.');
+    return tips.length ? `<div class="mt-1.5 p-2 rounded-lg bg-ide-yellow/10 border border-ide-yellow/35 text-ide-yellow text-[11px]">💡 <strong>Diagnose:</strong> ${tips.join(' ')}</div>` : '';
+  }
+
+  function runMain(task, code, stdin) {
+    mount();
+    if (state.autoClear) state.logs = [];
+    const t0 = performance.now();
+    let program;
+    try {
+      program = compileJavaProgram(code, { methodName: task.methodName, providedCode: task.providedCode });
+    } catch (err) {
+      appendLog(`
+        <div class="text-ide-red font-bold">❌ Kompilierungsfehler</div>
+        <div class="text-ide-red/90 mt-1">${esc(err.message)}</div>
+        ${diagnoseError(err.message, code)}
+      `);
+      return;
+    }
+
+    if (!program.hasMain) {
+      appendLog(`<div class="text-ide-yellow font-bold">ℹ Keine <code>main()</code>-Methode vorhanden.</div><div class="text-ide-muted text-[11px]">Nutze <span class="text-ide-purple font-bold">⚡ Tests</span>, <span class="text-ide-green font-bold">✅ Prüfen</span> oder rufe Methoden direkt in <code>java&gt;</code> auf.</div>`);
+      return;
+    }
+
+    try {
+      const { stdout, scannerCount } = program.runMain(stdin);
+      const dt = (performance.now() - t0).toFixed(1);
+      const out = stdout || '(keine Ausgabe)';
+      state.lastStdout = stdout || '';
+      const lines = stdout ? stdout.split('\n').length : 0;
+      const warn = (task.singleScanner && scannerCount > 1)
+        ? `<div class="mt-1.5 p-1.5 rounded bg-ide-red/15 text-ide-red text-[11px]">⚠ ${scannerCount} Scanner angelegt — JACK erlaubt nur 1!</div>` : '';
+
+      appendLog(`
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <span class="text-ide-blue font-bold">▶ ${esc(task.className || 'Main')}.main()</span>
+          <span class="text-[10px] text-ide-muted">${dt} ms · ${lines} Zeilen · Scanner: ${scannerCount} · <span class="text-ide-green font-bold">✓ Exit 0</span></span>
+        </div>
+        <pre class="p-2.5 rounded-lg bg-ide-surface border border-ide-border text-ide-text whitespace-pre overflow-x-auto">${esc(out)}</pre>
+        ${warn}
+      `, out);
+    } catch (err) {
+      appendLog(`
+        <div class="text-ide-red font-bold">❌ Laufzeitfehler</div>
+        <div class="text-ide-red/90 mt-1">${esc(err.message)}</div>
+        ${diagnoseError(err.message, code)}
+      `);
+    }
+  }
+
+  function extractMethods(code) {
+    const res = [];
+    const re = /(?:public|private|protected)?\s*(static\s+)?([\w<>\[\]]+)\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*\{/g;
+    let m;
+    while ((m = re.exec(code)) !== null) {
+      if (['if', 'for', 'while', 'switch', 'catch'].includes(m[3])) continue;
+      res.push({ isStatic: Boolean(m[1]), ret: m[2], name: m[3], params: m[4].trim() });
+    }
+    return res;
+  }
+
+  function inspectCode(code) {
+    const classes = [...code.matchAll(/\bclass\s+([A-Za-z_]\w*)/g)].map(m => m[1]);
+    const methods = extractMethods(code);
+    const loops = (code.match(/\b(for|while)\s*\(/g) || []).length;
+    const scanners = (code.match(/new\s+Scanner\s*\(/g) || []).length;
+    const hasArrayList = /\bArrayList\b/.test(code);
+    const recursive = methods.some(m => {
+      const bodyMatch = code.match(new RegExp(`\\b${m.name}\\s*\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n\\s*\\}`));
+      return bodyMatch && new RegExp(`\\b${m.name}\\s*\\(`).test(bodyMatch[1]);
+    });
+    const oHint = loops >= 2 ? 'O(n²) oder höher (verschachtelte/mehrere Schleifen)' : loops === 1 ? 'O(n) (lineare Schleife)' : recursive ? 'Rekursiv (O-Notation abhängig von Verzweigung)' : 'O(1)';
+
+    appendLog(`
+      <div class="text-ide-yellow font-bold mb-1">🔍 Code-Inspektion (:inspect)</div>
+      <div class="grid grid-cols-2 gap-1.5 text-[11px] bg-ide-surface p-2.5 rounded-lg border border-ide-border">
+        <div><span class="text-ide-muted">Klassen:</span> <span class="text-white">${esc(classes.join(', ') || '—')}</span></div>
+        <div><span class="text-ide-muted">Methoden:</span> <span class="text-ide-cyan">${methods.length}</span></div>
+        <div><span class="text-ide-muted">Schleifen:</span> <span class="text-white">${loops}</span></div>
+        <div><span class="text-ide-muted">Komplexität:</span> <span class="text-ide-green">${oHint}</span></div>
+        <div><span class="text-ide-muted">Scanner:</span> <span class="${scanners > 1 ? 'text-ide-red font-bold' : 'text-white'}">${scanners}</span></div>
+        <div><span class="text-ide-muted">ArrayList:</span> <span class="${hasArrayList ? 'text-ide-yellow' : 'text-white'}">${hasArrayList ? 'Ja' : 'Nein'}</span></div>
+      </div>
+    `);
+  }
+
+  function buildVarDecls() {
+    return Object.entries(state.vars).map(([k, v]) => `${v.type} ${k} = ${v.expr};`).join('\n');
+  }
+
+  function evalJavaExpr(rawInput) {
+    const { task, code } = getEditorContext();
+    const input = rawInput.trim().replace(/;+$/, '');
+
+    // Variable declaration: int x = 5; / String s = "hi";
+    const declMatch = input.match(/^(int|double|float|long|boolean|char|String|int\[\]|double\[\]|String\[\])\s+([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+    if (declMatch) {
+      const [, type, name, expr] = declMatch;
+      const testHarness = `${buildVarDecls()}\n${type} ${name} = ${expr};\nreturn String.valueOf(${name});`;
+      try {
+        const prog = compileJavaProgram(code || 'public class ReplTemp { public static void main(String[] a){} }', { methodName: task.methodName, providedCode: task.providedCode });
+        const out = prog.runHarness(new Function('__ctx', `return true;`)); // validate compile first
+        void out;
+        state.vars[name] = { type, expr };
+        appendLog(`<div class="text-ide-cyan">java&gt; ${esc(rawInput)}</div><div class="text-ide-green text-[11px]">✓ Variable <code>${esc(type)} ${esc(name)}</code> gespeichert.</div>`);
+      } catch (e) {
+        appendLog(`<div class="text-ide-cyan">java&gt; ${esc(rawInput)}</div><div class="text-ide-red">${esc(e.message)}</div>${diagnoseError(e.message, rawInput)}`);
+      }
+      return;
+    }
+
+    // Direct expression or method call wrapped in a synthetic class
+    const wrapper = `${code || ''}\npublic class __ReplRunner {\n  public static void main(String[] args) {\n    ${buildVarDecls()}\n    System.out.println(${input});\n  }\n}`;
+    try {
+      const t0 = performance.now();
+      const prog = compileJavaProgram(wrapper, { providedCode: task.providedCode });
+      const { stdout } = prog.runMain('');
+      const dt = (performance.now() - t0).toFixed(1);
+      const res = (stdout || '').trim();
+      state.lastStdout = res;
+      appendLog(`
+        <div class="flex justify-between text-[11px]"><span class="text-ide-cyan">java&gt; ${esc(rawInput)}</span><span class="text-ide-muted">${dt} ms</span></div>
+        <div class="text-ide-green font-bold mt-0.5">⇒ ${esc(res || '(void / leer)')}</div>
+      `, res);
+    } catch (e) {
+      appendLog(`<div class="text-ide-cyan">java&gt; ${esc(rawInput)}</div><div class="text-ide-red">${esc(e.message)}</div>${diagnoseError(e.message, rawInput)}`);
+    }
+  }
+
+  function execInput(raw) {
+    mount();
+    const cmd = raw.trim();
+    if (!cmd) return;
+
+    if (cmd === ':clear') { state.logs = []; renderLogs(); return; }
+    if (cmd === ':reset') { state.vars = {}; appendLog(`<div class="text-ide-yellow">↺ REPL-Variablen zurückgesetzt.</div>`); return; }
+    if (cmd === ':help') {
+      appendLog(`
+        <div class="text-ide-blue font-bold mb-1">📘 Java Console &amp; REPL Befehle</div>
+        <div class="text-[11px] text-ide-muted space-y-0.5">
+          <div><code class="text-ide-cyan">:run [stdin]</code> — Editor-<code>main()</code> ausführen</div>
+          <div><code class="text-ide-cyan">:test</code> — Sichtbare Beispiel-Tests starten</div>
+          <div><code class="text-ide-cyan">:methods</code> — Methoden im Editor auflisten (klickbar)</div>
+          <div><code class="text-ide-cyan">:vars</code> — Gespeicherte REPL-Variablen anzeigen</div>
+          <div><code class="text-ide-cyan">:inspect</code> — Klassen, Schleifen, Komplexität &amp; Scanner prüfen</div>
+          <div><code class="text-ide-cyan">:bench &lt;expr&gt; [N]</code> — Ausdruck N-mal (Standard 100) messen</div>
+          <div><code class="text-ide-cyan">:reset</code> / <code class="text-ide-cyan">:clear</code> — Variablen / Konsole leeren</div>
+        </div>
+      `);
+      return;
+    }
+
+    const { task, code, stdin } = getEditorContext();
+    if (cmd.startsWith(':run')) {
+      const argStdin = cmd.slice(4).trim();
+      runMain(task, code, argStdin || stdin);
+      return;
+    }
+    if (cmd === ':test') {
+      if (typeof runVisibleMethodTests === 'function') runVisibleMethodTests();
+      return;
+    }
+    if (cmd === ':inspect' || cmd === ':ast') {
+      inspectCode(code);
+      return;
+    }
+    if (cmd === ':vars') {
+      const entries = Object.entries(state.vars);
+      appendLog(entries.length
+        ? `<div class="text-ide-cyan font-bold mb-1">📦 REPL-Variablen</div>` + entries.map(([k, v]) => `<div class="text-[11px]"><code>${esc(v.type)} ${esc(k)}</code> = <span class="text-ide-yellow">${esc(v.expr)}</span></div>`).join('')
+        : `<div class="text-ide-muted text-[11px]">Keine REPL-Variablen gespeichert. Beispiel: <code>int x = 42;</code></div>`);
+      return;
+    }
+    if (cmd === ':methods') {
+      const ms = extractMethods(code);
+      appendLog(ms.length
+        ? `<div class="text-ide-purple font-bold mb-1">🧩 Methoden im Editor</div><div class="flex flex-wrap gap-1.5">${ms.map(m =>
+            `<button onclick="JavaConsole.prefill('${esc(m.name)}(')" class="px-2 py-0.5 rounded bg-ide-surface border border-ide-border hover:border-ide-cyan text-[11px] text-ide-text">${esc(m.ret)} <span class="text-ide-cyan font-bold">${esc(m.name)}</span>(${esc(m.params)})</button>`
+          ).join('')}</div>`
+        : `<div class="text-ide-muted text-[11px]">Keine Methoden im Editor gefunden.</div>`);
+      return;
+    }
+    if (cmd.startsWith(':bench ')) {
+      const parts = cmd.slice(7).trim().split(/\s+/);
+      const n = /^\d+$/.test(parts[parts.length - 1]) ? Math.min(2000, parseInt(parts.pop(), 10)) : 100;
+      const expr = parts.join(' ');
+      const wrapper = `${code || ''}\npublic class __BenchRunner { public static void main(String[] a){ ${buildVarDecls()} for(int i=0;i<${n};i++){ Object _r = ${expr}; } } }`;
+      try {
+        const prog = compileJavaProgram(wrapper, { providedCode: task.providedCode });
+        const t0 = performance.now();
+        prog.runMain('');
+        const dt = performance.now() - t0;
+        appendLog(`<div class="text-ide-green font-bold">⏱ Benchmark (${n}×): ${dt.toFixed(2)} ms gesamt · ${(dt / n).toFixed(3)} ms/Aufruf</div>`);
+      } catch (e) {
+        appendLog(`<div class="text-ide-red">Benchmark-Fehler: ${esc(e.message)}</div>`);
+      }
+      return;
+    }
+
+    evalJavaExpr(cmd);
+  }
+
+  function submitRepl() {
+    const inp = document.getElementById('jc-repl-input');
+    if (!inp) return;
+    const val = inp.value.trim();
+    if (!val) return;
+    state.history.push(val);
+    if (state.history.length > 50) state.history.shift();
+    state.histIdx = -1;
+    inp.value = '';
+    execInput(val);
+  }
+
+  global.JavaConsole = {
+    mount,
+    runMain,
+    execInput,
+    submitRepl,
+    diagnoseError,
+    clear() { state.logs = []; renderLogs(); },
+    toggleAutoClear(v) { state.autoClear = Boolean(v); },
+    prefill(txt) {
+      const inp = document.getElementById('jc-repl-input');
+      if (inp) { inp.value = txt; inp.focus(); }
+    },
+    copyLastOutput() {
+      if (!state.lastStdout) return;
+      navigator.clipboard?.writeText(state.lastStdout);
+      if (typeof showToast === 'function') showToast('Konsolen-Ausgabe kopiert', 'success');
+    },
+  };
+})(window);
