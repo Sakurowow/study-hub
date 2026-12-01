@@ -1112,6 +1112,7 @@ function loadCurrentTaskIntoWorkspace() {
     renderDebuggerPanel();
     switchBottomTab('terminal');
     updateEditorVisuals();
+    requestAnimationFrame(() => updateLineNumbers());
     const stdinEl = document.getElementById('stdin-input');
     if (stdinEl) stdinEl.value = getResolvedExampleStdin(task);
     updateStdinMetaBadge();
@@ -1342,20 +1343,50 @@ function flashStdinInput() {
   setTimeout(() => el.classList.remove('stdin-flash'), 650);
 }
 
+function generateRandomStdinLike(baseStdin) {
+  const words = ['Hallo', 'Java', 'Study', 'Test', 'Informatik', 'Code', 'Alpha', 'Beta'];
+  const tokens = String(baseStdin || '').split(/\r?\n/).map(line => {
+    const t = line.trim();
+    if (!t) return '';
+    return t.split(/\s+/).map(tok => {
+      if (/^-?\d+$/.test(tok)) {
+        const n = parseInt(tok, 10);
+        const min = n < 0 ? -20 : (n === 0 ? 0 : 1);
+        const max = Math.max(12, Math.abs(n) * 2 + 5);
+        return String(Math.floor(Math.random() * (max - min + 1)) + min);
+      }
+      if (/^-?\d+\.\d+$/.test(tok)) {
+        return (Math.random() * 20 + 0.5).toFixed(2);
+      }
+      return words[Math.floor(Math.random() * words.length)];
+    }).join(' ');
+  }).filter(Boolean);
+  return tokens.join('\n');
+}
+
 function fillExampleStdin() {
   const { task } = getCurrentTaskAndKey();
   const el = document.getElementById('stdin-input');
   if (!el) return;
-  const resolved = getResolvedExampleStdin(task);
-  el.value = resolved;
+  const presets = getStdinPresets(task).map(p => p.stdin).filter(Boolean);
+  const base = presets[0] || getResolvedExampleStdin(task);
+  if (!base || !base.trim()) {
+    showToast('ℹ Diese Aufgabe benötigt keine Scanner-Eingabe (nutze ⚡ Tests)', 'info');
+    return;
+  }
+  const pool = [...presets];
+  for (let i = 0; i < 3; i++) {
+    const rnd = generateRandomStdinLike(base);
+    if (rnd && !pool.includes(rnd)) pool.push(rnd);
+  }
+  const cur = el.value.trim();
+  const candidates = pool.filter(v => v.trim() !== cur);
+  const chosen = (candidates.length ? candidates : pool)[Math.floor(Math.random() * (candidates.length ? candidates : pool).length)];
+  el.value = chosen;
   updateStdinMetaBadge();
   flashStdinInput();
-  const tokens = resolved.trim() ? resolved.trim().split(/\s+/).length : 0;
-  if (tokens > 0) {
-    showToast(`✅ Beispiel-Eingabe eingefügt (${tokens} ${tokens === 1 ? 'Wert' : 'Werte'})`, 'success');
-  } else {
-    showToast('ℹ Diese Aufgabe benötigt keine Scanner-Eingabe (nutze ⚡ Tests)', 'info');
-  }
+  const tokens = chosen.trim() ? chosen.trim().split(/\s+/).length : 0;
+  showToast(`🎲 Zufalls-Beispiel eingefügt (${tokens} ${tokens === 1 ? 'Wert' : 'Werte'})`, 'success');
 }
 
 function formatArgs(args) {
@@ -1843,7 +1874,7 @@ function toggleEditorBreakpoint(lineNo) {
 function startDebugger() {
   saveCurrentEditorCode();
   const { task, key } = getCurrentTaskAndKey();
-  const res = JavaDebugger.start(state.userCode[key] || '', document.getElementById('stdin-input').value, { methodName: task.methodName, providedCode: task.providedCode });
+  const res = JavaDebugger.start(state.userCode[key] || '', document.getElementById('stdin-input').value, { methodName: task.methodName, providedCode: task.providedCode, task });
   switchBottomTab('debugger');
   if (!res.ok) {
     document.getElementById('btab-debug-status').classList.add('hidden');
@@ -1883,6 +1914,9 @@ function renderDebuggerPanel(finished = false) {
   const codeLineHtml = st.step.codeLine !== undefined
     ? `<div class="px-2.5 py-1.5 rounded-lg bg-ide-orange/10 border border-ide-orange/35 text-xs font-mono text-ide-text truncate"><span class="text-ide-orange font-bold mr-2">Z.${st.step.line} →</span>${escapeHtml(st.step.codeLine.trim())}</div>`
     : '';
+  const bpChips = (st.breakpoints && st.breakpoints.length)
+    ? `<div class="flex flex-wrap items-center gap-1.5 text-[10px] pt-1"><span class="text-ide-muted">Breakpoints:</span>${st.breakpoints.map(ln => `<button onclick="toggleEditorBreakpoint(${ln});renderDebuggerPanel();" class="px-1.5 py-0.5 rounded bg-ide-red/15 text-ide-red border border-ide-red/35 font-mono hover:bg-ide-red/25">🔴 Z.${ln} ✕</button>`).join('')}</div>`
+    : '';
   panel.innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-ide-border">
       <div class="flex gap-1.5">
@@ -1893,6 +1927,7 @@ function renderDebuggerPanel(finished = false) {
       </div>
       <span class="text-[11px] text-ide-orange font-bold">Zeile ${st.step.line} · Schritt ${st.stepIndex + 1}/${st.totalSteps}${finished ? ' (Ende)' : ''}</span>
     </div>
+    ${bpChips}
     ${codeLineHtml}
     <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
       <div class="md:col-span-7">${varsHtml}</div>

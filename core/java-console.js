@@ -71,7 +71,7 @@
     }
     el.dataset.jcMounted = '1';
     el.innerHTML = `
-      <div class="flex flex-col h-full min-h-[210px] max-h-[380px]">
+      <div class="flex flex-col h-[280px]">
         <!-- Top Quick-Bar -->
         <div class="px-3 py-1.5 border-b border-ide-border bg-ide-elevated/40 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
           <div class="flex items-center gap-1 flex-wrap">
@@ -247,6 +247,26 @@
     return Object.entries(state.vars).map(([k, v]) => `${v.type} ${k} = ${v.expr};`).join('\n');
   }
 
+  function buildReplWrapper(userCode, bodyCode) {
+    const cleanUser = (userCode || '')
+      .replace(/\bpublic\s+class\b/g, 'class')
+      .replace(/\bmain\s*\(/g, '__user_main(');
+    return `public class __ReplRunner {\n  public static void main(String[] args) {\n    ${buildVarDecls()}\n    ${bodyCode}\n  }\n}\n${cleanUser}`;
+  }
+
+  function qualifyEditorMethods(expr, code) {
+    const clsMatch = (code || '').match(/\bclass\s+([A-Za-z_]\w*)/);
+    if (!clsMatch) return expr;
+    const clsName = clsMatch[1];
+    const methods = extractMethods(code).filter(m => m.isStatic && m.name !== 'main');
+    let out = expr;
+    methods.forEach(m => {
+      const re = new RegExp(`(?<!\\.)\\b${m.name}\\s*\\(`, 'g');
+      out = out.replace(re, `${clsName}.${m.name}(`);
+    });
+    return out;
+  }
+
   function evalJavaExpr(rawInput) {
     const { task, code } = getEditorContext();
     const input = rawInput.trim().replace(/;+$/, '');
@@ -254,32 +274,36 @@
     // Variable declaration: int x = 5; / String s = "hi";
     const declMatch = input.match(/^(int|double|float|long|boolean|char|String|int\[\]|double\[\]|String\[\])\s+([a-zA-Z_]\w*)\s*=\s*(.+)$/);
     if (declMatch) {
-      const [, type, name, expr] = declMatch;
-      const testHarness = `${buildVarDecls()}\n${type} ${name} = ${expr};\nreturn String.valueOf(${name});`;
+      const [, type, name, rawExpr] = declMatch;
+      const expr = qualifyEditorMethods(rawExpr, code);
+      const body = `${type} ${name} = ${expr};\nSystem.out.println(${type.endsWith('[]') ? `Arrays.toString(${name})` : name});`;
       try {
-        const prog = compileJavaProgram(code || 'public class ReplTemp { public static void main(String[] a){} }', { methodName: task.methodName, providedCode: task.providedCode });
-        const out = prog.runHarness(new Function('__ctx', `return true;`)); // validate compile first
-        void out;
+        const prog = compileJavaProgram(buildReplWrapper(code, body), { providedCode: task.providedCode });
+        const { stdout } = prog.runMain('');
         state.vars[name] = { type, expr };
-        appendLog(`<div class="text-ide-cyan">java&gt; ${esc(rawInput)}</div><div class="text-ide-green text-[11px]">✓ Variable <code>${esc(type)} ${esc(name)}</code> gespeichert.</div>`);
+        appendLog(`<div class="text-ide-cyan">java&gt; ${esc(rawInput)}</div><div class="text-ide-green text-[11px]">✓ <code>${esc(type)} ${esc(name)}</code> ⇒ <span class="font-bold">${esc((stdout || '').trim())}</span></div>`);
       } catch (e) {
         appendLog(`<div class="text-ide-cyan">java&gt; ${esc(rawInput)}</div><div class="text-ide-red">${esc(e.message)}</div>${diagnoseError(e.message, rawInput)}`);
       }
       return;
     }
 
-    // Direct expression or method call wrapped in a synthetic class
-    const wrapper = `${code || ''}\npublic class __ReplRunner {\n  public static void main(String[] args) {\n    ${buildVarDecls()}\n    System.out.println(${input});\n  }\n}`;
+    const qInput = qualifyEditorMethods(input, code);
+    const isStatement = /^(System\.out\.|for\s*\(|while\s*\(|if\s*\(|[a-zA-Z_]\w*\s*=[^=])/.test(qInput);
+    const body = isStatement
+      ? `${qInput};`
+      : `System.out.println(${qInput});`;
+
     try {
       const t0 = performance.now();
-      const prog = compileJavaProgram(wrapper, { providedCode: task.providedCode });
+      const prog = compileJavaProgram(buildReplWrapper(code, body), { providedCode: task.providedCode });
       const { stdout } = prog.runMain('');
       const dt = (performance.now() - t0).toFixed(1);
       const res = (stdout || '').trim();
       state.lastStdout = res;
       appendLog(`
         <div class="flex justify-between text-[11px]"><span class="text-ide-cyan">java&gt; ${esc(rawInput)}</span><span class="text-ide-muted">${dt} ms</span></div>
-        <div class="text-ide-green font-bold mt-0.5">⇒ ${esc(res || '(void / leer)')}</div>
+        <div class="text-ide-green font-bold mt-0.5">⇒ ${esc(res || '(ok)')}</div>
       `, res);
     } catch (e) {
       appendLog(`<div class="text-ide-cyan">java&gt; ${esc(rawInput)}</div><div class="text-ide-red">${esc(e.message)}</div>${diagnoseError(e.message, rawInput)}`);

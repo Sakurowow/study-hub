@@ -100,15 +100,17 @@
       font-size: 13px; line-height: 24px; padding: 14px 16px; border: 0; box-sizing: border-box;
     }
     .line-numbers-gutter {
-      white-space: pre; overflow: hidden; user-select: none; padding: 14px 0;
+      display: flex; flex-direction: column; overflow: hidden; user-select: none;
+      padding: 14px 0; box-sizing: border-box;
       font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace;
-      font-size: 12px; line-height: 24px; color: #9f94bd;
-      background: rgba(20, 15, 38, 0.8); border-right: 1px solid #2f2454;
-      min-width: 54px; height: 100%; flex-shrink: 0;
+      font-size: 12px; line-height: 24px; color: #b5a9d6;
+      background: #140f26; border-right: 1px solid #2f2454;
+      width: 58px; min-width: 58px; height: 100%; flex-shrink: 0;
     }
     .gutter-row {
-      height: 24px; line-height: 24px; padding: 0 8px 0 6px;
-      display: flex; align-items: center; justify-content: flex-end; gap: 5px; cursor: pointer;
+      height: 24px; line-height: 24px; padding: 0 8px 0 6px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: flex-end; gap: 5px;
+      cursor: pointer; border-radius: 4px; transition: background 0.12s ease;
     }
     .gutter-row:hover { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
     .gutter-row-err { background: rgba(255, 77, 109, 0.18); color: #ff4d6d; font-weight: 700; }
@@ -795,7 +797,7 @@
                     </div>
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <div id="stdin-presets" class="flex items-center gap-1 flex-wrap"></div>
-                      <button type="button" onclick="fillExampleStdin()" class="px-2 py-0.5 rounded-md bg-ide-purple/15 hover:bg-ide-purple/25 border border-ide-purple/40 text-[11px] font-semibold text-ide-purple transition">✨ Beispiel einfügen</button>
+                      <button type="button" id="btn-example-stdin" onclick="fillExampleStdin()" class="px-2 py-0.5 rounded-md bg-ide-purple/15 hover:bg-ide-purple/25 border border-ide-purple/40 text-[11px] font-semibold text-ide-purple transition">🎲 Zufalls-Beispiel</button>
                     </div>
                   </div>
                   <textarea id="stdin-input" rows="2" spellcheck="false" oninput="updateStdinMetaBadge()"
@@ -817,7 +819,7 @@
                   </div>
                   <button onclick="clearTerminal()" class="text-[11px] text-ide-muted hover:text-white transition">Leeren</button>
                 </div>
-                <div id="panel-terminal" class="p-0 bg-ide-bg font-mono text-xs leading-relaxed min-h-[210px] max-h-[380px] flex flex-col text-ide-muted"></div>
+                <div id="panel-terminal" class="p-0 bg-ide-bg font-mono text-xs leading-relaxed text-ide-muted"></div>
                 <div id="panel-problems" class="hidden p-4 bg-ide-bg font-mono text-xs leading-relaxed min-h-[140px] max-h-[320px] overflow-y-auto"></div>
                 <div id="panel-debugger" class="hidden p-4 bg-ide-bg font-mono text-xs leading-relaxed min-h-[140px] max-h-[320px] overflow-y-auto space-y-3"></div>
               </div>
