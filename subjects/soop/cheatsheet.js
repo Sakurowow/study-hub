@@ -364,7 +364,7 @@ neu2[alt.length] = neuerArtikel;`
         <div class="p-3 rounded-xl bg-ide-bg border border-ide-border"><strong class="text-ide-yellow block mb-1">2. Signaturen</strong>Methodennamen, Parameter &amp; Rückgabetyp niemals verändern.</div>
         <div class="p-3 rounded-xl bg-ide-bg border border-ide-border"><strong class="text-ide-blue block mb-1">3. Original-Array</strong>Bei Kopier-Aufgaben (<code class="font-mono">deleteElements</code>) Originalarray nicht verändern!</div>
         <div class="p-3 rounded-xl bg-ide-bg border border-ide-border"><strong class="text-ide-purple block mb-1">4. ArrayList-Verbot</strong>Wenn echte Arrays gefordert sind (MP4, Klausur), kein <code class="font-mono">ArrayList</code> nutzen.</div>
-        <div class="p-3 rounded-xl bg-ide-bg border border-ide-border"><strong class="text-ide-green block mb-1">5. Return vs. Print</strong>In Bank-/Rechnungs-Methoden Werte per <code class="font-mono">return</code> zurückgeben, nicht nur ausgeben.</div>
+        <div class="p-3 rounded-xl bg-ide-bg border border-ide-border"><strong class="text-ide-green block mb-1">5. Return vs. Print</strong>In Methoden (auch bei Pyramiden als <code class="font-mono">String</code>!) Werte per <code class="font-mono">return</code> zurückgeben, nicht nur per <code class="font-mono">println</code> ausgeben.</div>
       </div>`,
     code: `public double berechneMwst() {
     double satz = (this.mwstsatz > 1.0) ? (this.mwstsatz / 100.0) : this.mwstsatz;
