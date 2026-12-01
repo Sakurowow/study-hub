@@ -332,7 +332,7 @@
 
     <!-- COLLAPSIBLE DROPDOWN NAVIGATION SIDEBAR (Slide-Over on < xl, Sticky on >= xl) -->
     <aside id="app-sidebar"
-      class="fixed inset-y-0 left-0 z-50 w-64 xl:w-60 bg-ide-surface xl:bg-transparent border-r border-ide-border xl:border-0 p-4 xl:p-0 transform -translate-x-full xl:translate-x-0 transition-transform duration-200 ease-out xl:sticky xl:top-16 xl:h-[calc(100vh-4.5rem)] flex flex-col shrink-0 overflow-hidden">
+      class="fixed inset-y-0 left-0 z-50 w-64 xl:w-60 bg-ide-surface xl:bg-transparent border-r border-ide-border xl:border-0 p-4 xl:p-0 transform -translate-x-full xl:translate-x-0 transition-transform duration-200 ease-out xl:sticky xl:top-16 xl:self-start xl:h-[calc(100vh-4.5rem)] flex flex-col shrink-0 overflow-hidden">
       <div class="flex items-center justify-between mb-4 pb-3 border-b border-ide-border xl:hidden shrink-0">
         <span class="font-display font-bold text-ide-text text-base">Navigation</span>
         <button onclick="closeMobileDrawer()" aria-label="Menü schließen" class="w-8 h-8 rounded-lg bg-ide-elevated hover:bg-ide-hover text-ide-muted hover:text-ide-text flex items-center justify-center transition">
@@ -374,7 +374,7 @@
       </div>
 
       <!-- Middle Scrollable Section: Fächer Accordion -->
-      <div class="flex-1 min-h-0 overflow-y-auto py-3 pr-1">
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain py-3 pr-1">
         <div class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ide-muted/80">Fächer</div>
         <div id="sidebar-subjects-accordion" class="space-y-1"></div>
       </div>
@@ -1242,7 +1242,7 @@
   <script src="core/avatars.js?v=16"></script>
   <script src="core/cloud-sync.js?v=29"></script>
   <script src="core/profile-engine.js?v=29"></script>
-  <script src="core/calendar-stats.js?v=29"></script>
+  <script src="core/calendar-stats.js?v=34"></script>
   <script src="core/mathe-pinnwand.js?v=33"></script>
   <script src="core/java-console.js?v=23"></script>
   <script src="core/cheatsheet-enhancer.js?v=17"></script>
@@ -1253,6 +1253,6 @@
   <script src="core/theme-engine.js?v=30"></script>
   <script src="core/group-notes.js?v=30"></script>
   <script src="core/learning-path.js?v=30"></script>
-  <script src="core/app.js?v=33"></script>
+  <script src="core/app.js?v=34"></script>
 </body>
 </html>

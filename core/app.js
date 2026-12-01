@@ -798,7 +798,7 @@ function switchMainView(view) {
   const sidebarEl = document.getElementById('app-sidebar');
   if (sidebarEl) {
     sidebarEl.classList.toggle('hidden', isWorkspace);
-    sidebarEl.classList.toggle('xl:block', !isWorkspace);
+    sidebarEl.classList.toggle('xl:flex', !isWorkspace);
     sidebarEl.classList.toggle('xl:hidden', isWorkspace);
   }
 

@@ -16,12 +16,27 @@
     Lernblock: { color: 'bg-ide-blue', text: 'text-ide-blue', border: 'border-ide-blue/40', badge: 'bg-ide-blue/15 text-ide-blue' }
   };
 
-  var EVAEXAM_DATES = [
+  var SEMESTER_DATES = [
     { id: 'eva_2026_10_19', title: 'EvaExam Testat 1 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-10-19', time: '10:00', note: '1. Semester EvaExam-Termin' },
     { id: 'eva_2026_11_02', title: 'EvaExam Testat 2 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-11-02', time: '10:00', note: '1. Semester EvaExam-Termin' },
     { id: 'eva_2026_11_23', title: 'EvaExam Testat 3 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-11-23', time: '10:00', note: '1. Semester EvaExam-Termin' },
     { id: 'eva_2026_11_30', title: 'EvaExam Testat 4 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-11-30', time: '10:00', note: '1. Semester EvaExam-Termin' },
-    { id: 'eva_2026_12_14', title: 'EvaExam Testat 5 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-12-14', time: '10:00', note: '1. Semester EvaExam-Termin' }
+    { id: 'eva_2026_12_14', title: 'EvaExam Testat 5 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-12-14', time: '10:00', note: '1. Semester EvaExam-Termin' },
+    { id: 'soop_2026_12_01', title: 'SOOP Testat II', type: 'Testat', subjectId: 'soop-java', date: '2026-12-01', time: '', note: 'Im Praktikum · VL: Arrays & Diverses 2' },
+    { id: 'soop_2026_12_08', title: 'Vorstellung: Miniprojekt III', type: 'Lernblock', subjectId: 'soop-java', date: '2026-12-08', time: '', note: 'VL: Rekursion · Übung: Arrays & Diverses 2' },
+    { id: 'soop_2026_12_15', title: 'Vorstellung: Praktikumsaufgabe II', type: 'Lernblock', subjectId: 'soop-java', date: '2026-12-15', time: '', note: 'VL: Einführung OOP · Übung: Rekursion' },
+    { id: 'soop_2026_12_18', title: 'Abgabe: Miniprojekt III', type: 'Abgabe', subjectId: 'soop-java', date: '2026-12-18', time: '20:00', note: 'Abgabefrist Freitag 20:00 Uhr' },
+    { id: 'soop_2027_01_05', title: 'SOOP Testat III', type: 'Testat', subjectId: 'soop-java', date: '2027-01-05', time: '', note: 'Im Praktikum · VL: OOP, Polymorphie, späte Bindung' },
+    { id: 'soop_2027_01_12', title: 'Abnahme Praktikumsaufgabe II & Vorstellung MP IV / Praktikum III', type: 'Abgabe', subjectId: 'soop-java', date: '2027-01-12', time: '', note: 'VL: OOP 3' },
+    { id: 'soop_2027_01_19', title: 'SOOP Testat IV', type: 'Testat', subjectId: 'soop-java', date: '2027-01-19', time: '', note: 'Im Praktikum · VL: Exceptions' },
+    { id: 'soop_2027_01_22', title: 'Abgabe: Miniprojekt IV', type: 'Abgabe', subjectId: 'soop-java', date: '2027-01-22', time: '20:00', note: 'Abgabefrist Freitag 20:00 Uhr' },
+    { id: 'soop_2027_01_26', title: 'SOOP Probeklausur & Abnahme Praktikumsaufgabe III', type: 'Testat', subjectId: 'soop-java', date: '2027-01-26', time: '', note: 'VL: Probeklausur · Übung: Exceptions' },
+    { id: 'exam_mathe_2027_02_01', title: 'Prüfung: 90161 Grundlagen der Mathematik', type: 'Klausur', subjectId: 'mathe', date: '2027-02-01', time: '', note: 'Prof. Dr. Frank Zimmer (WS 2026/27)' },
+    { id: 'exam_egov_2027_02_03', title: 'Testat: 90141 Einführung E-Government', type: 'Testat', subjectId: 'egov', date: '2027-02-03', time: '', note: 'Prof. Dr. Matthias Reintjes (WS 2026/27)' },
+    { id: 'soop_2027_02_04', title: 'Prüfung: 90121 SOOP', type: 'Klausur', subjectId: 'soop-java', date: '2027-02-04', time: '', note: 'Prof. Dr. Thomas Richter (WS 2026/27)' },
+    { id: 'exam_bwl_2027_02_10', title: 'Prüfung: 90151 Betriebswirtschaftslehre', type: 'Klausur', subjectId: 'bwl', date: '2027-02-10', time: '', note: 'Christoph Borbe (WS 2026/27)' },
+    { id: 'exam_gdi_2027_02_15', title: 'Prüfung: 90111 Grundlagen der Informatik', type: 'Klausur', subjectId: 'gdi', date: '2027-02-15', time: '', note: 'Prof. Dr.-Ing. Ulrich Greveler (WS 2026/27)' },
+    { id: 'exam_mci_2027_02_28', title: 'Testat: 90131 MCI & Usability Engineering', type: 'Abgabe', subjectId: 'mci', date: '2027-02-28', time: '', note: 'Prof. Dr. Kai Essig (WS 2026/27)' }
   ];
 
   var MONTHS_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -33,6 +48,11 @@
     editingEventId: null,
     formOpen: false,
     formDate: ''
+  };
+
+  var gradeState = {
+    formOpen: false,
+    editingId: null
   };
 
   function escHtml(str) {
@@ -165,7 +185,7 @@
 
     var upcomingHtml = upcoming.length === 0
       ? '<div class="text-xs text-ide-muted py-4 text-center">Keine anstehenden Termine. Klicke auf einen Tag oder "+ Termin eintragen".</div>'
-      : upcoming.slice(0, 8).map(function (item) {
+      : upcoming.slice(0, 12).map(function (item) {
           var ev = item.ev;
           var st = EVENT_TYPES[ev.type] || EVENT_TYPES.Lernblock;
           var subj = subjectMap[ev.subjectId];
@@ -237,7 +257,7 @@
             '<p class="text-xs text-ide-muted">Plane deine Testate, Klausuren, Abgaben & Lernblöcke</p>' +
           '</div>' +
           '<div class="flex flex-wrap gap-2">' +
-            '<button type="button" id="cs-load-eva" class="px-3 py-2 rounded-xl bg-ide-purple/15 hover:bg-ide-purple/25 border border-ide-purple/40 text-ide-purple text-xs font-semibold transition">📥 Offizielle 1.-Sem.-EvaExam-Termine laden</button>' +
+            '<button type="button" id="cs-load-eva" class="px-3 py-2 rounded-xl bg-ide-purple/15 hover:bg-ide-purple/25 border border-ide-purple/40 text-ide-purple text-xs font-semibold transition">📥 Semester-Termine WS 26/27 laden</button>' +
             '<button type="button" id="cs-add-btn" class="px-3 py-2 rounded-xl bg-ide-blue hover:bg-blue-600 text-white text-xs font-semibold transition">+ Termin eintragen</button>' +
           '</div>' +
         '</div>' +
@@ -291,7 +311,7 @@
       var existingIds = {};
       events.forEach(function (e) { existingIds[e.id] = true; });
       var added = 0;
-      EVAEXAM_DATES.forEach(function (eva) {
+      SEMESTER_DATES.forEach(function (eva) {
         if (!existingIds[eva.id]) {
           events.push(Object.assign({}, eva));
           added++;
@@ -299,6 +319,9 @@
       });
       if (added > 0) {
         saveProfileDataSafe({ calendarEvents: events });
+      }
+      if (typeof global.showToast === 'function') {
+        global.showToast(added > 0 ? added + ' Semester-Termine importiert' : 'Alle Semester-Termine sind bereits im Kalender', added > 0 ? 'success' : 'info');
       }
       renderCalendarView(containerId);
     });
@@ -566,6 +589,84 @@
     var jackSurvival = (stats.codeRuns || 0) > 0 ? Math.min(100, Math.round(((stats.javaPassed || 0) / Math.max(1, stats.codeRuns)) * 100)) + '%' : '100%';
     var estGrade = totalSolved >= 40 ? '1,3' : totalSolved >= 25 ? '1,7' : totalSolved >= 12 ? '2,3' : totalSolved >= 5 ? '3,0' : '4,0';
 
+    // Personal Grades ("Meine Noten")
+    var gradesList = Array.isArray(data.grades) ? data.grades.slice() : [];
+    gradesList.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    var subjMap = {};
+    subjects.forEach(function (s) { subjMap[s.id] = s; });
+
+    var numericGrades = gradesList
+      .map(function (g) { return parseFloat(String(g.grade || '').replace(',', '.')); })
+      .filter(function (n) { return !isNaN(n) && n >= 1.0 && n <= 5.0; });
+    var personalAvg = numericGrades.length > 0
+      ? (numericGrades.reduce(function (a, b) { return a + b; }, 0) / numericGrades.length).toFixed(2).replace('.', ',')
+      : null;
+
+    var editingGrade = gradeState.editingId ? gradesList.find(function (g) { return g.id === gradeState.editingId; }) : null;
+    var gradeOptions = ['1.0', '1.3', '1.7', '2.0', '2.3', '2.7', '3.0', '3.3', '3.7', '4.0', '5.0', 'Bestanden', 'Nicht bestanden', 'Offen'];
+    var gradeFormHtml = '';
+    if (gradeState.formOpen) {
+      var gSubj = editingGrade ? editingGrade.subjectId : (subjects[0] ? subjects[0].id : '');
+      var gTitle = editingGrade ? editingGrade.title : '';
+      var gVal = editingGrade ? editingGrade.grade : '1.7';
+      var gDate = editingGrade ? (editingGrade.date || todayIso()) : todayIso();
+      var gNote = editingGrade ? (editingGrade.note || '') : '';
+
+      gradeFormHtml =
+        '<form id="cs-grade-form" class="mb-4 p-3.5 rounded-xl bg-ide-bg/70 border border-ide-blue/40 grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+          '<select id="cs-gr-subj" class="px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-text">' +
+            subjects.map(function (s) {
+              return '<option value="' + escHtml(s.id) + '"' + (gSubj === s.id ? ' selected' : '') + '>' + escHtml(s.shortName || s.name || s.id) + '</option>';
+            }).join('') +
+            '<option value=""' + (gSubj === '' ? ' selected' : '') + '>Allgemein</option>' +
+          '</select>' +
+          '<input id="cs-gr-title" type="text" required value="' + escHtml(gTitle) + '" placeholder="Leistung (z.B. Testat II, Klausur)" class="px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-text" />' +
+          '<select id="cs-gr-grade" class="px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-text">' +
+            gradeOptions.map(function (opt) {
+              return '<option value="' + opt + '"' + (String(gVal) === opt ? ' selected' : '') + '>' + opt.replace('.', ',') + '</option>';
+            }).join('') +
+          '</select>' +
+          '<input id="cs-gr-date" type="date" value="' + escHtml(gDate) + '" class="px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-text" />' +
+          '<input id="cs-gr-note" type="text" value="' + escHtml(gNote) + '" placeholder="Punkte / Notiz (optional, z.B. 18/20 Pkt.)" class="sm:col-span-2 px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-text" />' +
+          '<div class="sm:col-span-2 flex justify-end gap-2">' +
+            '<button type="button" id="cs-grade-cancel" class="px-3 py-1.5 rounded-lg bg-ide-surface text-xs text-ide-muted hover:text-ide-text">Abbrechen</button>' +
+            '<button type="submit" class="px-3 py-1.5 rounded-lg bg-ide-blue hover:bg-blue-600 text-xs font-semibold text-white">Speichern</button>' +
+          '</div>' +
+        '</form>';
+    }
+
+    var gradesRowsHtml = gradesList.length === 0
+      ? '<div class="text-xs text-ide-muted py-3 text-center">Noch keine Noten eingetragen. Klicke auf "+ Note eintragen".</div>'
+      : '<div class="space-y-2">' + gradesList.map(function (g) {
+          var subj = subjMap[g.subjectId];
+          var subjLabel = subj ? (subj.shortName || subj.name || subj.id) : 'Allgemein';
+          var num = parseFloat(String(g.grade || '').replace(',', '.'));
+          var badgeCls = 'bg-ide-bg text-ide-muted border-ide-border';
+          if (g.grade === 'Bestanden' || (!isNaN(num) && num <= 2.3)) {
+            badgeCls = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+          } else if (!isNaN(num) && num <= 4.0) {
+            badgeCls = 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30';
+          } else if (g.grade === 'Nicht bestanden' || (!isNaN(num) && num > 4.0)) {
+            badgeCls = 'bg-ide-red/15 text-ide-red border-ide-red/30';
+          }
+          return '<div class="p-3 rounded-xl bg-ide-bg/50 border border-ide-border flex items-center justify-between gap-3">' +
+            '<div class="min-w-0">' +
+              '<div class="flex items-center gap-2 flex-wrap">' +
+                '<span class="text-[10px] px-2 py-0.5 rounded-md bg-ide-surface border border-ide-border font-semibold text-ide-text">' + escHtml(subjLabel) + '</span>' +
+                '<span class="text-xs font-semibold text-ide-text truncate">' + escHtml(g.title) + '</span>' +
+              '</div>' +
+              '<div class="text-[11px] text-ide-muted mt-0.5">' +
+                escHtml(g.date || '') + (g.note ? ' • ' + escHtml(g.note) : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 shrink-0">' +
+              '<span class="px-2.5 py-1 rounded-lg border text-xs font-bold ' + badgeCls + '">' + escHtml(String(g.grade || '').replace('.', ',')) + '</span>' +
+              '<button type="button" data-cs-grade-edit="' + escHtml(g.id) + '" class="p-1 rounded hover:bg-ide-surface text-xs text-ide-muted hover:text-ide-text" title="Bearbeiten">✏️</button>' +
+              '<button type="button" data-cs-grade-del="' + escHtml(g.id) + '" class="p-1 rounded hover:bg-ide-red/20 text-xs text-ide-muted hover:text-ide-red" title="Löschen">🗑️</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') + '</div>';
+
     // Subject matrix
     var subjectRows = subjects.map(function (s) {
       var exList = typeof s.getExercises === 'function' ? (s.getExercises() || []) : (Array.isArray(s.exercises) ? s.exercises : []);
@@ -644,6 +745,21 @@
           '<div class="p-3.5 rounded-xl bg-ide-surface border border-ide-border"><div class="text-xs text-ide-muted">MC-Genauigkeit</div><div class="text-xl font-bold text-ide-text mt-1">' + mcAcc + ' <span class="text-xs text-ide-muted">(' + passRate + ' Best.)</span></div></div>' +
         '</div>' +
 
+        // Personal Grades ("Meine Noten")
+        '<div class="bg-ide-surface border border-ide-border rounded-2xl p-4">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+            '<div class="flex items-center gap-2.5">' +
+              '<h3 class="text-sm font-bold text-ide-text">🎓 Meine Noten</h3>' +
+              '<span class="text-[11px] px-2 py-0.5 rounded-full bg-ide-blue/15 text-ide-blue font-semibold">' +
+                (personalAvg ? 'Ø Note: ' + personalAvg : 'Noch keine Noten') +
+              '</span>' +
+            '</div>' +
+            '<button type="button" id="cs-grade-add-btn" class="px-3 py-1.5 rounded-xl bg-ide-blue hover:bg-blue-600 text-white text-xs font-semibold transition">+ Note eintragen</button>' +
+          '</div>' +
+          gradeFormHtml +
+          gradesRowsHtml +
+        '</div>' +
+
         // Subject Matrix
         '<div class="bg-ide-surface border border-ide-border rounded-2xl p-4">' +
           '<h3 class="text-sm font-bold text-ide-text mb-3">📚 Fortschritt nach Fach</h3>' +
@@ -677,6 +793,63 @@
           '</div>' +
         '</div>' +
       '</div>';
+
+    // Personal Grades events
+    var gradeAddBtn = document.getElementById('cs-grade-add-btn');
+    if (gradeAddBtn) {
+      gradeAddBtn.addEventListener('click', function () {
+        gradeState.editingId = null;
+        gradeState.formOpen = !gradeState.formOpen;
+        renderStatsView(containerId);
+      });
+    }
+    var gradeCancelBtn = document.getElementById('cs-grade-cancel');
+    if (gradeCancelBtn) {
+      gradeCancelBtn.addEventListener('click', function () {
+        gradeState.formOpen = false;
+        gradeState.editingId = null;
+        renderStatsView(containerId);
+      });
+    }
+    var gradeForm = document.getElementById('cs-grade-form');
+    if (gradeForm) {
+      gradeForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var title = document.getElementById('cs-gr-title').value.trim();
+        if (!title) return;
+        var entry = {
+          id: gradeState.editingId || ('gr_' + Date.now().toString(36)),
+          subjectId: document.getElementById('cs-gr-subj').value,
+          title: title,
+          grade: document.getElementById('cs-gr-grade').value,
+          date: document.getElementById('cs-gr-date').value,
+          note: document.getElementById('cs-gr-note').value.trim()
+        };
+        var current = Array.isArray(data.grades) ? data.grades.slice() : [];
+        var updated = gradeState.editingId
+          ? current.map(function (item) { return item.id === gradeState.editingId ? entry : item; })
+          : current.concat([entry]);
+        saveProfileDataSafe({ grades: updated });
+        gradeState.formOpen = false;
+        gradeState.editingId = null;
+        renderStatsView(containerId);
+      });
+    }
+    container.querySelectorAll('[data-cs-grade-edit]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        gradeState.editingId = btn.getAttribute('data-cs-grade-edit');
+        gradeState.formOpen = true;
+        renderStatsView(containerId);
+      });
+    });
+    container.querySelectorAll('[data-cs-grade-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-cs-grade-del');
+        var current = Array.isArray(data.grades) ? data.grades : [];
+        saveProfileDataSafe({ grades: current.filter(function (g) { return g.id !== id; }) });
+        renderStatsView(containerId);
+      });
+    });
 
     var rankEl = document.getElementById('cs-rank-trigger');
     if (rankEl) {
