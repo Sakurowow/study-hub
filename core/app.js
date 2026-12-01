@@ -1624,6 +1624,8 @@ function runMainInteractive() {
 }
 
 function evaluateTaskFull(task, code, opts = {}) {
+  if (typeof Jack2Pipeline !== 'undefined') return Jack2Pipeline.evaluate(task, code, opts);
+  if (typeof Jack2Pipeline !== 'undefined') return Jack2Pipeline.evaluate(task, code, opts);
   const t0 = performance.now();
   const visibleOnly = Boolean(opts.visibleOnly);
   const res = { compileError: null, warnings: [], details: [], passedCount: 0, totalCount: 0, totalPoints: 0, visibleOnly, hiddenCount: 0, elapsedMs: 0 };
@@ -1705,9 +1707,35 @@ function evaluateTaskFull(task, code, opts = {}) {
 }
 
 function renderEvalHtml(ev) {
+  if (ev && ev.jack2 && typeof Jack2Pipeline !== 'undefined') return Jack2Pipeline.renderPipelineHtml(ev);
   const failedCount = Math.max(0, ev.totalCount - ev.passedCount);
   const allOk = !ev.compileError && failedCount === 0 && ev.totalCount > 0;
   const borderCls = allOk ? 'border-ide-green/40' : 'border-ide-red/40';
+  const phaseIcons = { pass: '✓', fail: '✗', skip: '⏭', warn: '⚠' };
+  const phaseColors = {
+    pass: 'text-ide-green border-ide-green/35 bg-ide-green/10',
+    fail: 'text-ide-red border-ide-red/35 bg-ide-red/10',
+    skip: 'text-ide-muted border-ide-border bg-ide-surface',
+    warn: 'text-ide-yellow border-ide-yellow/35 bg-ide-yellow/10'
+  };
+  const phaseBar = Array.isArray(ev.phases) && ev.phases.length ? `
+    <div class="px-3 py-2 border-b border-ide-border bg-ide-surface/80 flex flex-wrap items-center gap-2 text-[11px] font-mono">
+      ${ev.phases.map(p => {
+        const st = p.status || (p.passed ? 'pass' : 'fail');
+        const icon = phaseIcons[st] || (p.passed ? '✓' : '✗');
+        const cls = phaseColors[st] || phaseColors.skip;
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border ${cls}" title="${escapeHtml(p.message || '')}"><span>${icon}</span><span>${escapeHtml(p.label || p.name || '')}</span></span>`;
+      }).join('')}
+    </div>` : '';
+  const blockBar = Array.isArray(ev.blocks) && ev.blocks.length ? `
+    <div class="px-3 py-1.5 border-b border-ide-border bg-ide-elevated/40 flex flex-wrap items-center gap-3 text-[11px] font-mono">
+      <span class="text-ide-muted">All-or-Nothing:</span>
+      ${ev.blocks.map(b => {
+        const ok = Boolean(b.passed);
+        const cls = ok ? 'text-ide-green' : 'text-ide-red';
+        return `<span class="${cls}">${ok ? '✓' : '✗'} ${escapeHtml(b.label || b.name || '')} (${b.weight ?? 0}%)</span>`;
+      }).join('')}
+    </div>` : '';
   const metricBar = `
     <div class="px-3 py-2 border-b border-ide-border bg-ide-elevated/60 flex flex-wrap items-center gap-4 text-[11px] font-mono">
       <span class="text-ide-muted">Time: <strong class="text-white">${ev.elapsedMs || 1}ms</strong></span>
@@ -1717,7 +1745,7 @@ function renderEvalHtml(ev) {
     </div>`;
 
   if (ev.compileError) {
-    return `<div class="rounded-xl border border-ide-red/40 bg-ide-bg overflow-hidden">${metricBar}<div class="p-3 text-ide-red text-xs font-mono">STDERR: ${escapeHtml(ev.compileError)}</div></div>`;
+    return `<div class="rounded-xl border border-ide-red/40 bg-ide-bg overflow-hidden">${phaseBar}${blockBar}${metricBar}<div class="p-3 text-ide-red text-xs font-mono">STDERR: ${escapeHtml(ev.compileError)}</div></div>`;
   }
   const warns = ev.warnings.map(w => `<div class="m-2 p-2 rounded bg-ide-yellow/10 border border-ide-yellow/35 text-ide-yellow text-xs">⚠ ${escapeHtml(w)}</div>`).join('');
   const rows = ev.details.map(d => `
@@ -1733,7 +1761,7 @@ function renderEvalHtml(ev) {
       ${!d.passed ? `<div class="mt-1.5 pl-5 text-[11px] text-ide-muted">expected:<span class="text-ide-green">[${escapeHtml(d.expected)}]</span> but was:<span class="text-ide-red">[${escapeHtml(d.actual)}]</span></div>` : ''}
       ${d.stdout ? `<details class="mt-1.5 pl-5 text-[11px] text-ide-muted"><summary class="cursor-pointer hover:text-white">Log</summary><pre class="mt-1 p-2 rounded bg-ide-surface border border-ide-border text-ide-text whitespace-pre-wrap">${escapeHtml(d.stdout)}</pre></details>` : ''}
     </div>`).join('');
-  return `<div class="rounded-xl border ${borderCls} bg-ide-bg overflow-hidden">${metricBar}${warns}${rows}</div>`;
+  return `<div class="rounded-xl border ${borderCls} bg-ide-bg overflow-hidden">${phaseBar}${blockBar}${metricBar}${warns}${rows}</div>`;
 }
 
 function runVisibleMethodTests() { checkCurrentSingleTaskJack(true); }

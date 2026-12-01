@@ -2,10 +2,11 @@
    CORE/LINTER.JS — LIVE JAVA-DIAGNOSTIK (ROTE FEHLER & GELBE WARNUNGEN)
    Prüft live während der Eingabe wie VS Code / Eclipse:
    - Rot (Error): Fehlende/nicht passende Klammern, offene Strings/Chars,
-     fehlende Semikolons, Zuweisung '=' in if-Bedingung.
+     fehlende Semikolons, Zuweisung '=' in if-Bedingung, JACK-2-Blocker
+     (package-Deklaration, Java->8-Features, System.exit).
    - Gelb (Warning): String-Vergleich mit ==/!=, doppelter Scanner,
      offener Scanner, ArrayList-Verbot, Integer-Division in double,
-     leere if/for-Zeile mit Semikolon, ungenutzte Variablen.
+     leere if/for-Zeile mit Semikolon, Umlaute (Encoding-Risiko).
    ========================================================================= */
 
 const JavaLinter = (function () {
@@ -43,6 +44,15 @@ const JavaLinter = (function () {
       const lineNo = idx + 1;
       const rawLine = lines[idx];
       let line = rawLine;
+
+      // 0. Umlauts / ß encoding risk on JACK 2 (Windows Cp1252 vs. Linux UTF-8) (YELLOW)
+      if (/[äöüÄÖÜß]/.test(rawLine)) {
+        diagnostics.push({
+          line: lineNo,
+          severity: 'warning',
+          message: 'JACK-2-Encoding-Risiko: Umlaute (ä, ö, ü, ß) im Code/Kommentar vermeiden (Windows Cp1252 vs. Linux UTF-8) — besser ae/oe/ue/ss nutzen.',
+        });
+      }
 
       // Handle /* ... */ block comments
       if (inBlockComment) {
@@ -153,6 +163,61 @@ const JavaLinter = (function () {
       // 9. ArrayList forbidden by task (YELLOW)
       if (task && task.forbidArrayList && /\bArrayList\b/.test(clean)) {
         diagnostics.push({ line: lineNo, severity: 'warning', message: 'JACK-Hinweis: In dieser Aufgabe sind echte Arrays gefordert — keine ArrayList!' });
+      }
+
+      // 10. JACK 2: No package declaration allowed (RED)
+      if (/^package\s+[a-zA-Z_]/.test(trimmed)) {
+        diagnostics.push({
+          line: lineNo,
+          severity: 'error',
+          message: 'JACK 2 erwartet keine package-Deklaration — Zeile entfernen!',
+        });
+      }
+
+      // 11. JACK 2: Java > 8 features (JACK-2-Server nutzt Java 8) (RED)
+      if (/\bvar\s+[a-zA-Z_]\w*\s*=/.test(clean)) {
+        diagnostics.push({
+          line: lineNo,
+          severity: 'error',
+          message: "Java-10+-Feature 'var' erkannt — JACK-2-Server nutzt Java 8! Expliziten Typ angeben.",
+        });
+      }
+      if (/\b(?:List|Set|Map)\.of\s*\(/.test(clean)) {
+        diagnostics.push({
+          line: lineNo,
+          severity: 'error',
+          message: "Java-9+-Feature 'List/Set/Map.of(...)' erkannt — JACK-2-Server nutzt Java 8! Nutze Arrays.asList(...) oder new ArrayList/HashMap.",
+        });
+      }
+      if (clean.includes('"""')) {
+        diagnostics.push({
+          line: lineNo,
+          severity: 'error',
+          message: 'Java-15+-Textblock (""") erkannt — JACK-2-Server nutzt Java 8! Normale Strings mit + und \\n verwenden.',
+        });
+      }
+      if (/\brecord\s+[a-zA-Z_]\w*\s*\(/.test(clean)) {
+        diagnostics.push({
+          line: lineNo,
+          severity: 'error',
+          message: "Java-16+-Feature 'record' erkannt — JACK-2-Server nutzt Java 8! Normale class verwenden.",
+        });
+      }
+      if (/\b(?:case\s+[^:]+|default)\s*->/.test(clean)) {
+        diagnostics.push({
+          line: lineNo,
+          severity: 'error',
+          message: "Java-14+-Switch-Pfeil ('case ... ->') erkannt — JACK-2-Server nutzt Java 8! Klassisches 'case ...: ... break;' verwenden.",
+        });
+      }
+
+      // 12. JACK 2: System.exit() forbidden (RED)
+      if (/\bSystem\.exit\s*\(/.test(clean)) {
+        diagnostics.push({
+          line: lineNo,
+          severity: 'error',
+          message: 'System.exit(...) ist auf dem JACK-2-Server verboten (bricht Test-Runner ab) — stattdessen return nutzen.',
+        });
       }
     }
 

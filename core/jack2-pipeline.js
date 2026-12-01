@@ -1,0 +1,375 @@
+(function (global) {
+  'use strict';
+
+  const TIMEOUT_MS = 2000;
+  const MAX_LINE_LENGTH = 120;
+
+  function stripCommentsAndStrings(src) {
+    return String(src || '')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/\/\/[^\n]*/g, ' ')
+      .replace(/"(?:\\.|[^"\\])*"/g, '""')
+      .replace(/'(?:\\.|[^'\\])*'/g, "''");
+  }
+
+  function normMultiline(val) {
+    if (typeof global.normalizeMultiline === 'function') {
+      return global.normalizeMultiline(val);
+    }
+    return String(val == null ? '' : val).replace(/\r\n/g, '\n').trim();
+  }
+
+  function deepEq(a, b) {
+    if (typeof global.deepValuesEqual === 'function') {
+      return global.deepValuesEqual(a, b);
+    }
+    if (a === b) return true;
+    if (a == null || b == null) return a === b;
+    if (typeof a !== typeof b) return false;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      if (a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) {
+        if (!deepEq(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    if (typeof a === 'object') {
+      const ka = Object.keys(a);
+      const kb = Object.keys(b);
+      if (ka.length !== kb.length) return false;
+      return ka.every((k) => deepEq(a[k], b[k]));
+    }
+    return false;
+  }
+
+  function matchMain(actual, expected) {
+    if (typeof global.matchMainOutput === 'function') {
+      return global.matchMainOutput(actual, expected);
+    }
+    return normMultiline(actual) === normMultiline(expected);
+  }
+
+  function runPhase1(task, code) {
+    const warnings = [];
+    const errors = [];
+    const raw = String(code || '');
+    const clean = stripCommentsAndStrings(raw);
+
+    if (/[äöüßÄÖÜ]/.test(raw)) {
+      warnings.push('Umlaute (ä/ö/ü/ß) erkannt: Bei JACK 2 (Cp1252 vs. UTF-8) kann das zu Encoding-Fehlern führen.');
+    }
+
+    if (/^\s*package\s+[\w.]+\s*;/m.test(clean)) {
+      errors.push('Unerwartete package-Deklaration gefunden (JACK 2 erwartet Standard-Package).');
+    }
+
+    if (task && task.className && task.mode !== 'harness') {
+      const classRe = new RegExp('\\bclass\\s+' + task.className + '\\b');
+      if (!classRe.test(clean)) {
+        errors.push('Erwartete Klasse "' + task.className + '" nicht gefunden.');
+      }
+    }
+
+    if (task && task.methodName) {
+      const methodRe = new RegExp('\\b' + task.methodName + '\\s*\\(');
+      if (!methodRe.test(clean)) {
+        errors.push('Erwartete Methode "' + task.methodName + '(...)" nicht gefunden.');
+      }
+    }
+
+    const blacklist = [
+      { re: /\bvar\s+[a-zA-Z_$][\w$]*\s*=/, msg: 'Java-8-Falle: "var" (Java 10+) ist in JACK 2 nicht erlaubt.' },
+      { re: /\b(?:List|Set|Map)\.of\s*\(/, msg: 'Java-8-Falle: List.of/Set.of/Map.of (Java 9+) ist nicht erlaubt.' },
+      { re: /\b(?:case\b[^:;\n]*|default\s*)->/, msg: 'Java-8-Falle: Switch-Pfeile "->" (Java 14+) sind nicht erlaubt.' },
+      { re: /\brecord\s+[A-Z][\w$]*\s*\(/, msg: 'Java-8-Falle: "record" (Java 16+) ist nicht erlaubt.' },
+      { re: /\bSystem\s*\.\s*exit\s*\(/, msg: 'Verbotener Aufruf: System.exit(...) ist nicht erlaubt.' }
+    ];
+
+    for (let i = 0; i < blacklist.length; i++) {
+      if (blacklist[i].re.test(clean)) {
+        errors.push(blacklist[i].msg);
+      }
+    }
+
+    if (/"""/.test(raw)) {
+      errors.push('Java-8-Falle: Text-Blocks (""") (Java 15+) sind nicht erlaubt.');
+    }
+
+    if (task && task.forbidArrayList && /\bArrayList\b/.test(clean)) {
+      errors.push('ArrayList ist für diese Aufgabe nicht erlaubt.');
+    }
+
+    if (task && task.singleScanner) {
+      const matches = clean.match(/\bnew\s+Scanner\b/g);
+      if (matches && matches.length > 1) {
+        errors.push('Es darf maximal ein Scanner (new Scanner) verwendet werden.');
+      }
+    }
+
+    return { ok: errors.length === 0, errors, warnings };
+  }
+
+  function runPhase4(code) {
+    const advisories = [];
+    const raw = String(code || '');
+    const lines = raw.split(/\r?\n/);
+
+    let maxNesting = 0;
+    let curNesting = 0;
+    const longLines = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.length > MAX_LINE_LENGTH) {
+        longLines.push(i + 1);
+      }
+      const stripped = stripCommentsAndStrings(line);
+      for (let j = 0; j < stripped.length; j++) {
+        if (stripped[j] === '{') {
+          curNesting++;
+          if (curNesting > maxNesting) maxNesting = curNesting;
+        } else if (stripped[j] === '}') {
+          curNesting = Math.max(0, curNesting - 1);
+        }
+      }
+    }
+
+    const clean = stripCommentsAndStrings(raw);
+    const branchMatches = clean.match(/\b(if|else\s+if|for|while|case|catch)\b|\?\s*[^:]+:/g);
+    const complexity = 1 + (branchMatches ? branchMatches.length : 0);
+
+    if (maxNesting > 4) {
+      advisories.push('Hohe Verschachtelungstiefe (' + maxNesting + ' Ebenen).');
+    }
+    if (complexity > 12) {
+      advisories.push('Hohe zyklomatische Komplexität (~' + complexity + ').');
+    }
+    if (longLines.length > 0) {
+      advisories.push('Zeilen > ' + MAX_LINE_LENGTH + ' Zeichen: Zeile ' + longLines.slice(0, 5).join(', ') + (longLines.length > 5 ? ' ...' : ''));
+    }
+    if (!/\/\*\*[\s\S]*?\*\//.test(raw) && !/\/\/[^\n]+/.test(raw)) {
+      advisories.push('Keine Kommentare oder Javadoc gefunden.');
+    }
+
+    return {
+      status: 'passed',
+      advisories,
+      metrics: { maxNesting, complexity, longLineCount: longLines.length }
+    };
+  }
+
+  function classifyBlock(test, index, total) {
+    if (test && test.block) return test.block;
+    if (test && test.category) return test.category;
+    const ratio = total > 0 ? index / total : 0;
+    if (ratio < 0.5) return 'Standard';
+    if (ratio < 0.8) return 'Grenzfälle';
+    return 'Komplexe Fälle';
+  }
+
+  function evaluate(task, code, opts) {
+    const options = opts || {};
+    const visibleOnly = Boolean(options.visibleOnly);
+    const t0 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+
+    const p1 = runPhase1(task, code);
+    const warnings = p1.warnings.slice();
+
+    if (!p1.ok) {
+      const errMsg = p1.errors.join(' ');
+      return {
+        phases: [
+          { name: 'Vorverarbeitung & Signatur-Prüfung', status: 'failed', message: errMsg },
+          { name: 'Kompilierung', status: 'skipped' },
+          { name: 'Dynamische Ausführung', status: 'skipped' },
+          { name: 'Stil & Metrik', status: 'skipped' }
+        ],
+        blocks: [],
+        compileError: errMsg,
+        warnings,
+        details: [],
+        passedCount: 0,
+        totalCount: 0,
+        totalPoints: 0,
+        visibleOnly,
+        hiddenCount: 0,
+        elapsedMs: 0
+      };
+    }
+
+    let compiled;
+    try {
+      if (typeof global.compileJavaProgram !== 'function') {
+        throw new Error('compileJavaProgram ist nicht verfügbar.');
+      }
+      compiled = global.compileJavaProgram(code, {
+        methodName: task && task.methodName,
+        providedCode: task && task.providedCode
+      });
+    } catch (e) {
+      compiled = { error: e && e.message ? e.message : String(e) };
+    }
+
+    if (!compiled || compiled.error) {
+      const errMsg = (compiled && compiled.error) || 'Unbekannter Kompilierungsfehler.';
+      return {
+        phases: [
+          { name: 'Vorverarbeitung & Signatur-Prüfung', status: 'passed' },
+          { name: 'Kompilierung', status: 'failed', message: errMsg },
+          { name: 'Dynamische Ausführung', status: 'skipped' },
+          { name: 'Stil & Metrik', status: 'skipped' }
+        ],
+        blocks: [],
+        compileError: errMsg,
+        warnings,
+        details: [],
+        passedCount: 0,
+        totalCount: 0,
+        totalPoints: 0,
+        visibleOnly,
+        hiddenCount: 0,
+        elapsedMs: 0
+      };
+    }
+
+    const allTests = [];
+    const pushTests = (arr, kind) => {
+      if (!Array.isArray(arr)) return;
+      for (let i = 0; i < arr.length; i++) {
+        allTests.push({ kind, test: arr[i] });
+      }
+    };
+    pushTests(task && task.harnessTests, 'harness');
+    pushTests(task && task.tests, 'method');
+    pushTests(task && task.mainTests, 'main');
+
+    let hiddenCount = 0;
+    const activeTests = [];
+    for (let i = 0; i < allTests.length; i++) {
+      if (allTests[i].test && allTests[i].test.hidden) {
+        hiddenCount++;
+        if (visibleOnly) continue;
+      }
+      activeTests.push(allTests[i]);
+    }
+
+    const details = [];
+    let passedCount = 0;
+
+    for (let i = 0; i < activeTests.length; i++) {
+      const item = activeTests[i];
+      const t = item.test || {};
+      let passed = false;
+      let actual;
+      let error = null;
+
+      try {
+        if (item.kind === 'main') {
+          const out = compiled.runMain ? compiled.runMain(t.stdin || '') : '';
+          actual = out;
+          passed = matchMain(out, t.expectedStdout != null ? t.expectedStdout : t.expected);
+        } else if (item.kind === 'harness') {
+          const res = compiled.runHarness ? compiled.runHarness(t) : (compiled.run ? compiled.run(t.args || []) : undefined);
+          actual = res;
+          passed = t.validate ? Boolean(t.validate(res)) : deepEq(res, t.expected);
+        } else {
+          const res = compiled.run ? compiled.run.apply(null, t.args || []) : undefined;
+          actual = res;
+          passed = deepEq(res, t.expected);
+        }
+      } catch (e) {
+        error = e && e.message ? e.message : String(e);
+        passed = false;
+      }
+
+      if (passed) passedCount++;
+      details.push({
+        name: t.name || ('Test ' + (i + 1)),
+        kind: item.kind,
+        block: classifyBlock(t, i, activeTests.length),
+        passed,
+        expected: t.expectedStdout != null ? t.expectedStdout : t.expected,
+        actual,
+        error
+      });
+    }
+
+    const t1 = typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+    const elapsedMs = Math.round(t1 - t0);
+    const timedOut = elapsedMs > TIMEOUT_MS;
+    if (timedOut) {
+      warnings.push('Zeitüberschreitung: Ausführung dauerte ' + elapsedMs + ' ms (> ' + TIMEOUT_MS + ' ms).');
+    }
+
+    const blockDefs = [
+      { name: 'Standard', weight: 50 },
+      { name: 'Grenzfälle', weight: 30 },
+      { name: 'Komplexe Fälle', weight: 20 }
+    ];
+
+    const blocks = blockDefs.map((def) => {
+      const items = details.filter((d) => d.block === def.name);
+      const passed = items.filter((d) => d.passed).length;
+      const allPassed = items.length > 0 && passed === items.length;
+      return {
+        name: def.name,
+        weight: def.weight,
+        passedCount: passed,
+        totalCount: items.length,
+        allPassed
+      };
+    });
+
+    const totalCount = details.length;
+    let totalPoints = 0;
+    if (totalCount > 0 && !timedOut) {
+      if (visibleOnly) {
+        const pct = (passedCount / totalCount) * 100;
+        totalPoints = Math.round(pct * 0.25);
+      } else {
+        let pct = 0;
+        let activeWeight = 0;
+        for (let i = 0; i < blocks.length; i++) {
+          if (blocks[i].totalCount > 0) {
+            activeWeight += blocks[i].weight;
+            if (blocks[i].allPassed) pct += blocks[i].weight;
+          }
+        }
+        const normalizedPct = activeWeight > 0 ? (pct / activeWeight) * 100 : 0;
+        totalPoints = Math.round(normalizedPct * 0.25);
+      }
+    }
+
+    const p4 = runPhase4(code);
+    for (let i = 0; i < p4.advisories.length; i++) {
+      warnings.push(p4.advisories[i]);
+    }
+
+    return {
+      phases: [
+        { name: 'Vorverarbeitung & Signatur-Prüfung', status: 'passed' },
+        { name: 'Kompilierung', status: 'passed' },
+        {
+          name: 'Dynamische Ausführung',
+          status: timedOut ? 'failed' : (passedCount === totalCount ? 'passed' : 'partial'),
+          message: timedOut ? 'Timeout (> ' + TIMEOUT_MS + ' ms)' : (passedCount + '/' + totalCount + ' Tests bestanden')
+        },
+        { name: 'Stil & Metrik', status: p4.status, advisories: p4.advisories, metrics: p4.metrics }
+      ],
+      blocks,
+      compileError: null,
+      warnings,
+      details,
+      passedCount,
+      totalCount,
+      totalPoints,
+      visibleOnly,
+      hiddenCount,
+      elapsedMs
+    };
+  }
+
+  global.Jack2Pipeline = {
+    evaluate
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

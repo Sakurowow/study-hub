@@ -83,6 +83,24 @@ int fakIter(int n) {
     public String toString() { return super.toString() + " - " + autor; }
 }`,
       },
+      {
+        category: 'JACK 2 & Prüfung',
+        badge: 'JACK 2',
+        badgeColor: 'red',
+        title: 'JACK 2 & VS-Code-Erweiterung: Java-8-Falle, Umlaute & 4 Phasen',
+        code: `// 4 sequenzielle Phasen (Abbruch bei Fehler in frueher Phase -> 0 Punkte):
+//   1. Kompilierung (Java 8)  -> 2. Struktur-/Signatur-Check
+//   3. JUnit-Testbloecke      -> 4. Stil / Abschlussbewertung
+// All-or-Nothing: Pro Testblock nur Punkte, wenn ALLE Tests im Block bestehen.
+//
+// Java-8-only (VS Code nutzt oft JDK 17/21 -> lokal gruen, auf JACK 2 ROT!):
+//   VERBOTEN: var x = ..., List/Set/Map.of(...), """Textblock""", record, case x ->, System.exit()
+//   VERBOTEN: package-Deklaration (Standard-Package nutzen!)
+//   RISIKO:   Umlaute (ae/oe/ue/ss statt Umlaute -> Windows Cp1252 vs. Linux UTF-8)
+//
+// Strategie: Nur die LETZTE Abgabe zaehlt! Immer vor Fristende eine
+// sauber kompilierende Version ueber JACK 2 / VS-Code-Erweiterung einreichen.`,
+      },
     ],
     gdi: [
       {
