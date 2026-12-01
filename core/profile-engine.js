@@ -167,9 +167,27 @@
     };
   }
 
+  function renderAvatar(av, sizeCls) {
+    if (typeof global.StudyAvatars !== 'undefined' && global.StudyAvatars.render) {
+      return global.StudyAvatars.render(av, sizeCls || 'w-9 h-9');
+    }
+    return '<span class="inline-flex items-center justify-center ' + (sizeCls || 'w-9 h-9') + ' rounded-xl bg-ide-elevated border border-ide-border text-lg">' + escHtml(av || '🎓') + '</span>';
+  }
+
+  function getAvatarChoices() {
+    if (typeof global.StudyAvatars !== 'undefined' && global.StudyAvatars.list) {
+      return global.StudyAvatars.list();
+    }
+    return AVATARS.map(function (a) { return { id: a, name: a }; });
+  }
+
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (typeof global.CloudSync !== 'undefined' && global.CloudSync.isConfigured()) {
+        var act = getActiveProfile();
+        if (act) global.CloudSync.pushProfile(act);
+      }
     } catch (e) {
       // Ignore quota errors
     }
@@ -583,10 +601,11 @@
     var active = getActiveProfile();
 
     var tabsHtml =
-      '<div class="flex gap-2 border-b border-ide-border pb-3 mb-4">' +
-        '<button type="button" data-pe-tab="list" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (profileModalTab === 'list' ? 'bg-ide-blue text-white' : 'bg-ide-bg text-ide-muted hover:text-ide-text') + '">👥 Profile (' + state.profiles.length + ')</button>' +
-        '<button type="button" data-pe-tab="create" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (profileModalTab === 'create' ? 'bg-ide-blue text-white' : 'bg-ide-bg text-ide-muted hover:text-ide-text') + '">➕ Neues Profil</button>' +
-        '<button type="button" data-pe-tab="settings" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ' + (profileModalTab === 'settings' ? 'bg-ide-blue text-white' : 'bg-ide-bg text-ide-muted hover:text-ide-text') + '">⚙️ Einstellungen</button>' +
+      '<div class="flex flex-wrap gap-1.5 border-b border-ide-border pb-3 mb-4">' +
+        '<button type="button" data-pe-tab="list" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ' + (profileModalTab === 'list' ? 'bg-ide-blue text-[#0d0f17] font-bold' : 'bg-ide-bg text-ide-muted hover:text-ide-text') + '">👥 Profile (' + state.profiles.length + ')</button>' +
+        '<button type="button" data-pe-tab="create" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ' + (profileModalTab === 'create' ? 'bg-ide-blue text-[#0d0f17] font-bold' : 'bg-ide-bg text-ide-muted hover:text-ide-text') + '">➕ Neu</button>' +
+        '<button type="button" data-pe-tab="settings" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ' + (profileModalTab === 'settings' ? 'bg-ide-blue text-[#0d0f17] font-bold' : 'bg-ide-bg text-ide-muted hover:text-ide-text') + '">⚙️ Profilbild &amp; PIN</button>' +
+        '<button type="button" data-pe-tab="cloud" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ' + (profileModalTab === 'cloud' ? 'bg-ide-blue text-[#0d0f17] font-bold' : 'bg-ide-bg text-ide-muted hover:text-ide-text') + '">☁️ Cloud-Login</button>' +
       '</div>';
 
     var bodyHtml = '';
@@ -599,7 +618,7 @@
           return '<div data-pe-switch="' + escHtml(p.id) + '" class="flex items-center justify-between p-3 rounded-xl border cursor-pointer transition ' +
             (isAct ? 'border-ide-blue bg-ide-blue/10' : 'border-ide-border bg-ide-bg/50 hover:bg-ide-bg') + '">' +
             '<div class="flex items-center gap-3">' +
-              '<div class="w-10 h-10 rounded-full flex items-center justify-center text-xl border border-white/10" style="background:' + escHtml(p.color) + '22;">' + escHtml(p.avatar) + '</div>' +
+              renderAvatar(p.avatar, 'w-10 h-10') +
               '<div>' +
                 '<div class="font-semibold text-sm text-ide-text flex items-center gap-1.5">' +
                   escHtml(p.name) +
@@ -617,17 +636,26 @@
       bodyHtml =
         '<form id="pe-create-form" class="space-y-3">' +
           '<div>' +
+            '<label class="block text-xs text-ide-muted mb-1">Lustiges Profilbild wechseln</label>' +
+            '<div class="grid grid-cols-8 gap-1.5">' +
+              getAvatarChoices().map(function (av) {
+                var sel = active.avatar === av.id;
+                return '<button type="button" data-pe-edit-av="' + escHtml(av.id) + '" title="' + escHtml(av.name) + '" class="p-1 rounded-lg border flex items-center justify-center transition ' + (sel ? 'border-ide-blue bg-ide-blue/20' : 'border-ide-border bg-ide-bg hover:border-ide-muted') + '">' + renderAvatar(av.id, 'w-8 h-8') + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div>' +
             '<label class="block text-xs text-ide-muted mb-1">Profilname</label>' +
             '<input id="pe-new-name" type="text" required maxlength="40" placeholder="z.B. Max Mustermann" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text focus:outline-none focus:border-ide-blue" />' +
           '</div>' +
           '<div>' +
-            '<label class="block text-xs text-ide-muted mb-1">Avatar</label>' +
-            '<div class="flex flex-wrap gap-2" id="pe-avatar-picker">' +
-              AVATARS.map(function (av, idx) {
-                return '<button type="button" data-pe-av="' + av + '" class="w-9 h-9 rounded-lg border text-lg flex items-center justify-center transition ' + (idx === 0 ? 'border-ide-blue bg-ide-blue/20' : 'border-ide-border bg-ide-bg') + '">' + av + '</button>';
+            '<label class="block text-xs text-ide-muted mb-1">Profilbild wählen</label>' +
+            '<div class="grid grid-cols-8 gap-1.5" id="pe-avatar-picker">' +
+              getAvatarChoices().map(function (av, idx) {
+                return '<button type="button" data-pe-av="' + escHtml(av.id) + '" title="' + escHtml(av.name) + '" class="p-1 rounded-lg border flex items-center justify-center transition ' + (idx === 0 ? 'border-ide-blue bg-ide-blue/20' : 'border-ide-border bg-ide-bg hover:border-ide-muted') + '">' + renderAvatar(av.id, 'w-8 h-8') + '</button>';
               }).join('') +
             '</div>' +
-            '<input type="hidden" id="pe-new-avatar" value="' + AVATARS[0] + '" />' +
+            '<input type="hidden" id="pe-new-avatar" value="' + escHtml(getAvatarChoices()[0].id) + '" />' +
           '</div>' +
           '<div>' +
             '<label class="block text-xs text-ide-muted mb-1">Akzentfarbe</label>' +
@@ -652,6 +680,14 @@
           '<button type="submit" class="w-full py-2.5 rounded-xl bg-ide-blue hover:bg-blue-600 text-white font-semibold text-sm transition">Profil erstellen & aktivieren</button>' +
         '</form>';
     } else if (profileModalTab === 'settings') {
+      root.querySelectorAll('[data-pe-edit-av]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          active.avatar = btn.getAttribute('data-pe-edit-av');
+          saveState();
+          renderHeaderBadge(headerBadgeElId);
+          renderProfileModal();
+        });
+      });
       bodyHtml =
         '<div class="space-y-4 max-h-80 overflow-y-auto pr-1">' +
           '<div class="p-3 rounded-xl bg-ide-bg/50 border border-ide-border space-y-2">' +
@@ -678,6 +714,36 @@
           (state.profiles.length > 1
             ? '<button type="button" id="pe-delete-prof" class="w-full py-2 rounded-xl bg-ide-red/10 hover:bg-ide-red/20 border border-ide-red/40 text-ide-red text-xs font-semibold">🗑️ Aktives Profil löschen</button>'
             : '') +
+        '</div>';
+    } else if (profileModalTab === 'cloud') {
+      var cloudUrl = (typeof global.CloudSync !== 'undefined') ? global.CloudSync.getEndpoint() : '';
+      var cloudStatus = (typeof global.CloudSync !== 'undefined') ? global.CloudSync.getStatus() : { msg: 'Nicht verfügbar' };
+      bodyHtml =
+        '<div class="space-y-4">' +
+          '<div class="p-3 rounded-xl bg-ide-bg border border-ide-border space-y-2.5">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="text-xs font-bold text-white">Auf diesem Gerät einloggen</span>' +
+              '<span class="text-[11px] font-mono text-ide-cyan">' + escHtml(cloudStatus.msg) + '</span>' +
+            '</div>' +
+            '<form id="pe-cloud-login-form" class="space-y-2">' +
+              '<input id="pe-cloud-name" type="text" required placeholder="Profilname (wie auf dem anderen Gerät)" class="w-full px-3 py-2 rounded-lg bg-ide-surface border border-ide-border text-xs text-ide-text focus:outline-none focus:border-ide-blue" />' +
+              '<div class="flex gap-2">' +
+                '<input id="pe-cloud-pin" type="password" inputmode="numeric" maxlength="4" placeholder="4-stellige PIN" class="flex-1 px-3 py-2 rounded-lg bg-ide-surface border border-ide-border text-xs text-ide-text font-mono focus:outline-none focus:border-ide-blue" />' +
+                '<button type="submit" class="px-4 py-2 rounded-lg bg-ide-blue text-[#0d0f17] text-xs font-extrabold">Einloggen</button>' +
+              '</div>' +
+            '</form>' +
+            '<div id="pe-cloud-msg" class="text-xs hidden"></div>' +
+          '</div>' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<button type="button" id="pe-cloud-push" class="px-3 py-2 rounded-lg bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white">☁️ Aktives Profil hochladen</button>' +
+          '</div>' +
+          '<details class="p-3 rounded-xl bg-ide-bg border border-ide-border text-xs">' +
+            '<summary class="cursor-pointer font-semibold text-ide-muted hover:text-white">Server-URL konfigurieren (Firebase / Worker)</summary>' +
+            '<div class="mt-2.5 space-y-2">' +
+              '<input id="pe-cloud-url" type="url" value="' + escHtml(cloudUrl) + '" placeholder="https://dein-projekt.europe-west1.firebasedatabase.app" class="w-full px-3 py-2 rounded-lg bg-ide-surface border border-ide-border text-xs text-white font-mono" />' +
+              '<button type="button" id="pe-cloud-save-url" class="px-3 py-1.5 rounded-lg bg-ide-green text-[#0d0f17] text-xs font-bold">Server-URL speichern</button>' +
+            '</div>' +
+          '</details>' +
         '</div>';
     }
 
@@ -769,6 +835,14 @@
         closeProfileModal();
       });
     } else if (profileModalTab === 'settings') {
+      root.querySelectorAll('[data-pe-edit-av]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          active.avatar = btn.getAttribute('data-pe-edit-av');
+          saveState();
+          renderHeaderBadge(headerBadgeElId);
+          renderProfileModal();
+        });
+      });
       document.getElementById('pe-save-name').addEventListener('click', function () {
         var val = document.getElementById('pe-edit-name').value.trim();
         if (val) {
@@ -860,6 +934,54 @@
           }
         });
       }
+    } else if (profileModalTab === 'cloud') {
+      var msgEl = document.getElementById('pe-cloud-msg');
+      var showCloudMsg = function (txt, ok) {
+        if (!msgEl) return;
+        msgEl.textContent = txt;
+        msgEl.className = 'text-xs ' + (ok ? 'text-ide-green' : 'text-ide-red');
+      };
+      var loginForm = document.getElementById('pe-cloud-login-form');
+      if (loginForm) {
+        loginForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          var name = document.getElementById('pe-cloud-name').value.trim();
+          var pin = document.getElementById('pe-cloud-pin').value.trim();
+          if (!name || typeof global.CloudSync === 'undefined') return;
+          showCloudMsg('Suche Profil auf Server...', true);
+          var res = await global.CloudSync.fetchProfile(name);
+          if (!res.ok) { showCloudMsg(res.error || 'Fehler beim Laden', false); return; }
+          var remote = res.profile;
+          if (remote.pinHash && hashPin(pin, remote.pinSalt) !== remote.pinHash) {
+            showCloudMsg('PIN stimmt nicht mit dem Server-Profil überein.', false);
+            return;
+          }
+          var norm = normalizeProfile(remote);
+          var idx = state.profiles.findIndex(function (p) { return p.name.toLowerCase() === norm.name.toLowerCase(); });
+          if (idx >= 0) state.profiles[idx] = norm;
+          else state.profiles.push(norm);
+          activateProfile(norm.id);
+          closeProfileModal();
+        });
+      }
+      var pushBtn = document.getElementById('pe-cloud-push');
+      if (pushBtn) {
+        pushBtn.addEventListener('click', async function () {
+          if (typeof global.CloudSync === 'undefined') return;
+          var r = await global.CloudSync.pushProfileNow(active);
+          showCloudMsg(r.ok ? 'Profil erfolgreich hochgeladen!' : (r.error || 'Kein Server konfiguriert.'), r.ok);
+        });
+      }
+      var saveUrlBtn = document.getElementById('pe-cloud-save-url');
+      if (saveUrlBtn) {
+        saveUrlBtn.addEventListener('click', function () {
+          var url = document.getElementById('pe-cloud-url').value.trim();
+          if (typeof global.CloudSync !== 'undefined') {
+            global.CloudSync.setEndpoint(url);
+            renderProfileModal();
+          }
+        });
+      }
     }
   }
 
@@ -872,7 +994,7 @@
     if (!p) return;
     el.innerHTML =
       '<button type="button" id="pe-header-btn" class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-ide-bg/80 hover:bg-ide-bg border border-ide-border text-xs font-medium text-ide-text transition">' +
-        '<span>' + escHtml(p.avatar) + '</span>' +
+        renderAvatar(p.avatar, 'w-6 h-6') +
         '<span class="hidden sm:inline max-w-[100px] truncate">' + escHtml(p.name) + '</span>' +
         (p.pinHash ? '<span class="text-[10px] opacity-75">🔒</span>' : '') +
       '</button>';
