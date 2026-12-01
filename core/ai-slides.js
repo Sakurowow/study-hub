@@ -207,11 +207,41 @@
       </div>`;
   }
 
+  let embeddedMode = false;
+
   function render() {
     if (!containerEl) return;
     const th = THEMES[themeKey] || THEMES.midnight;
     const cur = slides[slideIdx] || slides[0];
     const pct = slides.length ? Math.round(((slideIdx + 1) / slides.length) * 100) : 0;
+
+    if (embeddedMode) {
+      containerEl.innerHTML = `
+        <div class="${fullscreen ? 'fixed inset-0 z-[70] bg-ide-bg p-4 flex flex-col gap-3' : ''}">
+          <div class="px-4 py-2 border-b border-ide-border bg-ide-elevated/40 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-mono text-ide-muted">Folie ${slideIdx + 1} / ${slides.length}</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <select onchange="AiSlides.setTheme(this.value)" class="bg-ide-bg border border-ide-border rounded-lg px-2 py-1 text-[11px] text-white">
+                ${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${k === themeKey ? 'selected' : ''}>Theme: ${v.name}</option>`).join('')}
+              </select>
+              <button onclick="AiSlides.prev()" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-hover border border-ide-border text-xs text-white">←</button>
+              <button onclick="AiSlides.next()" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-hover border border-ide-border text-xs text-white">→</button>
+              <button onclick="AiSlides.toggleFullscreen()" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-hover border border-ide-border text-xs text-white">${fullscreen ? '🗗' : '⛶'}</button>
+            </div>
+          </div>
+          ${cur ? `
+            <div class="p-3 sm:p-4 ${fullscreen ? 'flex-1 flex flex-col justify-center' : ''}">
+              <div class="w-full aspect-[16/9] min-h-[280px] rounded-2xl overflow-hidden shadow-xl flex flex-col justify-between" style="${th.stage}">
+                <div class="flex-1 overflow-y-auto">${renderSlideBody(cur, th)}</div>
+                <div class="h-1 w-full bg-black/25"><div class="h-full transition-all duration-300" style="width:${pct}%; background:${th.accent};"></div></div>
+              </div>
+              <div class="flex items-center justify-center gap-1.5 mt-2.5 flex-wrap">
+                ${slides.map((_, i) => `<button onclick="AiSlides.go(${i})" class="h-2 rounded-full transition-all ${i === slideIdx ? 'w-6 bg-ide-blue' : 'w-2 bg-ide-border hover:bg-ide-muted'}"></button>`).join('')}
+              </div>
+            </div>` : ''}
+        </div>`;
+      return;
+    }
 
     containerEl.innerHTML = `
       <div class="${fullscreen ? 'fixed inset-0 z-[70] bg-ide-bg p-4 flex flex-col gap-3' : 'rounded-2xl bg-ide-surface border border-ide-border overflow-hidden'}">
@@ -247,6 +277,16 @@
 
   function renderInto(el, lecture, subj) {
     loadPrefs();
+    embeddedMode = false;
+    containerEl = el;
+    slides = buildDeck(lecture, subj);
+    slideIdx = 0;
+    render();
+  }
+
+  function renderEmbedded(el, lecture, subj) {
+    loadPrefs();
+    embeddedMode = true;
     containerEl = el;
     slides = buildDeck(lecture, subj);
     slideIdx = 0;
@@ -255,6 +295,7 @@
 
   global.AiSlides = {
     renderInto,
+    renderEmbedded,
     toggleOpen() { isOpen = !isOpen; try { localStorage.setItem(OPEN_KEY, String(isOpen)); } catch (_) {} render(); },
     setTheme(k) { if (THEMES[k]) { themeKey = k; try { localStorage.setItem(THEME_KEY, k); } catch (_) {} render(); } },
     prev() { if (slideIdx > 0) { slideIdx--; render(); } },

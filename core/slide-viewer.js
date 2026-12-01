@@ -12,6 +12,7 @@ const SlideViewer = (function () {
 
   let isOpen = true;
   let currentLecture = null;
+  let currentSubject = null;
   let currentContainer = null;
   let sources = [];          // [{ label, url, localData? }]
   let activeSourceIdx = 0;
@@ -74,6 +75,9 @@ const SlideViewer = (function () {
       const cached = localPdfCache.get(lecture.id);
       list.push({ label: `📂 ${cached.label}`, url: null, localData: cached.data, isLocal: true });
     }
+    if (typeof AiSlides !== 'undefined') {
+      list.push({ label: '✨ KI-Erklärfolien', isAiSlides: true });
+    }
     return list;
   }
 
@@ -124,11 +128,12 @@ const SlideViewer = (function () {
     });
   }
 
-  function renderInto(containerEl, lecture) {
+  function renderInto(containerEl, lecture, subj) {
     loadPref();
     bindGlobalListeners();
     currentContainer = containerEl;
     currentLecture = lecture || null;
+    currentSubject = subj || null;
     sources = buildSources(lecture);
     activeSourceIdx = 0;
     currentPage = 1;
@@ -176,7 +181,7 @@ const SlideViewer = (function () {
           <div class="flex items-center gap-2 flex-wrap">
             <button id="sv-toggle-btn" onclick="SlideViewer.toggleOpen()"
               class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition flex items-center gap-1.5 ${toggleCls}">
-              <span>📽️ Original-Folien:</span>
+              <span>📽️ Folien:</span>
               <span class="font-mono">${isOpen ? 'AN' : 'AUS'}</span>
             </button>
             ${src ? `<span class="text-[11px] text-ide-muted truncate max-w-[220px] sm:max-w-[320px] font-mono">${escapeHtml(src.label)}</span>` : '<span class="text-[11px] text-ide-muted">Keine PDF hinterlegt</span>'}
@@ -194,7 +199,7 @@ const SlideViewer = (function () {
         ${isOpen ? `
           ${pillsHtml}
           <div id="sv-body" class="${pseudoFullscreen ? 'flex-1 flex flex-col min-h-0' : ''}">
-            ${hasSources ? `
+            ${src && src.isAiSlides ? `<div id="sv-ai-stage"></div>` : (hasSources ? `
               <!-- PowerPoint-Style Controls -->
               <div class="px-3 sm:px-4 py-2 border-b border-ide-border bg-ide-elevated/40 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-1.5">
@@ -254,12 +259,15 @@ const SlideViewer = (function () {
                 <div>Für diese Vorlesung ist noch keine PDF-Datei verknüpft.</div>
                 <div>Klicke oben rechts auf <strong class="text-ide-purple">📂 Lokale PDF</strong>, um eigene Folien direkt hier einzubetten.</div>
               </div>
-            `}
+            `)}
           </div>
         ` : ''}
       </div>
     `;
     updateFullscreenButton();
+    if (isOpen && src && src.isAiSlides && typeof AiSlides !== 'undefined') {
+      AiSlides.renderEmbedded(document.getElementById('sv-ai-stage'), currentLecture, currentSubject);
+    }
   }
 
   function updatePageControls() {
@@ -304,7 +312,7 @@ const SlideViewer = (function () {
 
   async function loadActiveSource() {
     const src = getActiveSource();
-    if (!src) return;
+    if (!src || src.isAiSlides) return;
     const myToken = ++loadToken;
     fallbackMode = false;
     pdfDoc = null;
