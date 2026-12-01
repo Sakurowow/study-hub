@@ -245,13 +245,15 @@
 
     let hiddenCount = 0;
     const activeTests = [];
-    for (let i = 0; i < allTests.length; i++) {
-      if (allTests[i].test && allTests[i].test.hidden) {
-        hiddenCount++;
-        if (visibleOnly) continue;
+      for (let i = 0; i < allTests.length; i++) {
+        const t = allTests[i].test;
+        const isHidden = Boolean(t && (t.hidden || t.visible === false));
+        if (isHidden) {
+          hiddenCount++;
+          if (visibleOnly) continue;
+        }
+        activeTests.push(allTests[i]);
       }
-      activeTests.push(allTests[i]);
-    }
 
     const details = [];
     let passedCount = 0;
@@ -260,37 +262,61 @@
       const item = activeTests[i];
       const t = item.test || {};
       let passed = false;
-      let actual;
-      let error = null;
+      let actual = '';
+      let stdoutStr = '';
+      let expectedStr = t.expectedStdout != null ? t.expectedStdout : t.expected;
+      let label = t.name || ('Test ' + (i + 1));
 
       try {
         if (item.kind === 'main') {
-          const out = compiled.runMain ? compiled.runMain(t.stdin || '') : '';
-          actual = out;
-          passed = matchMain(out, t.expectedStdout != null ? t.expectedStdout : t.expected);
+          label = 'Input: ' + String(t.stdin || '').replace(/\n/g, ' ↵ ') || '(leer)';
+          const runRes = compiled.runMain ? compiled.runMain(t.stdin || '') : { stdout: '' };
+          const out = (runRes && typeof runRes === 'object') ? (runRes.stdout || '') : String(runRes || '');
+          stdoutStr = out;
+          if (typeof global.matchMainOutput === 'function') {
+            const m = global.matchMainOutput(out, expectedStr, task && task.returnType);
+            passed = m.passed;
+            actual = m.actual;
+            expectedStr = m.expected;
+          } else {
+            actual = out.trim();
+            passed = matchMain(out, expectedStr);
+          }
         } else if (item.kind === 'harness') {
-          const res = compiled.runHarness ? compiled.runHarness(t) : (compiled.run ? compiled.run(t.args || []) : undefined);
-          actual = res;
-          passed = t.validate ? Boolean(t.validate(res)) : deepEq(res, t.expected);
+          label = t.name || ('OOP-Test ' + (i + 1));
+          const ok = Boolean(compiled.runHarness ? compiled.runHarness(t.fn || t) : false);
+          passed = ok;
+          actual = String(ok);
+          expectedStr = 'true';
         } else {
-          const res = compiled.run ? compiled.run.apply(null, t.args || []) : undefined;
-          actual = res;
-          passed = deepEq(res, t.expected);
+          const argsText = (t.args || []).map(a => Array.isArray(a) ? JSON.stringify(a) : String(a)).join(', ');
+          label = `${(task && task.methodName) || 'methode'}(${argsText})`;
+          const mRes = compiled.runMethod ? compiled.runMethod(t.args || []) : { result: undefined, stdout: '' };
+          stdoutStr = (mRes && mRes.stdout) || '';
+          if (task && task.returnType === 'void') {
+            actual = stdoutStr.trim();
+            passed = matchMain(stdoutStr, expectedStr);
+          } else {
+            const res = mRes ? mRes.result : undefined;
+            actual = Array.isArray(res) ? JSON.stringify(res) : String(res);
+            passed = deepEq(res, expectedStr);
+          }
         }
       } catch (e) {
-        error = e && e.message ? e.message : String(e);
+        actual = e && e.message ? e.message : String(e);
         passed = false;
       }
 
       if (passed) passedCount++;
       details.push({
-        name: t.name || ('Test ' + (i + 1)),
-        kind: item.kind,
+        index: i + 1,
+        kind: item.kind === 'main' ? 'main()' : (item.kind === 'harness' ? 'OOP/Test' : (t.visible === false ? 'Versteckt' : 'Sichtbar')),
+        label,
         block: classifyBlock(t, i, activeTests.length),
         passed,
-        expected: t.expectedStdout != null ? t.expectedStdout : t.expected,
-        actual,
-        error
+        expected: Array.isArray(expectedStr) ? JSON.stringify(expectedStr) : String(expectedStr ?? ''),
+        actual: String(actual ?? ''),
+        stdout: stdoutStr
       });
     }
 
@@ -347,14 +373,14 @@
 
     return {
       phases: [
-        { name: 'Vorverarbeitung & Signatur-Prüfung', status: 'passed' },
-        { name: 'Kompilierung', status: 'passed' },
+        { name: 'Vorverarbeitung & Signatur-Prüfung', status: 'pass' },
+        { name: 'Kompilierung', status: 'pass' },
         {
           name: 'Dynamische Ausführung',
-          status: timedOut ? 'failed' : (passedCount === totalCount ? 'passed' : 'partial'),
+          status: timedOut ? 'fail' : (passedCount === totalCount ? 'pass' : 'warn'),
           message: timedOut ? 'Timeout (> ' + TIMEOUT_MS + ' ms)' : (passedCount + '/' + totalCount + ' Tests bestanden')
         },
-        { name: 'Stil & Metrik', status: p4.status, advisories: p4.advisories, metrics: p4.metrics }
+        { name: 'Stil & Metrik', status: (p4.advisories && p4.advisories.length) ? 'warn' : 'pass', advisories: p4.advisories, metrics: p4.metrics }
       ],
       blocks,
       compileError: null,

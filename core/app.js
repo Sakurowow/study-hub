@@ -262,6 +262,7 @@ function applySubjectLabels() {
   const hasKlausuren = (subj.getKlausuren() || []).length > 0;
   document.getElementById('nav-exams')?.classList.toggle('hidden', !hasExams);
   document.getElementById('nav-klausuren')?.classList.toggle('hidden', !hasKlausuren);
+  document.querySelectorAll('#view-cheatsheet button[onclick*="exams"]').forEach(b => b.classList.toggle('hidden', !hasExams));
   document.querySelectorAll('#view-cheatsheet button[onclick*="klausuren"]').forEach(b => b.classList.toggle('hidden', !hasKlausuren));
   const vls = (window.LECTURES_BY_SUBJECT && window.LECTURES_BY_SUBJECT[subj.id]) || [];
   const lb = document.getElementById('nav-lectures-badge'); if (lb) lb.textContent = String(vls.length);
@@ -1812,13 +1813,18 @@ function checkCurrentSingleTaskJack(isQuickRun = false) {
     ? `<div class="mt-2.5 px-3 py-2 rounded-lg bg-ide-blue/10 border border-ide-blue/30 text-[11px] text-ide-blue">ℹ ${ev.hiddenCount} weitere versteckte Tests werden bei <strong class="text-white">✅ Prüfen</strong> bzw. <strong class="text-white">Abgeben &amp; Auswerten</strong> ausgeführt.</div>`
     : '';
 
-  document.getElementById('panel-terminal').innerHTML = `
+  const resultHtml = `
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-ide-border">
       <span class="font-bold text-white">${headerTitle}</span>
       <span class="px-2 py-0.5 rounded font-bold border ${perfect ? 'bg-ide-green/15 text-ide-green border-ide-green/30' : 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30'}">${badgeText}</span>
     </div>
     ${renderEvalHtml(ev)}
     ${hiddenNote}`;
+  if (typeof JavaConsole !== 'undefined' && JavaConsole.appendHtml) {
+    JavaConsole.appendHtml(resultHtml);
+  } else {
+    document.getElementById('panel-terminal').innerHTML = resultHtml;
+  }
 }
 
 function submitTimedAssessment(isAutoTimeout) {

@@ -65,7 +65,7 @@
     state.mountId = targetId || state.mountId || 'panel-terminal';
     const el = document.getElementById(state.mountId);
     if (!el) return;
-    if (el.dataset.jcMounted === '1') {
+    if (el.dataset.jcMounted === '1' && document.getElementById('jc-log-box')) {
       renderLogs();
       return;
     }
@@ -449,7 +449,12 @@
     submitRepl,
     diagnoseError,
     renderInspectPanel,
-    clear() { state.logs = []; renderLogs(); },
+    appendHtml(html, rawText = '') {
+      mount();
+      if (state.autoClear) state.logs = [];
+      appendLog(html, rawText);
+    },
+    clear() { mount(); state.logs = []; renderLogs(); },
     toggleAutoClear(v) { state.autoClear = Boolean(v); },
     prefill(txt) {
       const inp = document.getElementById('jc-repl-input');
