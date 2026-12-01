@@ -2127,6 +2127,35 @@ const BWL_EXERCISES = [
   }
 ];
 
+const BWL_DIFF_MAP = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
+BWL_EXERCISES.forEach((e) => {
+  e.kind = e.kind || 'theory';
+  e.qType = e.qType || e.type || 'text';
+  e.description = e.description || e.question || '';
+  e.difficulty = BWL_DIFF_MAP[String(e.difficulty || '').toLowerCase()] || e.difficulty || 'Mittel';
+  e.correctIndices = Array.isArray(e.correctIndices)
+    ? e.correctIndices
+    : (typeof e.correct === 'number' ? [e.correct] : []);
+  e.sampleAnswer = e.sampleAnswer || e.answer || '';
+  e.className = e.className || 'BWL';
+  e.category = e.category || e.section || 'BWL';
+  e.options = e.options || [];
+  e.signature = e.signature || (e.qType === 'mc' ? 'Multiple-Choice' : 'Freitext- / Rechenaufgabe');
+  e.mainRequirement = e.mainRequirement || (e.qType === 'mc'
+    ? 'Wähle die fachlich zutreffende Antwort.'
+    : 'Begründe bzw. berechne mit den passenden BWL-Kennzahlen und Formeln.');
+  e.hint = e.hint || 'Siehe BWL-Lernzettel & Vorlesungsfolien.';
+});
+
+const BWL_CARD_COLORS = ['blue', 'purple', 'green', 'yellow', 'red'];
+const BWL_CHEATSHEET_CARDS = BWL_CARDS.map((c, idx) => ({
+  ...c,
+  badge: c.badge || `Modul ${idx + 1}`,
+  badgeColor: c.badgeColor || BWL_CARD_COLORS[idx % BWL_CARD_COLORS.length],
+  htmlBefore: c.htmlBefore || `<div class="text-xs text-ide-muted space-y-1.5 mb-3">${c.content || ''}</div>`,
+  code: c.code || c.subtitle || c.title,
+}));
+
 function bwlById(id) {
   const found = BWL_EXERCISES.find((e) => e.id === id);
   if (!found) throw new Error(`BWL exercise not found: ${id}`);
@@ -2144,45 +2173,63 @@ const BWL_SECTIONS = [
 ];
 
 const BWL_CHECKS = [
-  { id: 'b-e1', title: 'BWL-Check 1: Ökonomie I (Prinzipien & Kennzahlen)', timeMinutes: 25, tasks: ['b-1', 'b-2', 'b-3', 'b-4', 'b-5', 'b-6'] },
-  { id: 'b-e2', title: 'BWL-Check 2: Ökonomie II (Märkte & VWL)', timeMinutes: 25, tasks: ['b-13', 'b-14', 'b-15', 'b-16', 'b-17', 'b-19'] },
-  { id: 'b-e3', title: 'BWL-Check 3: Privat vs. Öffentlicher Sektor', timeMinutes: 25, tasks: ['b-29', 'b-30', 'b-31', 'b-32', 'b-33', 'b-34'] },
-  { id: 'b-e4', title: 'BWL-Check 4: Rechtsformen', timeMinutes: 25, tasks: ['b-36', 'b-37', 'b-38', 'b-39', 'b-40', 'b-41'] },
-  { id: 'b-e5', title: 'BWL-Check 5: Ziele, SMART & Standort', timeMinutes: 25, tasks: ['b-55', 'b-56', 'b-57', 'b-59', 'b-60', 'b-61'] },
-  { id: 'b-e6', title: 'BWL-Check 6: Strategie (SWOT, PESTEL, Porter, BCG)', timeMinutes: 25, tasks: ['b-63', 'b-64', 'b-65', 'b-67', 'b-69', 'b-72'] },
-  { id: 'b-e7', section: '4', title: 'BWL-Check 7: Produktion & Break-Even', timeMinutes: 25, tasks: ['b-85', 'b-86', 'b-87', 'b-89', 'b-91', 'b-92'] },
-  { id: 'b-e8', title: 'BWL-Check 8: Lager & Logistik', timeMinutes: 25, tasks: ['b-114', 'b-115', 'b-117', 'b-118', 'b-121', 'b-123'] },
-  { id: 'b-e9', title: 'BWL-Check 9: Externes ReWe (Bilanz & GuV)', timeMinutes: 25, tasks: ['b-139', 'b-140', 'b-141', 'b-142', 'b-143', 'b-153'] },
-  { id: 'b-e10', title: 'BWL-Check 10: KLR & Controlling', timeMinutes: 25, tasks: ['b-144', 'b-145', 'b-146', 'b-148', 'b-149', 'b-151'] },
-  { id: 'b-e11', title: 'BWL-Check 11: Finanzierung & Investition', timeMinutes: 25, tasks: ['b-165', 'b-166', 'b-167', 'b-168', 'b-170', 'b-171'] },
-  { id: 'b-e12', title: 'BWL-Check 12: Marketing & Führung', timeMinutes: 25, tasks: ['b-175', 'b-180', 'b-182', 'b-188', 'b-191', 'b-196'] }
+  { id: 'b-e1', number: 1, difficulty: 'Leicht', diffColor: 'green', title: 'BWL-Check 1: Ökonomie I (Prinzipien & Kennzahlen)', timeMinutes: 25, description: 'Ökonomisches Prinzip, Produktivität, Wirtschaftlichkeit, Rentabilität & Bedarf.', tasks: ['b-1', 'b-2', 'b-3', 'b-4', 'b-5', 'b-6'].map(bwlById) },
+  { id: 'b-e2', number: 2, difficulty: 'Leicht', diffColor: 'green', title: 'BWL-Check 2: Ökonomie II (Märkte & VWL)', timeMinutes: 25, description: 'Marktgleichgewicht, Marktformen, Preiselastizität, BIP & öffentliche Güter.', tasks: ['b-13', 'b-14', 'b-15', 'b-16', 'b-17', 'b-19'].map(bwlById) },
+  { id: 'b-e3', number: 3, difficulty: 'Mittel', diffColor: 'yellow', title: 'BWL-Check 3: Privat vs. Öffentlicher Sektor', timeMinutes: 25, description: 'Daseinsvorsorge, Regie-/Eigenbetrieb, AöR, Privatisierung, PPP & Doppik.', tasks: ['b-29', 'b-30', 'b-31', 'b-32', 'b-33', 'b-34'].map(bwlById) },
+  { id: 'b-e4', number: 4, difficulty: 'Mittel', diffColor: 'yellow', title: 'BWL-Check 4: Rechtsformen', timeMinutes: 25, description: 'Einzelunternehmen, OHG/KG, GmbH, UG, AG & GmbH & Co. KG.', tasks: ['b-36', 'b-37', 'b-38', 'b-39', 'b-40', 'b-41'].map(bwlById) },
+  { id: 'b-e5', number: 5, difficulty: 'Mittel', diffColor: 'yellow', title: 'BWL-Check 5: Ziele, SMART & Standort', timeMinutes: 25, description: 'SMART-Regel, Zielbeziehungen, Standortfaktoren & Nutzwertanalyse.', tasks: ['b-55', 'b-56', 'b-57', 'b-59', 'b-60', 'b-61'].map(bwlById) },
+  { id: 'b-e6', number: 6, difficulty: 'Mittel', diffColor: 'yellow', title: 'BWL-Check 6: Strategie (SWOT, PESTEL, Porter, BCG)', timeMinutes: 25, description: 'SWOT-Matrix, PESTEL, Porters 5 Forces, Ansoff & BCG-Portfolio.', tasks: ['b-63', 'b-64', 'b-65', 'b-67', 'b-69', 'b-72'].map(bwlById) },
+  { id: 'b-e7', number: 7, difficulty: 'Schwer', diffColor: 'red', section: '4', title: 'BWL-Check 7: Produktion & Break-Even', timeMinutes: 25, description: 'Kostenfunktionen, Deckungsbeitrag, Break-Even-Menge & Engpassplanung.', tasks: ['b-85', 'b-86', 'b-87', 'b-89', 'b-91', 'b-92'].map(bwlById) },
+  { id: 'b-e8', number: 8, difficulty: 'Mittel', diffColor: 'yellow', title: 'BWL-Check 8: Lager & Logistik', timeMinutes: 25, description: 'ABC/XYZ-Analyse, Andler-Formel, Meldebestand & Lagerkennzahlen.', tasks: ['b-114', 'b-115', 'b-117', 'b-118', 'b-121', 'b-123'].map(bwlById) },
+  { id: 'b-e9', number: 9, difficulty: 'Mittel', diffColor: 'yellow', title: 'BWL-Check 9: Externes ReWe (Bilanz & GuV)', timeMinutes: 25, description: 'Bilanzaufbau, Bilanzbewegungen, GuV, GoB & Abschreibungen.', tasks: ['b-139', 'b-140', 'b-141', 'b-142', 'b-143', 'b-153'].map(bwlById) },
+  { id: 'b-e10', number: 10, difficulty: 'Schwer', diffColor: 'red', title: 'BWL-Check 10: KLR & Controlling', timeMinutes: 25, description: 'Kostenarten, BAB, Zuschlagskalkulation, Controlling & Balanced Scorecard.', tasks: ['b-144', 'b-145', 'b-146', 'b-148', 'b-149', 'b-151'].map(bwlById) },
+  { id: 'b-e11', number: 11, difficulty: 'Schwer', diffColor: 'red', title: 'BWL-Check 11: Finanzierung & Investition', timeMinutes: 25, description: 'Finanzierungsarten, Leverage-Effekt, Liquidität & Kapitalwert (NPV).', tasks: ['b-165', 'b-166', 'b-167', 'b-168', 'b-170', 'b-171'].map(bwlById) },
+  { id: 'b-e12', number: 12, difficulty: 'Mittel', diffColor: 'yellow', title: 'BWL-Check 12: Marketing & Führung', timeMinutes: 25, description: 'STP, 4 Ps, Aufbauorganisation, Führungsstile & Motivation.', tasks: ['b-175', 'b-180', 'b-182', 'b-188', 'b-191', 'b-196'].map(bwlById) }
 ];
 
 const BWL_KLAUSUREN = [
-  { id: 'b-k1', title: 'Probeklausur 1: Grundlagen, Rechtsformen & Strategie', timeMinutes: 60, tasks: ['b-1', 'b-3', 'b-15', 'b-32', 'b-38', 'b-56', 'b-61', 'b-64'] },
-  { id: 'b-k2', title: 'Probeklausur 2: Produktion, Logistik & KLR', timeMinutes: 60, tasks: ['b-85', 'b-91', 'b-117', 'b-118', 'b-121', 'b-145', 'b-146', 'b-149'] },
-  { id: 'b-k3', title: 'Probeklausur 3: Bilanz, Finanzierung & Investition', timeMinutes: 60, tasks: ['b-140', 'b-142', 'b-151', 'b-153', 'b-166', 'b-167', 'b-170', 'b-171'] },
-  { id: 'b-k4', title: 'Probeklausur 4: Öffentlicher Sektor, Marketing & Führung', timeMinutes: 60, tasks: ['b-30', 'b-35', 'b-175', 'b-180', 'b-185', 'b-191', 'b-194', 'b-196'] },
-  { id: 'b-k5', title: 'Probeklausur 5: Rechenintensive Klausur (Mix)', timeMinutes: 60, tasks: ['b-4', 'b-5', 'b-28', 'b-86', 'b-99', 'b-112', 'b-162', 'b-174'] },
-  { id: 'b-k6', title: 'Probeklausur 6: Gesamtklausur BWL (Alle Module)', timeMinutes: 60, tasks: ['b-19', 'b-40', 'b-66', 'b-85', 'b-117', 'b-145', 'b-171', 'b-196'] }
+  { id: 'b-k1', index: 1, level: 3, tag: 'B-01', title: 'Probeklausur 1: Grundlagen, Rechtsformen & Strategie', timeMinutes: 60, description: 'Ökonomie, Elastizität, Privatisierung, GmbH, SMART, Nutzwertanalyse & SWOT.', tasks: ['b-1', 'b-3', 'b-15', 'b-32', 'b-38', 'b-56', 'b-61', 'b-64'].map(bwlById) },
+  { id: 'b-k2', index: 2, level: 5, tag: 'B-02', title: 'Probeklausur 2: Produktion, Logistik & KLR', timeMinutes: 60, description: 'Break-Even, Engpassplanung, Andler-Formel, Meldebestand, BAB & Kalkulation.', tasks: ['b-85', 'b-91', 'b-117', 'b-118', 'b-121', 'b-145', 'b-146', 'b-149'].map(bwlById) },
+  { id: 'b-k3', index: 3, level: 7, tag: 'B-03', title: 'Probeklausur 3: Bilanz, Finanzierung & Investition', timeMinutes: 60, description: 'Bilanzbewegungen, Controlling, Leverage-Effekt, Liquidität & NPV.', tasks: ['b-140', 'b-142', 'b-151', 'b-153', 'b-166', 'b-167', 'b-170', 'b-171'].map(bwlById) },
+  { id: 'b-k4', index: 4, level: 7, tag: 'B-04', title: 'Probeklausur 4: Öffentlicher Sektor, Marketing & Führung', timeMinutes: 60, description: 'Eigenbetrieb, New Public Management, Marketing-Mix, Organisation & Führung.', tasks: ['b-30', 'b-35', 'b-175', 'b-180', 'b-185', 'b-191', 'b-194', 'b-196'].map(bwlById) },
+  { id: 'b-k5', index: 5, level: 9, tag: 'B-05', title: 'Probeklausur 5: Rechenintensive Klausur (Mix)', timeMinutes: 60, description: 'Kennzahlen, Gleichgewichtspreis, Break-Even, Lager, Kalkulation & Investition.', tasks: ['b-4', 'b-5', 'b-28', 'b-86', 'b-99', 'b-112', 'b-162', 'b-174'].map(bwlById) },
+  { id: 'b-k6', index: 6, level: 10, tag: 'B-06', title: 'Probeklausur 6: Gesamtklausur BWL (Alle Module)', timeMinutes: 60, description: 'Querschnitt über alle 12 BWL-Module auf vollem Klausurniveau.', tasks: ['b-19', 'b-40', 'b-66', 'b-85', 'b-117', 'b-145', 'b-171', 'b-196'].map(bwlById) }
 ];
 
 const BWL_SHEETS = [
-  { id: 'b-s1', title: 'Übung 1: Einführung in die Ökonomie', tasks: ['b-1', 'b-2', 'b-3', 'b-4', 'b-5', 'b-11', 'b-15', 'b-28'].map(bwlById) },
-  { id: 'b-s2', title: 'Übung 2: Privatwirtschaft vs. Öffentlicher Sektor & Rechtsformen', tasks: ['b-29', 'b-30', 'b-32', 'b-35', 'b-37', 'b-39', 'b-42', 'b-51'].map(bwlById) },
-  { id: 'b-s3', title: 'Übung 3: Ziele (SMART), Standortanalyse & Zielbildung', tasks: ['b-55', 'b-56', 'b-57', 'b-59', 'b-60', 'b-61', 'b-62'].map(bwlById) },
-  { id: 'b-s4', title: 'Übung 4: Strategische Analyse (SWOT, PESTEL, Porter, BCG)', tasks: ['b-63', 'b-64', 'b-65', 'b-66', 'b-67', 'b-69', 'b-72', 'b-74'].map(bwlById) },
-  { id: 'b-s5', title: 'Übung 5: Produktion & Break-Even-Analyse', tasks: ['b-85', 'b-86', 'b-89', 'b-91', 'b-92', 'b-93', 'b-99', 'b-103', 'b-112'].map(bwlById) },
-  { id: 'b-s6', title: 'Übung 6: Lager & Logistik (ABC/XYZ, Andler, Bestellpunkt)', tasks: ['b-114', 'b-115', 'b-117', 'b-118', 'b-120', 'b-121', 'b-125', 'b-136'].map(bwlById) },
-  { id: 'b-s7', title: 'Übung 7: Internes & Externes Rechnungswesen & Controlling', tasks: ['b-140', 'b-142', 'b-145', 'b-146', 'b-149', 'b-151', 'b-153', 'b-162'].map(bwlById) },
-  { id: 'b-s8', title: 'Übung 8: Finanzierung & Investitionsrechnung', tasks: ['b-165', 'b-166', 'b-167', 'b-169', 'b-170', 'b-171', 'b-173', 'b-174'].map(bwlById) },
-  { id: 'b-s9', title: 'Übung 9: Marketing I/II & Führung/Organisation', tasks: ['b-175', 'b-180', 'b-182', 'b-185', 'b-188', 'b-191', 'b-194', 'b-196'].map(bwlById) }
+  { id: 'b-s1', tabLabel: 'Üb 01', title: 'Übung 1: Einführung in die Ökonomie', summary: 'Ökonomisches Prinzip, Produktivität, Wirtschaftlichkeit, Rentabilität, Opportunitätskosten & Gleichgewicht.', tasks: ['b-1', 'b-2', 'b-3', 'b-4', 'b-5', 'b-11', 'b-15', 'b-28'].map(bwlById) },
+  { id: 'b-s2', tabLabel: 'Üb 02', title: 'Übung 2: Privatwirtschaft vs. Öffentlicher Sektor & Rechtsformen', summary: 'Daseinsvorsorge, Eigenbetrieb, Privatisierung, NPM, OHG/KG, UG & Rechtsformwahl.', tasks: ['b-29', 'b-30', 'b-32', 'b-35', 'b-37', 'b-39', 'b-42', 'b-51'].map(bwlById) },
+  { id: 'b-s3', tabLabel: 'Üb 03', title: 'Übung 3: Ziele (SMART), Standortanalyse & Zielbildung', summary: 'SMART-Ziele, Zielbeziehungen, harte/weiche Standortfaktoren & Nutzwertanalyse.', tasks: ['b-55', 'b-56', 'b-57', 'b-59', 'b-60', 'b-61', 'b-62'].map(bwlById) },
+  { id: 'b-s4', tabLabel: 'Üb 04', title: 'Übung 4: Strategische Analyse (SWOT, PESTEL, Porter, BCG)', summary: 'SWOT-Strategien, PESTEL, Porters 5 Forces, Ansoff-Matrix & BCG-Portfolio.', tasks: ['b-63', 'b-64', 'b-65', 'b-66', 'b-67', 'b-69', 'b-72', 'b-74'].map(bwlById) },
+  { id: 'b-s5', tabLabel: 'Üb 05', title: 'Übung 5: Produktion & Break-Even-Analyse', summary: 'Kostenfunktionen, Deckungsbeitrag, Break-Even-Punkt, Engpassplanung & Fertigungstypen.', tasks: ['b-85', 'b-86', 'b-89', 'b-91', 'b-92', 'b-93', 'b-99', 'b-103', 'b-112'].map(bwlById) },
+  { id: 'b-s6', tabLabel: 'Üb 06', title: 'Übung 6: Lager & Logistik (ABC/XYZ, Andler, Bestellpunkt)', summary: 'ABC/XYZ-Kombination, optimale Bestellmenge, Meldebestand & Lagerumschlag.', tasks: ['b-114', 'b-115', 'b-117', 'b-118', 'b-120', 'b-121', 'b-125', 'b-136'].map(bwlById) },
+  { id: 'b-s7', tabLabel: 'Üb 07', title: 'Übung 7: Internes & Externes Rechnungswesen & Controlling', summary: 'Bilanz, GuV, Kostenarten/-stellen/-träger, Zuschlagskalkulation & Balanced Scorecard.', tasks: ['b-140', 'b-142', 'b-145', 'b-146', 'b-149', 'b-151', 'b-153', 'b-162'].map(bwlById) },
+  { id: 'b-s8', tabLabel: 'Üb 08', title: 'Übung 8: Finanzierung & Investitionsrechnung', summary: 'Finanzierungsmatrix, Leverage-Effekt, Liquiditätsgrade, statische & dynamische Verfahren.', tasks: ['b-165', 'b-166', 'b-167', 'b-169', 'b-170', 'b-171', 'b-173', 'b-174'].map(bwlById) },
+  { id: 'b-s9', tabLabel: 'Üb 09', title: 'Übung 9: Marketing I/II & Führung/Organisation', summary: 'STP, 4 Ps, Lebenszyklus, Preispolitik, Leitungssysteme, Führungsstile & Motivation.', tasks: ['b-175', 'b-180', 'b-182', 'b-185', 'b-188', 'b-191', 'b-194', 'b-196'].map(bwlById) }
 ];
 
 const BWL_PROJECTS = [
-  { id: 'b-p1', title: 'Klausur-Fokus 1: Alle BWL-Rechenformeln sicher beherrschen', tasks: ['b-3', 'b-4', 'b-5', 'b-15', 'b-28', 'b-61', 'b-85', 'b-86', 'b-91', 'b-117', 'b-118', 'b-121', 'b-145', 'b-146', 'b-151', 'b-162', 'b-167', 'b-170', 'b-171', 'b-185'].map(bwlById) },
-  { id: 'b-p2', title: 'Klausur-Fokus 2: Strategie, Rechtsformen & Öffentlicher Sektor', tasks: ['b-30', 'b-32', 'b-35', 'b-38', 'b-40', 'b-42', 'b-56', 'b-64', 'b-66', 'b-67', 'b-72', 'b-74'].map(bwlById) },
-  { id: 'b-p3', title: 'Klausur-Fokus 3: Marketing, Organisation & Personalführung', tasks: ['b-175', 'b-177', 'b-180', 'b-181', 'b-182', 'b-186', 'b-188', 'b-191', 'b-192', 'b-194', 'b-196', 'b-199'].map(bwlById) }
+  {
+    id: 'b-p1',
+    title: 'Klausur-Fokus 1: Alle BWL-Rechenformeln sicher beherrschen',
+    subtitle: 'Kennzahlen, Break-Even, Andler, Kalkulation & Investitionsrechnung',
+    bannerHtml: '<strong>Rechen-Tipp:</strong> Immer zuerst Formel hinschreiben (z. B. x<sub>BEP</sub> = K<sub>f</sub> / (p − k<sub>v</sub>)), Einheiten prüfen und Zwischenschritte angeben!',
+    tasks: ['b-3', 'b-4', 'b-5', 'b-15', 'b-28', 'b-61', 'b-85', 'b-86', 'b-91', 'b-117', 'b-118', 'b-121', 'b-145', 'b-146', 'b-151', 'b-162', 'b-167', 'b-170', 'b-171', 'b-185'].map(bwlById)
+  },
+  {
+    id: 'b-p2',
+    title: 'Klausur-Fokus 2: Strategie, Rechtsformen & Öffentlicher Sektor',
+    subtitle: 'Daseinsvorsorge, Gesellschaftsformen, SMART & Strategiematrizen',
+    bannerHtml: '<strong>Merksatz:</strong> Formelle Privatisierung ändert nur die Rechtsform (100 % öffentlich); materielle Privatisierung überträgt Eigentum an Private.',
+    tasks: ['b-30', 'b-32', 'b-35', 'b-38', 'b-40', 'b-42', 'b-56', 'b-64', 'b-66', 'b-67', 'b-72', 'b-74'].map(bwlById)
+  },
+  {
+    id: 'b-p3',
+    title: 'Klausur-Fokus 3: Marketing, Organisation & Personalführung',
+    subtitle: '4 Ps, Leitungssysteme, Lewin, Herzberg & Change Management',
+    bannerHtml: '<strong>Praxis-Regel:</strong> Bei Herzberg verhindern Hygienefaktoren nur Unzufriedenheit — echte Zufriedenheit entsteht erst durch Motivatoren!',
+    tasks: ['b-175', 'b-177', 'b-180', 'b-181', 'b-182', 'b-186', 'b-188', 'b-191', 'b-192', 'b-194', 'b-196', 'b-199'].map(bwlById)
+  }
 ];
 
 if (typeof SubjectRegistry !== 'undefined') {
@@ -2192,6 +2239,22 @@ if (typeof SubjectRegistry !== 'undefined') {
     shortName: 'BWL',
     icon: '📊',
     mode: 'theory-quiz',
+    hasPyramids: false,
+    navLabels: { exams: 'BWL-Checks', sheets: 'Übungsblätter', projects: 'Klausur-Fokus' },
+    hero: {
+      cheatsheetTitle: 'Betriebswirtschaftslehre (BWL) — Lernzettel',
+      cheatsheetSub: 'Ökonomie, Rechtsformen, Strategie, Produktion, Logistik, ReWe, Finanzierung, Marketing & Führung.',
+      exercisesTitle: 'BWL — 200 Übungsaufgaben mit Tags',
+      exercisesSub: 'Alle 12 BWL-Module als Multiple-Choice-, Rechen- und Transferaufgaben mit Musterlösung.',
+      examsTitle: 'BWL — 12 Kurz-Checks (25 Min)',
+      examsSub: 'Je ein kompakter Modul-Check zu jedem der 12 BWL-Themenblöcke.',
+      klausurenTitle: 'BWL — 6 Probeklausuren (60 Min)',
+      klausurenSub: 'Je 8 prüfungsnahe Aufgaben inkl. Rechen-Mix und Gesamtklausur.',
+      sheetsTitle: 'BWL — 9 Übungsblätter',
+      sheetsSub: 'Thematisch gebündelte Aufgaben von Einführung Ökonomie bis Marketing & Führung.',
+      projectsTitle: 'BWL — 3 Klausur-Fokus-Sets',
+      projectsSub: 'Gezielte Schwerpunkte: Rechenformeln, Strategie/Rechtsformen & Marketing/Führung.',
+    },
     subtitle: 'Ökonomie, Rechtsformen, Strategie, Produktion, Logistik, ReWe, Finanzierung, Marketing & Führung',
     description: 'Alle 12 BWL-Module mit Vorlesungsfolien, 200 Übungsaufgaben, 12 BWL-Checks (25 Min), 6 Probeklausuren, 9 Übungsblättern & 200 Karteikarten.',
     heroStats: [
@@ -2202,10 +2265,29 @@ if (typeof SubjectRegistry !== 'undefined') {
       '200 Karteikarten',
       '12 Vorlesungen'
     ],
+    getCheatsheetCards: () => BWL_CHEATSHEET_CARDS,
+    getCheatsheet: () => BWL_CHEATSHEET_CARDS,
     getExercises: () => BWL_EXERCISES,
+    getExerciseSections: () => [
+      { id: 'all', label: 'Alle (200)', icon: '📚' },
+      { id: '1. Ökonomie & Grundlagen', label: 'Ökonomie', icon: '⚖️' },
+      { id: '2. Privat vs. Öffentlich & Rechtsformen', label: 'Rechtsformen', icon: '🏛️' },
+      { id: '3. Ziele, Standort & Strategie', label: 'Strategie', icon: '🧭' },
+      { id: '4. Produktion & Break-Even', label: 'Produktion', icon: '🏭' },
+      { id: '5. Lager & Logistik', label: 'Logistik', icon: '📦' },
+      { id: '6. Rechnungswesen & Controlling', label: 'ReWe & KLR', icon: '🧾' },
+      { id: '7. Finanzierung, Marketing & Führung', label: 'Finanz & Mktg', icon: '📈' },
+    ],
+    getExamGroups: () => [{
+      id: 'b-all',
+      number: 1,
+      title: 'BWL-Checks (12 Sets à 25 Min)',
+      subtitle: 'Je ein Kurz-Check zu allen 12 BWL-Modulen',
+      icon: '📊'
+    }],
+    getExamsByGroup: () => BWL_CHECKS,
     getById: bwlById,
     getSections: () => BWL_SECTIONS,
-    getCheatsheet: () => BWL_CARDS,
     getChecks: () => BWL_CHECKS,
     getKlausuren: () => BWL_KLAUSUREN,
     getSheets: () => BWL_SHEETS,

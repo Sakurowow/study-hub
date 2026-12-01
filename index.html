@@ -145,9 +145,9 @@
       display: flex;
       align-items: center;
       gap: 0.625rem;
-      padding: 0.625rem 0.75rem;
-      border-radius: 0.75rem;
-      font-size: 0.875rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.625rem;
+      font-size: 0.8125rem;
       font-weight: 500;
       color: var(--text-secondary);
       border: 1px solid transparent;
@@ -327,13 +327,13 @@
   <!-- SLIDE-OVER DRAWER BACKDROP (< xl) -->
   <div id="drawer-backdrop" onclick="closeMobileDrawer()" class="hidden fixed inset-0 z-40 bg-black/65 backdrop-blur-sm xl:hidden"></div>
 
-  <!-- ==================== APP SHELL: SLIM 4-ITEM SIDEBAR + CONTENT ==================== -->
+  <!-- ==================== APP SHELL: COLLAPSIBLE DROPDOWN SIDEBAR + CONTENT ==================== -->
   <div class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 sm:py-6 flex gap-6">
 
-    <!-- SLIM 4-ITEM NAVIGATION SIDEBAR (Slide-Over on < xl, Sticky on >= xl) -->
+    <!-- COLLAPSIBLE DROPDOWN NAVIGATION SIDEBAR (Slide-Over on < xl, Sticky on >= xl) -->
     <aside id="app-sidebar"
-      class="fixed inset-y-0 left-0 z-50 w-64 xl:w-56 bg-ide-surface xl:bg-transparent border-r border-ide-border xl:border-0 p-4 xl:p-0 transform -translate-x-full xl:translate-x-0 transition-transform duration-200 ease-out xl:static xl:block shrink-0 overflow-y-auto">
-      <div class="flex items-center justify-between mb-4 pb-3 border-b border-ide-border xl:hidden">
+      class="fixed inset-y-0 left-0 z-50 w-64 xl:w-60 bg-ide-surface xl:bg-transparent border-r border-ide-border xl:border-0 p-4 xl:p-0 transform -translate-x-full xl:translate-x-0 transition-transform duration-200 ease-out xl:sticky xl:top-16 xl:h-[calc(100vh-4.5rem)] flex flex-col shrink-0 overflow-hidden">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-ide-border xl:hidden shrink-0">
         <span class="font-display font-bold text-ide-text text-base">Navigation</span>
         <button onclick="closeMobileDrawer()" aria-label="Menü schließen" class="w-8 h-8 rounded-lg bg-ide-elevated hover:bg-ide-hover text-ide-muted hover:text-ide-text flex items-center justify-center transition">
           <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
@@ -342,61 +342,60 @@
         </button>
       </div>
 
-      <div class="xl:sticky xl:top-20 xl:min-h-[calc(100vh-7rem)] flex flex-col justify-between gap-6">
-        <nav aria-label="Hauptnavigation" class="flex flex-col gap-1">
+      <!-- Top Section: Übersicht -->
+      <div class="shrink-0 pb-3 border-b border-ide-border">
+        <div class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ide-muted/80">Übersicht</div>
+        <nav aria-label="Hauptnavigation" class="flex flex-col gap-0.5">
           <button id="nav-home" onclick="switchMainView('home')" class="nav-btn">
-            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/>
             </svg>
             <span>Start</span>
           </button>
-          <button id="nav-verstehen" onclick="switchMainView('lectures')" class="nav-btn">
-            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M2 4h7a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h8z"/>
+          <button id="nav-flashcards" onclick="switchMainView('flashcards')" class="nav-btn">
+            <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="6" width="16" height="12" rx="2"/><path d="M6 10h8"/><path d="M6 14h5"/><path d="M18 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2"/>
             </svg>
-            <span>Verstehen</span>
+            <span>Karteikarten</span>
           </button>
-          <button id="nav-ueben" onclick="switchMainView('exercises')" class="nav-btn">
-            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>
-            </svg>
-            <span>Üben</span>
-          </button>
-          <button id="nav-pruefen" onclick="switchMainView('exams')" class="nav-btn">
-            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/>
-            </svg>
-            <span>Prüfen</span>
-          </button>
-        </nav>
-
-        <!-- Sidebar Footer -->
-        <div class="pt-4 border-t border-ide-border flex flex-col gap-1">
           <button id="nav-calendar" onclick="switchMainView('calendar')" class="nav-btn">
-            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>
             </svg>
             <span>Kalender</span>
           </button>
-          <button id="nav-tools" onclick="openToolsModal()" class="nav-btn">
-            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>
+          <button id="nav-stats" onclick="switchMainView('stats')" class="nav-btn">
+            <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/>
             </svg>
-            <span class="truncate">Werkzeuge &amp; Updates</span>
-            <span id="nav-proposals-badge" class="hidden ml-auto px-1.5 py-0.5 rounded text-[10px] font-mono bg-ide-yellow/20 text-ide-yellow">0</span>
+            <span>Statistik</span>
           </button>
-        </div>
+        </nav>
+      </div>
+
+      <!-- Middle Scrollable Section: Fächer Accordion -->
+      <div class="flex-1 min-h-0 overflow-y-auto py-3 pr-1">
+        <div class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ide-muted/80">Fächer</div>
+        <div id="sidebar-subjects-accordion" class="space-y-1"></div>
+      </div>
+
+      <!-- Sticky Footer -->
+      <div class="shrink-0 mt-auto pt-3 border-t border-ide-border">
+        <button id="nav-tools" onclick="openToolsModal()" class="nav-btn">
+          <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/>
+          </svg>
+          <span class="truncate">Werkzeuge &amp; Updates</span>
+          <span id="nav-proposals-badge" class="hidden ml-auto px-1.5 py-0.5 rounded text-[10px] font-mono bg-ide-yellow/20 text-ide-yellow">0</span>
+        </button>
       </div>
     </aside>
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 min-w-0">
 
-      <!-- Global Subject Filter Pill Bar (populated by app.js, hidden in workspace) -->
-      <div id="global-subject-bar" class="flex items-center gap-1.5 overflow-x-auto pb-1 mb-4"></div>
-
-      <!-- Contextual Sub-Tab Bar (populated by app.js for Verstehen / Üben / Prüfen) -->
-      <div id="section-subtabs" class="hidden flex items-center gap-1.5 overflow-x-auto pb-2 mb-5 border-b border-ide-border"></div>
+      <!-- Clean Breadcrumb + Quick-Dropdown Bar (populated by app.js) -->
+      <div id="workspace-breadcrumb-bar" class="hidden mb-5 flex flex-wrap items-center gap-2 text-xs"></div>
 
       <!-- Global Back Bar (kept hidden for compatibility) -->
       <div id="global-back-bar" class="hidden mb-4">
@@ -925,17 +924,17 @@
       <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>
       <span>Start</span>
     </button>
-    <button id="mnav-lectures" onclick="switchMainView('lectures')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
-      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h8z"/></svg>
-      <span>Verstehen</span>
+    <button id="mnav-subjects" onclick="toggleMobileDrawer()" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
+      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+      <span>Fächer</span>
     </button>
-    <button id="mnav-exercises" onclick="switchMainView('exercises')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
-      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
-      <span>Üben</span>
+    <button id="mnav-flashcards" onclick="switchMainView('flashcards')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
+      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="16" height="12" rx="2"/><path d="M6 10h8"/><path d="M6 14h5"/><path d="M18 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2"/></svg>
+      <span>Karten</span>
     </button>
-    <button id="mnav-klausuren" onclick="switchMainView('exams')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
-      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
-      <span>Prüfen</span>
+    <button id="mnav-calendar" onclick="switchMainView('calendar')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
+      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+      <span>Kalender</span>
     </button>
   </nav>
 
@@ -1224,7 +1223,7 @@
   <script src="subjects/mathe/flashcards.js"></script>
   <script src="subjects/mathe/lectures.js"></script>
 
-  <script src="subjects/bwl/bwl-data.js"></script>
+  <script src="subjects/bwl/bwl-data.js?v=33"></script>
   <script src="subjects/bwl/flashcards.js"></script>
   <script src="subjects/bwl/lectures.js"></script>
 
@@ -1233,18 +1232,18 @@
   <script src="subjects/egov/lectures.js"></script>
   <script src="subjects/egov/glossary.js"></script>
 
-  <script src="subjects/mci/mci-data.js"></script>
+  <script src="subjects/mci/mci-data.js?v=33"></script>
   <script src="subjects/mci/flashcards.js"></script>
   <script src="subjects/mci/lectures.js"></script>
   <script src="subjects/mci/glossary.js"></script>
 
-  <script src="core/flashcards-engine.js?v=31"></script>
+  <script src="core/flashcards-engine.js?v=33"></script>
   <script src="core/ui-icons.js?v=29"></script>
   <script src="core/avatars.js?v=16"></script>
   <script src="core/cloud-sync.js?v=29"></script>
   <script src="core/profile-engine.js?v=29"></script>
   <script src="core/calendar-stats.js?v=29"></script>
-  <script src="core/mathe-pinnwand.js?v=13"></script>
+  <script src="core/mathe-pinnwand.js?v=33"></script>
   <script src="core/java-console.js?v=23"></script>
   <script src="core/cheatsheet-enhancer.js?v=17"></script>
   <script src="core/alt-solutions.js?v=17"></script>
@@ -1254,6 +1253,6 @@
   <script src="core/theme-engine.js?v=30"></script>
   <script src="core/group-notes.js?v=30"></script>
   <script src="core/learning-path.js?v=30"></script>
-  <script src="core/app.js?v=31"></script>
+  <script src="core/app.js?v=33"></script>
 </body>
 </html>

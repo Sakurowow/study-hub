@@ -169,6 +169,7 @@ const state = {
   examScores: {},
   klausurScores: {},
   solvedIds: {},
+  expandedSubjects: new Set(),
 };
 
 let snippetProposals = [];
@@ -177,6 +178,10 @@ let linterTimer = null;
 let activeBottomTab = 'terminal';
 
 function activeSubject() { return SubjectRegistry.getActive(); }
+
+function safeSubjList(subj, fnName, ...args) {
+  return subj && typeof subj[fnName] === 'function' ? (subj[fnName](...args) || []) : [];
+}
 
 function uiIcon(name, cls = 'w-[18px] h-[18px] shrink-0') {
   if (typeof window !== 'undefined' && window.UiIcons && typeof window.UiIcons.svg === 'function') {
@@ -257,20 +262,213 @@ function updateProposalBadge() {
 function updateGlobalBadges() {
   const subj = activeSubject();
   if (!subj) return;
-  const exs = subj.getExercises();
+  const exs = safeSubjList(subj, 'getExercises');
   const solvedEx = exs.filter(e => state.solvedIds[e.id]).length;
   const exBadge = document.getElementById('nav-exercises-badge');
   if (exBadge) exBadge.textContent = `${solvedEx}/${exs.length}`;
 
-  const kls = subj.getKlausuren();
+  const kls = safeSubjList(subj, 'getKlausuren');
   const passedKl = kls.filter(k => (state.klausurScores[k.id]?.bestScore ?? -1) >= 50).length;
   const klEl = document.getElementById('klausur-passed-count');
   if (klEl) klEl.textContent = `${passedKl} / ${kls.length}`;
 }
 
 /* =========================================================================
-   SUBJECT SWITCHING, GLOBAL SUBJECT BAR, SUB-TABS & NAVIGATION
+   SUBJECT SWITCHING, COLLAPSIBLE SIDEBAR ACCORDION & BREADCRUMB NAVIGATION
    ========================================================================= */
+const OVERVIEW_VIEWS = new Set(['home', 'flashcards', 'calendar', 'stats']);
+
+function getSubjectMenuItems(subj) {
+  if (!subj) return [];
+  const items = [
+    { view: 'lectures', label: 'Vorlesungen & Folien' },
+    { view: 'cheatsheet', label: 'Spickzettel' },
+  ];
+
+  if (!subj.hideExercises && subj.id !== 'mci') {
+    items.push({ view: 'exercises', label: 'Aufgaben' });
+    if (safeSubjList(subj, 'getSheets').length > 0) {
+      items.push({ view: 'sheets', label: 'Übungsblätter' });
+    }
+    if (safeSubjList(subj, 'getProjects').length > 0) {
+      items.push({ view: 'projects', label: subj.navLabels?.projects || 'Schwerpunkte' });
+    }
+    if (safeSubjList(subj, 'getExamGroups').length > 0) {
+      items.push({ view: 'exams', label: subj.navLabels?.exams || 'Kurz-Tests' });
+    }
+    if (safeSubjList(subj, 'getKlausuren').length > 0) {
+      items.push({ view: 'klausuren', label: 'Probeklausuren' });
+    }
+  }
+
+  if (subj.id === 'mathe' || subj.id === 'mci' || subj.hasPinnwand) {
+    items.push({ view: 'pinnwand', label: 'Projektarbeit (Pinnwand)' });
+  }
+
+  items.push({ view: 'glossary', label: 'Glossar' });
+  return items;
+}
+
+function renderSidebarAccordion() {
+  const container = document.getElementById('sidebar-subjects-accordion');
+  if (!container) return;
+
+  const allSubjects = SubjectRegistry.getAll();
+  const curSubj = activeSubject();
+  if (!(state.expandedSubjects instanceof Set)) {
+    state.expandedSubjects = new Set();
+  }
+  const navHighlightView = state.mainView === 'workspace' ? state.returnView : state.mainView;
+  const isSubjectView = !OVERVIEW_VIEWS.has(navHighlightView);
+
+  container.innerHTML = allSubjects.map(subj => {
+    const isExpanded = state.expandedSubjects.has(subj.id);
+    const isCurrentSubj = Boolean(curSubj && curSubj.id === subj.id);
+    const isSubjActive = isCurrentSubj && isSubjectView;
+    const menuItems = isExpanded ? getSubjectMenuItems(subj) : [];
+    const label = subj.shortName || subj.name || subj.id;
+
+    const submenuHtml = isExpanded ? `
+      <div class="border-l border-ide-border ml-3 pl-2.5 space-y-0.5 mt-1 mb-1.5">
+        ${menuItems.map(item => {
+          const isItemActive = isSubjActive && navHighlightView === item.view;
+          return `
+            <button type="button" onclick="openSubjectView('${subj.id}', '${item.view}')"
+              class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-2 ${
+                isItemActive
+                  ? 'bg-ide-blue/15 text-white border border-ide-blue/35 font-semibold'
+                  : 'text-ide-muted hover:text-white hover:bg-ide-elevated/70 border border-transparent font-medium'
+              }">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isItemActive ? 'bg-ide-blue' : 'bg-ide-muted/40'}"></span>
+              <span class="truncate">${escapeHtml(item.label)}</span>
+            </button>`;
+        }).join('')}
+      </div>` : '';
+
+    return `
+      <div>
+        <button type="button" onclick="toggleSidebarSubject('${subj.id}')" aria-expanded="${isExpanded ? 'true' : 'false'}"
+          class="w-full px-2.5 py-1.5 rounded-lg text-xs transition flex items-center justify-between gap-2 ${
+            isSubjActive
+              ? 'bg-ide-elevated/80 text-white font-semibold border border-ide-border'
+              : 'text-ide-muted hover:text-white hover:bg-ide-elevated/60 font-medium border border-transparent'
+          }">
+          <span class="truncate">${escapeHtml(label)}</span>
+          <span class="text-[11px] opacity-75 shrink-0 font-mono" aria-hidden="true">${isExpanded ? '▾' : '▸'}</span>
+        </button>
+        ${submenuHtml}
+      </div>`;
+  }).join('');
+}
+
+function toggleSidebarSubject(id) {
+  if (!id) return;
+  if (!(state.expandedSubjects instanceof Set)) {
+    state.expandedSubjects = new Set();
+  }
+  if (state.expandedSubjects.has(id)) {
+    state.expandedSubjects.delete(id);
+  } else {
+    state.expandedSubjects.add(id);
+  }
+  renderSidebarAccordion();
+}
+
+function openSubjectView(subjId, view = 'lectures') {
+  const targetSubj = SubjectRegistry.getById(subjId);
+  if (!targetSubj) return;
+
+  if (!(state.expandedSubjects instanceof Set)) {
+    state.expandedSubjects = new Set();
+  }
+  state.expandedSubjects.add(subjId);
+  state.globalSubjectFilter = subjId;
+
+  const isSwitching = activeSubject()?.id !== subjId;
+  if (isSwitching) {
+    saveCurrentEditorCode();
+    stopTimer();
+    if (typeof JavaDebugger !== 'undefined' && JavaDebugger.stop) JavaDebugger.stop();
+    SubjectRegistry.setActive(subjId);
+    const subj = activeSubject();
+    if (subj) {
+      if (typeof PodcastPlayer !== 'undefined' && PodcastPlayer.stop) PodcastPlayer.stop();
+      state.exSection = 'all';
+      state.exDiff = 'Alle';
+      state.exTag = 'Alle';
+      state.csCategory = 'all';
+      state.csSearch = '';
+      state.activeLectureId = null;
+      state.klausurLevel = 'all';
+      const groups = safeSubjList(subj, 'getExamGroups');
+      state.activeExamGroup = groups.length ? groups[0].id : null;
+      const sheets = safeSubjList(subj, 'getSheets');
+      state.activeSheetId = sheets.length ? sheets[0].id : null;
+      const projects = safeSubjList(subj, 'getProjects');
+      state.activeProjectId = projects.length ? projects[0].id : null;
+
+      const glossScope = document.getElementById('gloss-scope-select');
+      if (glossScope) glossScope.value = 'current';
+
+      renderSubjectSwitcher();
+      applySubjectLabels();
+      updateGlobalBadges();
+    }
+  } else {
+    applySubjectLabels();
+  }
+
+  switchMainView(view || 'lectures');
+}
+
+function renderBreadcrumbBar() {
+  const bar = document.getElementById('workspace-breadcrumb-bar');
+  if (!bar) return;
+
+  const view = state.mainView;
+  if (OVERVIEW_VIEWS.has(view) || view === 'workspace') {
+    bar.classList.add('hidden');
+    bar.innerHTML = '';
+    return;
+  }
+
+  const curSubj = activeSubject();
+  if (!curSubj) {
+    bar.classList.add('hidden');
+    bar.innerHTML = '';
+    return;
+  }
+
+  const allSubjects = SubjectRegistry.getAll();
+  const menuItems = getSubjectMenuItems(curSubj);
+  const selectCls = 'bg-ide-surface border border-ide-border hover:border-ide-blue/50 rounded-lg px-2.5 py-1 text-xs font-medium text-ide-text focus:outline-none focus:border-ide-blue cursor-pointer transition max-w-[210px] truncate';
+
+  const subjectOpts = allSubjects.map(s => {
+    const label = s.shortName || s.name || s.id;
+    return `<option value="${s.id}" ${s.id === curSubj.id ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+  }).join('');
+
+  const viewOpts = menuItems.map(item =>
+    `<option value="${item.view}" ${item.view === view ? 'selected' : ''}>${escapeHtml(item.label)}</option>`
+  ).join('');
+
+  bar.classList.remove('hidden');
+  bar.innerHTML = `
+    <button type="button" onclick="switchMainView('home')"
+      class="px-2 py-1 rounded-lg text-ide-muted hover:text-white hover:bg-ide-elevated transition font-medium">
+      Start
+    </button>
+    <span class="text-ide-muted/50 select-none" aria-hidden="true">/</span>
+    <select aria-label="Fach wechseln" onchange="openSubjectView(this.value, state.mainView)" class="${selectCls}">
+      ${subjectOpts}
+    </select>
+    <span class="text-ide-muted/50 select-none" aria-hidden="true">/</span>
+    <select aria-label="Bereich wechseln" onchange="switchMainView(this.value)" class="${selectCls}">
+      ${viewOpts}
+    </select>
+  `;
+}
+
 function renderSubjectSwitcher() {
   const sel = document.getElementById('subject-switcher');
   if (!sel) return;
@@ -314,7 +512,7 @@ function syncSoopPyramidVisibility() {
   const pyrTools = document.getElementById('soop-pyramid-tools');
   if (!pyrTools) return;
   const subj = activeSubject();
-  const show = state.globalSubjectFilter === 'soop-java' && Boolean(subj && subj.hasPyramids);
+  const show = Boolean(subj && subj.id === 'soop-java');
   pyrTools.classList.toggle('hidden', !show);
 }
 
@@ -327,6 +525,8 @@ function selectGlobalSubject(id) {
     if (glossScope) glossScope.value = 'all';
     renderGlobalSubjectBar();
     renderSectionSubtabs();
+    renderSidebarAccordion();
+    renderBreadcrumbBar();
     if (state.mainView === 'home') renderHomeView();
     if (state.mainView === 'glossary') renderGlossaryView();
     return;
@@ -345,8 +545,9 @@ function applySubjectLabels() {
   setTxt('nav-projects-label', subj.navLabels?.projects || 'Schwerpunkte');
   document.getElementById('nav-info')?.classList.toggle('hidden', subj.mode !== 'code-java');
 
-  const hasExams = (subj.getExamGroups() || []).length > 0;
-  const hasKlausuren = (subj.getKlausuren() || []).length > 0;
+  const allowExercises = !subj.hideExercises && subj.id !== 'mci';
+  const hasExams = allowExercises && safeSubjList(subj, 'getExamGroups').length > 0;
+  const hasKlausuren = allowExercises && safeSubjList(subj, 'getKlausuren').length > 0;
   document.getElementById('nav-exams')?.classList.toggle('hidden', !hasExams);
   document.getElementById('nav-klausuren')?.classList.toggle('hidden', !hasKlausuren);
   document.querySelectorAll('#view-cheatsheet button[onclick*="exams"]').forEach(b => b.classList.toggle('hidden', !hasExams));
@@ -375,7 +576,8 @@ function applySubjectLabels() {
   setTxt('projects-hero-sub', subj.hero?.projectsSub || '');
 
   syncSoopPyramidVisibility();
-  document.getElementById('nav-pinnwand')?.classList.toggle('hidden', subj.id !== 'mathe');
+  const hasPinnwand = subj.id === 'mathe' || subj.id === 'mci' || Boolean(subj.hasPinnwand);
+  document.getElementById('nav-pinnwand')?.classList.toggle('hidden', !hasPinnwand);
   setTxt('sidebar-subject-pill', subj.name || '');
 }
 
@@ -385,6 +587,10 @@ function onSubjectChange(id) {
   if (typeof JavaDebugger !== 'undefined' && JavaDebugger.stop) JavaDebugger.stop();
   SubjectRegistry.setActive(id);
   state.globalSubjectFilter = id;
+  if (!(state.expandedSubjects instanceof Set)) {
+    state.expandedSubjects = new Set();
+  }
+  state.expandedSubjects.add(id);
   const subj = activeSubject();
   if (!subj) return;
   if (typeof PodcastPlayer !== 'undefined' && PodcastPlayer.stop) PodcastPlayer.stop();
@@ -396,11 +602,11 @@ function onSubjectChange(id) {
   state.csSearch = '';
   state.activeLectureId = null;
   state.klausurLevel = 'all';
-  const groups = subj.getExamGroups();
+  const groups = safeSubjList(subj, 'getExamGroups');
   state.activeExamGroup = groups.length ? groups[0].id : null;
-  const sheets = subj.getSheets();
+  const sheets = safeSubjList(subj, 'getSheets');
   state.activeSheetId = sheets.length ? sheets[0].id : null;
-  const projects = subj.getProjects();
+  const projects = safeSubjList(subj, 'getProjects');
   state.activeProjectId = projects.length ? projects[0].id : null;
 
   const glossScope = document.getElementById('gloss-scope-select');
@@ -441,6 +647,7 @@ function renderSectionSubtabs() {
 
   const subj = activeSubject();
   const section = getSidebarSectionForView(view);
+  const allowExercises = subj && !subj.hideExercises && subj.id !== 'mci';
   let tabs = [];
 
   if (section === 'verstehen') {
@@ -449,20 +656,22 @@ function renderSectionSubtabs() {
       { id: 'cheatsheet', label: 'Spickzettel' },
       { id: 'glossary', label: 'Glossar' },
     ];
-    if (subj && subj.id === 'mathe') {
+    if (subj && (subj.id === 'mathe' || subj.id === 'mci' || subj.hasPinnwand)) {
       tabs.push({ id: 'pinnwand', label: 'Projektarbeit' });
     }
   } else if (section === 'ueben') {
-    tabs = [
-      { id: 'exercises', label: 'Aufgaben' },
-      { id: 'sheets', label: 'Übungsblätter' },
-      { id: 'flashcards', label: 'Karteikarten-Mix' },
-      { id: 'projects', label: 'Schwerpunkte' },
-    ];
-  } else if (section === 'pruefen') {
-    const hasExams = subj && (subj.getExamGroups() || []).length > 0;
-    const hasKlausuren = subj && (subj.getKlausuren() || []).length > 0;
-    if (hasExams) tabs.push({ id: 'exams', label: 'Kurz-Tests' });
+    if (allowExercises) {
+      tabs.push({ id: 'exercises', label: 'Aufgaben' });
+      if (safeSubjList(subj, 'getSheets').length > 0) tabs.push({ id: 'sheets', label: 'Übungsblätter' });
+    }
+    tabs.push({ id: 'flashcards', label: 'Karteikarten-Mix' });
+    if (allowExercises && safeSubjList(subj, 'getProjects').length > 0) {
+      tabs.push({ id: 'projects', label: subj.navLabels?.projects || 'Schwerpunkte' });
+    }
+  } else if (section === 'pruefen' && allowExercises) {
+    const hasExams = safeSubjList(subj, 'getExamGroups').length > 0;
+    const hasKlausuren = safeSubjList(subj, 'getKlausuren').length > 0;
+    if (hasExams) tabs.push({ id: 'exams', label: subj.navLabels?.exams || 'Kurz-Tests' });
     if (hasKlausuren) tabs.push({ id: 'klausuren', label: 'Probeklausuren' });
   }
 
@@ -542,15 +751,30 @@ function switchMainView(view) {
 
   const curSubj = activeSubject();
   if (curSubj) {
-    const hasExams = (curSubj.getExamGroups() || []).length > 0;
-    const hasKlausuren = (curSubj.getKlausuren() || []).length > 0;
-    if (view === 'exams' && !hasExams) {
-      view = hasKlausuren ? 'klausuren' : 'exercises';
+    const allowExercises = !curSubj.hideExercises && curSubj.id !== 'mci';
+    const hasPinnwand = curSubj.id === 'mathe' || curSubj.id === 'mci' || Boolean(curSubj.hasPinnwand);
+    const hasExams = allowExercises && safeSubjList(curSubj, 'getExamGroups').length > 0;
+    const hasKlausuren = allowExercises && safeSubjList(curSubj, 'getKlausuren').length > 0;
+    const hasSheets = allowExercises && safeSubjList(curSubj, 'getSheets').length > 0;
+    const hasProjects = allowExercises && safeSubjList(curSubj, 'getProjects').length > 0;
+
+    if (!allowExercises && ['exercises', 'sheets', 'exams', 'klausuren', 'projects'].includes(view)) {
+      view = hasPinnwand ? 'pinnwand' : 'lectures';
+    } else {
+      if (view === 'exams' && !hasExams) {
+        view = hasKlausuren ? 'klausuren' : 'exercises';
+      }
+      if (view === 'klausuren' && !hasKlausuren) {
+        view = hasExams ? 'exams' : 'exercises';
+      }
+      if (view === 'sheets' && !hasSheets) {
+        view = 'exercises';
+      }
+      if (view === 'projects' && !hasProjects) {
+        view = 'exercises';
+      }
     }
-    if (view === 'klausuren' && !hasKlausuren) {
-      view = hasExams ? 'exams' : 'exercises';
-    }
-    if (view === 'pinnwand' && curSubj.id !== 'mathe') view = 'lectures';
+    if (view === 'pinnwand' && !hasPinnwand) view = 'lectures';
   }
   if (state.mainView === 'workspace' && view !== 'workspace') {
     saveCurrentEditorCode();
@@ -560,6 +784,8 @@ function switchMainView(view) {
 
   if (curSubj && RESUMABLE_VIEWS.has(view)) {
     saveLastVisited(curSubj.id, view);
+    if (!(state.expandedSubjects instanceof Set)) state.expandedSubjects = new Set();
+    state.expandedSubjects.add(curSubj.id);
   }
 
   if (view !== 'lectures' && typeof PodcastPlayer !== 'undefined' && PodcastPlayer.stop) PodcastPlayer.stop();
@@ -583,8 +809,10 @@ function switchMainView(view) {
   }
   const subjWrap = document.getElementById('header-subject-wrap');
   if (subjWrap) {
-    subjWrap.classList.toggle('hidden', isHome || isWorkspace);
-    subjWrap.classList.toggle('flex', !isHome && !isWorkspace);
+    const hasBreadcrumb = Boolean(document.getElementById('workspace-breadcrumb-bar'));
+    const hideSubjWrap = hasBreadcrumb || isHome || isWorkspace;
+    subjWrap.classList.toggle('hidden', hideSubjWrap);
+    subjWrap.classList.toggle('flex', !hideSubjWrap);
   }
   const explainBtn = document.getElementById('btn-explain-mode');
   if (explainBtn) {
@@ -603,18 +831,25 @@ function switchMainView(view) {
   const activeCls = 'w-full px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2.5 shrink-0 bg-ide-blue/15 text-white border border-ide-blue/40';
   const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2.5 shrink-0 text-ide-muted hover:text-white hover:bg-ide-elevated border border-transparent';
 
-  ['home', 'verstehen', 'ueben', 'pruefen', 'calendar'].forEach(sec => {
+  // Top overview buttons in collapsible sidebar
+  ['home', 'flashcards', 'calendar', 'stats'].forEach(v => {
+    const btn = document.getElementById(`nav-${v}`);
+    if (btn) btn.className = navHighlightView === v ? activeCls : idleCls;
+  });
+
+  // Legacy section nav buttons (if present)
+  ['verstehen', 'ueben', 'pruefen'].forEach(sec => {
     const btn = document.getElementById(`nav-${sec}`);
     if (btn) btn.className = activeSection === sec ? activeCls : idleCls;
   });
 
   // Mobile bottom nav highlight (supports both new 4-item and legacy IDs)
   const mobileMap = [
-    ['mnav-home', activeSection === 'home'],
+    ['mnav-home', navHighlightView === 'home'],
     ['mnav-verstehen', activeSection === 'verstehen'],
     ['mnav-ueben', activeSection === 'ueben'],
     ['mnav-pruefen', activeSection === 'pruefen'],
-    ['mnav-calendar', activeSection === 'calendar'],
+    ['mnav-calendar', navHighlightView === 'calendar'],
     ['mnav-lectures', navHighlightView === 'lectures'],
     ['mnav-exercises', navHighlightView === 'exercises'],
     ['mnav-flashcards', navHighlightView === 'flashcards'],
@@ -628,6 +863,8 @@ function switchMainView(view) {
   });
 
   syncSoopPyramidVisibility();
+  renderSidebarAccordion();
+  renderBreadcrumbBar();
   renderGlobalSubjectBar();
   renderSectionSubtabs();
 
@@ -641,7 +878,7 @@ function switchMainView(view) {
   if (view === 'klausuren') renderKlausurenView();
   if (view === 'sheets') renderSheetsView();
   if (view === 'projects') renderProjectsView();
-  if (view === 'pinnwand' && typeof MathePinnwand !== 'undefined') MathePinnwand.render('mathe-pinnwand-root');
+  if (view === 'pinnwand' && typeof MathePinnwand !== 'undefined') MathePinnwand.render('mathe-pinnwand-root', curSubj ? curSubj.id : 'mathe');
   if (view === 'workspace' && typeof JavaConsole !== 'undefined') JavaConsole.mount('panel-terminal');
   if (view === 'calendar' && typeof CalendarStats !== 'undefined') CalendarStats.renderCalendarView('calendar-root');
   if (view === 'stats' && typeof CalendarStats !== 'undefined') CalendarStats.renderStatsView('stats-root');
@@ -725,9 +962,10 @@ function setCheatsheetSearch(q) { state.csSearch = q; renderCheatsheetCards(); }
 
 function renderCheatsheetCards() {
   const subj = activeSubject();
+  if (!subj) return;
   const allCards = (typeof CheatsheetEnhancer !== 'undefined')
     ? CheatsheetEnhancer.getCardsForSubject(subj)
-    : (subj.getCheatsheetCards() || []);
+    : safeSubjList(subj, 'getCheatsheetCards');
   const badgeStyles = {
     purple: 'bg-ide-purple/15 text-ide-purple border-ide-purple/30',
     blue: 'bg-ide-blue/15 text-ide-blue border-ide-blue/30',
@@ -806,9 +1044,10 @@ function renderCheatsheetCards() {
 
 function copyCheatsheetCard(idx) {
   const subj = activeSubject();
+  if (!subj) return;
   const cards = (typeof CheatsheetEnhancer !== 'undefined')
     ? CheatsheetEnhancer.getCardsForSubject(subj)
-    : subj.getCheatsheetCards();
+    : safeSubjList(subj, 'getCheatsheetCards');
   if (cards[idx]) copyTextToClipboard(subj.mode === 'code-java' ? formatJavaForDisplay(cards[idx].code) : cards[idx].code, 'Kopiert!');
 }
 
@@ -835,8 +1074,9 @@ function openExercisesForTopic(subjectId, query = '') {
 
 function renderExercisesView() {
   const subj = activeSubject();
-  const allEx = subj.getExercises();
-  const sections = subj.getExerciseSections();
+  if (!subj) return;
+  const allEx = safeSubjList(subj, 'getExercises');
+  const sections = safeSubjList(subj, 'getExerciseSections');
 
   document.getElementById('ex-section-tabs').innerHTML = sections.map(sec => {
     const pool = sec.id === 'all' ? allEx : allEx.filter(e => e.section === sec.id);
@@ -988,13 +1228,13 @@ function selectExamGroup(gid) { state.activeExamGroup = gid; renderExamsView(); 
 function renderExamsView() {
   renderTimerConfigBar('exam');
   const subj = activeSubject();
-  const groups = subj.getExamGroups();
+  const groups = safeSubjList(subj, 'getExamGroups');
   if (!state.activeExamGroup || !groups.some(g => g.id === state.activeExamGroup)) {
     state.activeExamGroup = groups[0]?.id || null;
   }
 
   document.getElementById('exam-group-selector').innerHTML = groups.map(g => {
-    const exams = subj.getExamsByGroup(g.id);
+    const exams = safeSubjList(subj, 'getExamsByGroup', g.id);
     const passed = exams.filter(e => (state.examScores[e.id]?.bestScore ?? -1) >= 50).length;
     const active = state.activeExamGroup === g.id;
     return `
@@ -1009,7 +1249,7 @@ function renderExamsView() {
       </button>`;
   }).join('');
 
-  const exams = subj.getExamsByGroup(state.activeExamGroup);
+  const exams = state.activeExamGroup ? safeSubjList(subj, 'getExamsByGroup', state.activeExamGroup) : [];
   const diffBadges = { green: 'bg-ide-green/15 text-ide-green border-ide-green/30', yellow: 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30', red: 'bg-ide-red/15 text-ide-red border-ide-red/30' };
 
   document.getElementById('exam-list-grid').innerHTML = exams.map((exam, idx) => {
@@ -1039,7 +1279,7 @@ function renderExamsView() {
 }
 
 function startProbeExam(idx) {
-  const exam = activeSubject().getExamsByGroup(state.activeExamGroup)[idx];
+  const exam = safeSubjList(activeSubject(), 'getExamsByGroup', state.activeExamGroup)[idx];
   if (exam) startTimedAssessment('exam', exam);
 }
 
@@ -1051,7 +1291,7 @@ function setKlausurLevelFilter(lvl) { state.klausurLevel = lvl; renderKlausurenV
 function renderKlausurenView() {
   renderTimerConfigBar('klausur');
   updateGlobalBadges();
-  const kls = activeSubject().getKlausuren();
+  const kls = safeSubjList(activeSubject(), 'getKlausuren');
   const levels = Array.from(new Set(kls.map(k => k.level))).sort((a, b) => a - b);
 
   document.getElementById('klausur-level-filters').innerHTML = [
@@ -1087,7 +1327,7 @@ function renderKlausurenView() {
 }
 
 function startProbeklausurById(id) {
-  const kl = activeSubject().getKlausuren().find(k => k.id === id);
+  const kl = safeSubjList(activeSubject(), 'getKlausuren').find(k => k.id === id);
   if (kl) startTimedAssessment('klausur', kl);
 }
 
@@ -1097,7 +1337,18 @@ function startProbeklausurById(id) {
 function selectSheet(id) { state.activeSheetId = id; renderSheetsView(); }
 
 function renderSheetsView() {
-  const sheets = activeSubject().getSheets();
+  const sheets = safeSubjList(activeSubject(), 'getSheets');
+  if (!sheets.length) {
+    const tabsEl = document.getElementById('sheet-tabs');
+    if (tabsEl) tabsEl.innerHTML = '';
+    const sDrop = document.getElementById('sheet-dropdown');
+    if (sDrop) sDrop.innerHTML = '';
+    const hdrEl = document.getElementById('sheet-header');
+    if (hdrEl) hdrEl.innerHTML = '<h3 class="text-base font-bold text-white">Keine Übungsblätter</h3><p class="text-xs text-ide-muted mt-1">Für dieses Fach sind aktuell keine Übungsblätter hinterlegt.</p>';
+    const gridEl = document.getElementById('sheet-tasks-grid');
+    if (gridEl) gridEl.innerHTML = '';
+    return;
+  }
   if (!state.activeSheetId || !sheets.some(s => s.id === state.activeSheetId)) state.activeSheetId = sheets[0]?.id;
 
   document.getElementById('sheet-tabs').innerHTML = sheets.map(s => {
@@ -1131,14 +1382,25 @@ function renderSheetsView() {
 }
 
 function openSheetTask(idx) {
-  const cur = activeSubject().getSheets().find(s => s.id === state.activeSheetId);
+  const cur = safeSubjList(activeSubject(), 'getSheets').find(s => s.id === state.activeSheetId);
   if (cur) openSingleTaskWorkspace('sheets', cur.tasks, idx, cur.title);
 }
 
 function selectProject(id) { state.activeProjectId = id; renderProjectsView(); }
 
 function renderProjectsView() {
-  const projects = activeSubject().getProjects();
+  const projects = safeSubjList(activeSubject(), 'getProjects');
+  if (!projects.length) {
+    const tabsEl = document.getElementById('project-tabs');
+    if (tabsEl) tabsEl.innerHTML = '';
+    const pDrop = document.getElementById('project-dropdown');
+    if (pDrop) pDrop.innerHTML = '';
+    const bannerEl = document.getElementById('project-banner');
+    if (bannerEl) bannerEl.innerHTML = '<h3 class="text-base font-bold text-white">Keine Schwerpunkte</h3><p class="text-xs text-ide-muted mt-1">Für dieses Fach sind aktuell keine Schwerpunkte hinterlegt.</p>';
+    const gridEl = document.getElementById('project-tasks-grid');
+    if (gridEl) gridEl.innerHTML = '';
+    return;
+  }
   if (!state.activeProjectId || !projects.some(p => p.id === state.activeProjectId)) state.activeProjectId = projects[0]?.id;
 
   document.getElementById('project-tabs').innerHTML = projects.map(p => {
@@ -1177,7 +1439,7 @@ function renderProjectsView() {
 }
 
 function openProjectTask(idx) {
-  const cur = activeSubject().getProjects().find(p => p.id === state.activeProjectId);
+  const cur = safeSubjList(activeSubject(), 'getProjects').find(p => p.id === state.activeProjectId);
   if (cur) openSingleTaskWorkspace('projects', cur.tasks, idx, cur.title);
 }
 
@@ -2883,36 +3145,12 @@ function updateHeaderNextEvent() {
 }
 
 function enterSubject(subjectId, targetView = 'lectures') {
-  state.globalSubjectFilter = subjectId;
-  if (activeSubject()?.id !== subjectId) {
-    SubjectRegistry.setActive(subjectId);
-    const subj = activeSubject();
-    if (subj) {
-      state.exSection = 'all';
-      state.exDiff = 'Alle';
-      state.exTag = 'Alle';
-      state.activeLectureId = null;
-      state.klausurLevel = 'all';
-      const groups = subj.getExamGroups();
-      state.activeExamGroup = groups.length ? groups[0].id : null;
-      const sheets = subj.getSheets();
-      state.activeSheetId = sheets.length ? sheets[0].id : null;
-      const projects = subj.getProjects();
-      state.activeProjectId = projects.length ? projects[0].id : null;
-      renderSubjectSwitcher();
-      applySubjectLabels();
-      updateGlobalBadges();
-    }
-  } else {
-    applySubjectLabels();
-  }
-  renderGlobalSubjectBar();
-  switchMainView(targetView);
+  openSubjectView(subjectId, targetView);
 }
 
 function resumeLastVisited() {
   const last = getLastVisited();
-  enterSubject(last.subjectId, last.view || 'lectures');
+  openSubjectView(last.subjectId, last.view || 'lectures');
 }
 
 function openDailyMixFromHome() {
@@ -2921,18 +3159,12 @@ function openDailyMixFromHome() {
 
 function startQuickTestFromHome() {
   let subj = activeSubject();
-  const hasExams = s => s && (s.getExamGroups() || []).length > 0;
+  const hasExams = s => s && !s.hideExercises && s.id !== 'mci' && safeSubjList(s, 'getExamGroups').length > 0;
   if (!hasExams(subj)) {
     subj = SubjectRegistry.getAll().find(hasExams) || subj;
   }
   if (!subj) return;
-  if (activeSubject()?.id !== subj.id) {
-    enterSubject(subj.id, 'exams');
-  } else {
-    state.globalSubjectFilter = subj.id;
-    renderGlobalSubjectBar();
-    switchMainView('exams');
-  }
+  openSubjectView(subj.id, 'exams');
 }
 
 function getFactualStatusBadge(pct) {
@@ -2959,10 +3191,10 @@ function renderHomeView() {
   const last = getLastVisited();
   const lastSubj = SubjectRegistry.getById(last.subjectId) || activeSubject();
   const viewLabels = {
-    lectures: 'Vorlesungen & Podcasts',
+    lectures: 'Vorlesungen & Folien',
     cheatsheet: 'Spickzettel',
     glossary: 'Glossar',
-    pinnwand: 'Projektarbeit',
+    pinnwand: 'Projektarbeit (Pinnwand)',
     exercises: 'Aufgaben',
     sheets: 'Übungsblätter',
     projects: 'Schwerpunkte',
@@ -2972,26 +3204,28 @@ function renderHomeView() {
   const resumeMeta = `${lastSubj ? (lastSubj.shortName || lastSubj.name) : 'Modul'} · ${viewLabels[last.view] || 'Vorlesungen'}`;
 
   const activeSubjForTest = activeSubject();
-  const quickTestSubj = (activeSubjForTest && (activeSubjForTest.getExamGroups() || []).length > 0)
+  const hasExamsForTest = s => s && !s.hideExercises && s.id !== 'mci' && safeSubjList(s, 'getExamGroups').length > 0;
+  const quickTestSubj = hasExamsForTest(activeSubjForTest)
     ? activeSubjForTest
-    : (allSubjects.find(s => (s.getExamGroups() || []).length > 0) || activeSubjForTest);
+    : (allSubjects.find(hasExamsForTest) || activeSubjForTest);
   const quickTestMeta = quickTestSubj ? `Kurz-Tests in ${quickTestSubj.shortName || quickTestSubj.name}` : 'Übungen & Tests';
 
   const statusTone = (badge) => {
     if (badge === 'Klausurbereit') return 'bg-ide-green/15 text-ide-green border-ide-green/30';
-    if (badge === 'Vertieft') return 'bg-ide-blue/15 text-ide-blue border-ide-blue/30';
+    if (badge === 'Vertieft' || badge === 'Projektarbeit') return 'bg-ide-blue/15 text-ide-blue border-ide-blue/30';
     if (badge === 'Grundlagen') return 'bg-white/5 text-ide-text border-white/10';
     return 'bg-ide-bg text-ide-muted border-ide-border';
   };
 
   const moduleRowsHtml = allSubjects.map(s => {
-    const exs = s.getExercises ? s.getExercises() : [];
+    const isProjectOnly = Boolean(s.hideExercises || s.id === 'mci');
+    const exs = isProjectOnly ? [] : safeSubjList(s, 'getExercises');
     const solved = exs.filter(e => state.solvedIds[e.id]).length;
     const pct = exs.length ? Math.round((solved / exs.length) * 100) : 0;
-    const badge = getFactualStatusBadge(pct);
+    const badge = isProjectOnly ? 'Projektarbeit' : getFactualStatusBadge(pct);
     const isHighlighted = state.globalSubjectFilter === s.id;
     return `
-      <button type="button" onclick="enterSubject('${s.id}', 'lectures')"
+      <button type="button" onclick="openSubjectView('${s.id}', 'lectures')"
         class="w-full text-left p-3 rounded-xl border transition group ${
           isHighlighted
             ? 'bg-ide-elevated border-ide-blue/40'
@@ -3001,7 +3235,7 @@ function renderHomeView() {
           <span class="text-xs font-semibold text-white group-hover:text-ide-blue transition truncate">${escapeHtml(s.shortName || s.name)}</span>
           <div class="flex items-center gap-2 shrink-0">
             <span class="px-2 py-0.5 rounded-md text-[10px] font-medium border ${statusTone(badge)}">${escapeHtml(badge)}</span>
-            <span class="text-[11px] font-mono text-ide-muted w-8 text-right">${pct}%</span>
+            <span class="text-[11px] font-mono text-ide-muted w-8 text-right">${isProjectOnly ? '–' : `${pct}%`}</span>
           </div>
         </div>
         <div class="h-1.5 rounded-full bg-ide-surface overflow-hidden">
@@ -3258,7 +3492,12 @@ window.addEventListener('DOMContentLoaded', () => {
   FlashcardsHub.init();
   updateProposalBadge();
   renderSubjectSwitcher();
+  const initialSubj = activeSubject();
+  if (initialSubj && state.expandedSubjects instanceof Set) {
+    state.expandedSubjects.add(initialSubj.id);
+  }
   applySubjectLabels();
+  renderSidebarAccordion();
   renderPyramidConfigurator();
   renderComplexPyramids();
   renderCheatsheetCards();

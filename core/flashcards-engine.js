@@ -882,7 +882,6 @@ const FlashcardsHub = (function () {
         statusFilter === id ? 'bg-ide-purple/20 text-ide-purple border-ide-purple/60' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
       }">${lbl}</button>`).join('');
 
-    const groups = getGroupedTopics();
     document.getElementById('fc-topic-builder').innerHTML = groups.map(g => {
       const topicEntries = Array.from(g.topics.entries());
       const selCount = topicEntries.filter(([t]) => selectedTopics.has(`${g.subjectId}::${t}`)).length;

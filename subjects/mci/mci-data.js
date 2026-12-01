@@ -1915,6 +1915,8 @@ SubjectRegistry.register({
   icon: '🎨',
   mode: 'theory-quiz',
   hasPyramids: false,
+  hideExercises: true,
+  hasPinnwand: true,
   navLabels: { exams: 'Übungen', sheets: 'Übungsblätter', projects: 'Praxis-Fokus' },
   hero: {
     cheatsheetTitle: 'MCI & Usability Engineering — Lernzettel (Prof. Dr. Essig)',

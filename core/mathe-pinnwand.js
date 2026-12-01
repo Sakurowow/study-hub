@@ -95,8 +95,81 @@
     },
   };
 
+  const MCI_TEMPLATES = {
+    empty: {
+      name: 'Freie Wahl (Leer)',
+      topic: 'Eigenes MCI- / UX-Projekt frei definieren',
+      cards: [
+        { id: 'c1', x: 100, y: 90, cat: 'note', title: 'Projektidee & Nutzungskontext', text: 'Hier UX-Fragestellung, Zielgruppe (Personas) und Projektziele festhalten.\nDoppelklick auf das Board erstellt neue Karten!', tags: ['Start', 'UX'], checklist: [] },
+      ],
+      links: [],
+    },
+    usability: {
+      name: 'Usability-Evaluation & Thinking Aloud',
+      topic: 'Nutzerstudie nach ISO 9241-11, Thinking Aloud (5 TN), SUS & UEQ',
+      cards: [
+        { id: 'c1', x: 60,  y: 70,  cat: 'note',     title: '1. Evaluationsziel & Kontext', text: 'System, Zielgruppe und typische Nutzungsszenarien nach ISO 9241-11 (Effektivität, Effizienz, Zufriedenheit) festlegen.', tags: ['ISO 9241-11', 'Research'], checklist: [] },
+        { id: 'c2', x: 360, y: 60,  cat: 'question', title: 'Thinking-Aloud-Leitfaden', text: '3–5 realistische Aufgaben ohne Suggestivhinweise formulieren.\nModerator-Regel: „Shut up and let them do the talking“ (CTA/RTA).', tags: ['Thinking Aloud', '5 TN'], checklist: [] },
+        { id: 'c3', x: 670, y: 70,  cat: 'formula',  title: 'SUS & UEQ Auswertung', text: 'SUS-Score = (Σ(Pos−1) + Σ(5−Neg)) × 2,5\nBenchmark: Ø ≈ 68 Punkte\nUEQ: 6 Skalen (Attraktivität, Durchschaubarkeit, Effizienz, Steuerbarkeit, Stimulation, Originalität)', tags: ['Metriken', 'SUS'], checklist: [] },
+        { id: 'c4', x: 200, y: 310, cat: 'source',   title: 'Vorlesung & Übungen (Prof. Essig)', text: 'Üb 3–8: Affinity/Empathy Map, Fragebogen-Pretest (1–2 P.) & Usability-Testing (5 TN ≈ 85 % Probleme).', tags: ['Skript'], checklist: [] },
+        { id: 'c5', x: 520, y: 310, cat: 'task',     title: 'Meilensteine Evaluation', text: '', tags: ['Plan'], checklist: [
+          { text: 'Aufgaben-Leitfaden & Einverständnis erstellen', done: true },
+          { text: 'Pretest mit 1–2 Personen durchführen', done: false },
+          { text: '5 Thinking-Aloud-Sessions & SUS auswerten', done: false },
+          { text: 'Projektbericht (8–12 Seiten) finalisieren', done: false },
+        ] },
+      ],
+      links: [
+        { id: 'l1', from: 'c1', to: 'c2', label: 'definiert Aufgaben' },
+        { id: 'l2', from: 'c2', to: 'c3', label: 'liefert Messdaten' },
+        { id: 'l3', from: 'c4', to: 'c2', label: 'Methodik' },
+        { id: 'l4', from: 'c3', to: 'c5', label: 'Ergebnisse für' },
+      ],
+    },
+    prototyping: {
+      name: 'Prototyping & WCAG-Audit',
+      topic: 'Lo-Fi/Hi-Fi-Prototyp (Canva/Marvel/Figma), Nielsen-Heuristiken & WCAG 2.1 AA',
+      cards: [
+        { id: 'c1', x: 60,  y: 70,  cat: 'note',     title: '1. Personas & Storyboard', text: 'Primär- & Sekundär-Persona (Alan Cooper) sowie Nutzungsszenario (Kontext → Handlung → Konsequenz inkl. Fehlerfälle).', tags: ['Personas', 'Storyboard'], checklist: [] },
+        { id: 'c2', x: 360, y: 60,  cat: 'file',     title: 'Lo-Fi → Hi-Fi Prototyp', text: 'Wireframes / Canva (390×844 px) → Marvel Hotspots („Hide hotspot hints“ aktivieren!) oder Figma Click-Dummy.', tags: ['Prototyping', 'Marvel'], checklist: [] },
+        { id: 'c3', x: 670, y: 70,  cat: 'formula',  title: 'WCAG 2.1 (POUR) & Heuristiken', text: 'POUR: Wahrnehmbar · Bedienbar · Verständlich · Robust\nAA-Kontrast: Text ≥ 4,5:1 | Groß ≥ 3:1\nRedundante Kodierung: Farbe + Icon + Text (8 % Männer farbfehlsichtig)', tags: ['WCAG', 'ISO 9241-110'], checklist: [] },
+        { id: 'c4', x: 200, y: 310, cat: 'question', title: 'Heuristische Prüfung (Nielsen)', text: 'Systemstatus sichtbar? Nutzerkontrolle/Undo? Konsistenz? Wiedererkennen statt Erinnern? Fehlervermeidung?', tags: ['Nielsen', 'Audit'], checklist: [] },
+        { id: 'c5', x: 520, y: 310, cat: 'task',     title: 'Checkliste Prototyp & Audit', text: '', tags: ['Todo'], checklist: [
+          { text: 'Screens & Klickpfade im Prototyp verknüpfen', done: false },
+          { text: 'Kontrast- & Tastatur-Check (WCAG AA)', done: false },
+          { text: 'Redesign-Iteration dokumentieren', done: false },
+        ] },
+      ],
+      links: [
+        { id: 'l1', from: 'c1', to: 'c2', label: 'leitet Flows ab' },
+        { id: 'l2', from: 'c2', to: 'c3', label: 'prüfen gegen' },
+        { id: 'l3', from: 'c4', to: 'c2', label: 'deckt Mängel auf' },
+        { id: 'l4', from: 'c3', to: 'c5', label: 'Maßnahmen' },
+      ],
+    },
+  };
+
+  const SUBJECT_CONFIGS = {
+    mathe: {
+      templates: TEMPLATES,
+      defaultTemplate: 'rsa',
+      defaultBoardTitle: 'Meine Mathe-Projektarbeit',
+      newBoardPrompt: 'Neues Mathe-Projekt',
+      exportSlug: 'mathe-pinnwand',
+    },
+    mci: {
+      templates: MCI_TEMPLATES,
+      defaultTemplate: 'usability',
+      defaultBoardTitle: 'Meine MCI-Projektarbeit',
+      newBoardPrompt: 'Neues MCI-Projekt',
+      exportSlug: 'mci-pinnwand',
+    },
+  };
+
   const state = {
     rootId: null,
+    subjectId: 'mathe',
+    loadedKey: null,
     boards: [],
     activeBoardId: null,
     connectMode: false,
@@ -110,6 +183,14 @@
     pendingPos: null,
   };
 
+  function getSubjectConfig() {
+    return SUBJECT_CONFIGS[state.subjectId] || SUBJECT_CONFIGS.mathe;
+  }
+
+  function getTemplates() {
+    return getSubjectConfig().templates;
+  }
+
   function getProfileId() {
     try {
       if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile) {
@@ -121,7 +202,9 @@
   }
 
   function storageKey() {
-    return `studyhub_mathe_pinnwand_${getProfileId()}`;
+    const sid = state.subjectId || 'mathe';
+    if (sid === 'mathe') return `studyhub_mathe_pinnwand_${getProfileId()}`;
+    return `studyhub_${sid}_pinnwand_${getProfileId()}`;
   }
 
   function uid(prefix = 'id') {
@@ -141,8 +224,16 @@
   }
 
   function loadData() {
+    const key = storageKey();
+    state.loadedKey = key;
+    state.connectMode = false;
+    state.connectFromId = null;
+    state.dragging = null;
+    state.panning = null;
+    state.editingCardId = null;
+    state.pendingPos = null;
     try {
-      const raw = localStorage.getItem(storageKey());
+      const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.boards) && parsed.boards.length) {
@@ -152,7 +243,8 @@
         }
       }
     } catch (_) {}
-    const initial = createBoardFromTemplate('rsa', 'Meine Mathe-Projektarbeit');
+    const cfg = getSubjectConfig();
+    const initial = createBoardFromTemplate(cfg.defaultTemplate, cfg.defaultBoardTitle);
     state.boards = [initial];
     state.activeBoardId = initial.id;
     saveData();
@@ -186,7 +278,8 @@
   }
 
   function createBoardFromTemplate(tplKey, customTitle) {
-    const tpl = TEMPLATES[tplKey] || TEMPLATES.empty;
+    const templates = getTemplates();
+    const tpl = templates[tplKey] || templates.empty;
     const idMap = {};
     const cards = tpl.cards.map(c => {
       const nid = uid('c');
@@ -223,12 +316,18 @@
     };
   }
 
-  function render(rootId) {
+  function render(rootId, subjectId) {
     if (rootId) state.rootId = rootId;
+    if (subjectId !== undefined) {
+      state.subjectId = subjectId || 'mathe';
+    } else if (rootId) {
+      state.subjectId = 'mathe';
+    }
     const root = document.getElementById(state.rootId);
     if (!root) return;
-    if (!state.boards.length) loadData();
+    if (!state.boards.length || state.loadedKey !== storageKey()) loadData();
 
+    const templates = getTemplates();
     const board = activeBoard();
     const catPills = Object.entries(CATEGORIES).map(([k, v]) => {
       const active = state.filterCat === k;
@@ -266,7 +365,7 @@
               class="flex-1 min-w-[220px] bg-ide-bg/80 border border-ide-border rounded-xl px-3 py-1.5 text-xs text-ide-text focus:outline-none focus:border-ide-blue" />
             <select id="mp-tpl-select" onchange="if(this.value){MathePinnwand.applyTemplate(this.value);this.value='';}" class="bg-ide-bg border border-ide-purple/40 rounded-xl px-2.5 py-1.5 text-xs text-ide-purple font-semibold">
               <option value="">✨ Vorlage laden...</option>
-              ${Object.entries(TEMPLATES).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}
+              ${Object.entries(templates).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -633,7 +732,7 @@
     render,
     switchBoard(id) { state.activeBoardId = id; saveData(); render(); },
     newBoard() {
-      const name = prompt('Name des neuen Projekt-Boards:', 'Neues Mathe-Projekt');
+      const name = prompt('Name des neuen Projekt-Boards:', getSubjectConfig().newBoardPrompt);
       if (!name) return;
       const b = createBoardFromTemplate('empty', name.trim());
       state.boards.push(b);
@@ -738,7 +837,7 @@
       const blob = new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `${(b.title || 'mathe-pinnwand').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+      a.download = `${(b.title || getSubjectConfig().exportSlug).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
       a.click();
     },
     importJson(file) {
