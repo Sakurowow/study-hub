@@ -1,35 +1,176 @@
 /* =========================================================================
    CORE/FLASHCARDS-ENGINE.JS — CROSS-SUBJECT KARTEIKARTEN-HUB (ALLE FÄCHER)
+   - SM-2 Spaced Repetition synced via ProfileEngine / Firebase
    - Sammelt Karten dynamisch über SubjectRegistry + Fallback-Globals + Sync + Custom
    - Kombiniert frei beliebige Fächer & Themen in einem Lerndurchgang
-   - practiceTopics(subjectId, topics) für 1-Klick-Sprung aus dem Auswertungsbericht
-   - Eigene Karteikarten erstellen & lokal speichern (v8-Fortschritt nahtlos erhalten)
+   - practiceTopics / openForTopic für 1-Klick-Sprung aus Berichten & Themen
+   - Eigene Karteikarten erstellen & lokal speichern (v8-Fortschritt nahtlos migriert)
    ========================================================================= */
 const FlashcardsHub = (function () {
   const PROGRESS_KEY = 'study_hub_fc_progress_v8';
   const CUSTOM_KEY = 'study_hub_fc_custom_v8';
+  const DAY_MS = 24 * 60 * 60 * 1000;
 
   let customCards = [];
-  let progress = {}; // { cardId: 'known' | 'again' }
+  let progress = {}; // { cardId: { repetitions, interval, easeFactor, nextReviewAt, known, seen } }
 
-  // Selection state: Set of "subjectId::topic"
+  // Selection & filter state: Set of "subjectId::topic"
   const selectedTopics = new Set();
   let diffFilter = 'Alle';
-  let statusFilter = 'all'; // 'all' | 'todo' | 'known'
+  let statusFilter = 'all'; // 'all' | 'due' | 'todo' | 'known'
+  let sessionMode = 'sm2'; // 'sm2' (Fällige zuerst) | 'shuffle' (Alle mischen)
+  let searchQuery = '';
   let sessionDeck = [];
   let sessionIdx = 0;
   let isFlipped = false;
   let inSession = false;
 
+  function round2(n) {
+    return Math.round(n * 100) / 100;
+  }
+
+  function createDefaultEntry() {
+    return {
+      repetitions: 0,
+      interval: 0,
+      easeFactor: 2.5,
+      nextReviewAt: 0,
+      known: false,
+      seen: 0,
+    };
+  }
+
+  function normalizeEntry(raw) {
+    if (!raw) return createDefaultEntry();
+    if (raw === 'known') {
+      return { repetitions: 1, interval: 1, easeFactor: 2.5, nextReviewAt: 0, known: true, seen: 1 };
+    }
+    if (raw === 'again') {
+      return { repetitions: 0, interval: 0, easeFactor: 2.5, nextReviewAt: 0, known: false, seen: 1 };
+    }
+    if (typeof raw === 'object') {
+      const legacyKnownOnly = raw.known === true && raw.repetitions === undefined && raw.interval === undefined;
+      if (legacyKnownOnly) {
+        return {
+          repetitions: 1,
+          interval: 1,
+          easeFactor: Number.isFinite(raw.easeFactor) ? raw.easeFactor : 2.5,
+          nextReviewAt: Number.isFinite(raw.nextReviewAt) ? raw.nextReviewAt : 0,
+          known: true,
+          seen: Number.isFinite(raw.seen) ? raw.seen : 1,
+        };
+      }
+      const rep = Number.isFinite(raw.repetitions) ? raw.repetitions : (raw.known ? 1 : 0);
+      const iv = Number.isFinite(raw.interval) ? raw.interval : (raw.known ? 1 : 0);
+      const ef = Number.isFinite(raw.easeFactor) ? Math.max(1.3, raw.easeFactor) : 2.5;
+      const next = Number.isFinite(raw.nextReviewAt) ? raw.nextReviewAt : 0;
+      const known = typeof raw.known === 'boolean' ? raw.known : rep >= 1;
+      const seen = Number.isFinite(raw.seen) ? raw.seen : (rep > 0 ? rep : 0);
+      return { repetitions: rep, interval: iv, easeFactor: ef, nextReviewAt: next, known, seen };
+    }
+    return createDefaultEntry();
+  }
+
+  function migrateProgressMap(map) {
+    const out = {};
+    if (!map || typeof map !== 'object') return out;
+    for (const [id, val] of Object.entries(map)) {
+      out[id] = normalizeEntry(val);
+    }
+    return out;
+  }
+
+  function getEntry(cardId) {
+    return normalizeEntry(progress[cardId]);
+  }
+
+  function isCardDue(cardId, now = Date.now()) {
+    const entry = getEntry(cardId);
+    return !entry.nextReviewAt || entry.nextReviewAt <= now;
+  }
+
+  function isCardKnown(cardId) {
+    return Boolean(getEntry(cardId).known);
+  }
+
+  function sm2Schedule(entry, quality) {
+    const e = normalizeEntry(entry);
+    const rep = e.repetitions || 0;
+    const prevInterval = e.interval || 0;
+    const ef = e.easeFactor || 2.5;
+    const now = Date.now();
+    const seen = (e.seen || 0) + 1;
+
+    if (quality === 1) {
+      return {
+        repetitions: 0,
+        interval: 1,
+        easeFactor: round2(Math.max(1.3, ef - 0.2)),
+        nextReviewAt: now + DAY_MS,
+        known: false,
+        seen,
+      };
+    }
+
+    if (quality === 3) {
+      const nextRep = Math.max(1, rep);
+      const nextInterval = rep <= 1 ? 1 : Math.max(1, Math.round(prevInterval * 0.8));
+      return {
+        repetitions: nextRep,
+        interval: nextInterval,
+        easeFactor: round2(Math.max(1.3, ef - 0.14)),
+        nextReviewAt: now + nextInterval * DAY_MS,
+        known: false,
+        seen,
+      };
+    }
+
+    if (quality === 5) {
+      const nextInterval = rep === 0
+        ? 2
+        : (rep === 1 ? 8 : Math.max(1, Math.round(prevInterval * ef * 1.25)));
+      return {
+        repetitions: rep + 1,
+        interval: nextInterval,
+        easeFactor: round2(ef + 0.1),
+        nextReviewAt: now + nextInterval * DAY_MS,
+        known: true,
+        seen,
+      };
+    }
+
+    // Default / Quality 4 (Gut): Standard SM-2
+    const nextInterval = rep === 0
+      ? 1
+      : (rep === 1 ? 6 : Math.max(1, Math.round(prevInterval * ef)));
+    return {
+      repetitions: rep + 1,
+      interval: nextInterval,
+      easeFactor: round2(ef),
+      nextReviewAt: now + nextInterval * DAY_MS,
+      known: true,
+      seen,
+    };
+  }
+
   function load() {
     if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile && ProfileEngine.getActiveProfile()) {
       const data = ProfileEngine.getProfileData();
-      progress = (data && data.fcProgress && typeof data.fcProgress === 'object') ? { ...data.fcProgress } : {};
+      const rawProgress = (data && data.fcProgress && typeof data.fcProgress === 'object') ? data.fcProgress : {};
+      progress = migrateProgressMap(rawProgress);
       customCards = (data && Array.isArray(data.fcCustom)) ? [...data.fcCustom] : [];
       return;
     }
-    try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'); } catch (e) { progress = {}; }
-    try { customCards = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]'); } catch (e) { customCards = []; }
+    try {
+      progress = migrateProgressMap(JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'));
+    } catch (e) {
+      progress = {};
+    }
+    try {
+      customCards = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]');
+    } catch (e) {
+      customCards = [];
+    }
   }
 
   function saveProgress() {
@@ -84,9 +225,19 @@ const FlashcardsHub = (function () {
     return out;
   }
 
+  function getDueCount(subjectId = 'all') {
+    const now = Date.now();
+    const cards = getAllCards();
+    let count = 0;
+    for (const c of cards) {
+      if (subjectId && subjectId !== 'all' && c.subjectId !== subjectId) continue;
+      if (isCardDue(c.id, now)) count++;
+    }
+    return count;
+  }
+
   function getGroupedTopics() {
     const groups = new Map();
-    // Seed order from SubjectRegistry so all subjects appear in consistent order
     if (typeof SubjectRegistry !== 'undefined') {
       SubjectRegistry.getAll().forEach(s => {
         groups.set(s.id, { subjectId: s.id, subjectName: s.name, icon: s.icon || '📘', topics: new Map() });
@@ -109,14 +260,26 @@ const FlashcardsHub = (function () {
     return Array.from(groups.values()).filter(g => g.topics.size > 0);
   }
 
+  function matchesQuery(card, qNorm) {
+    if (!qNorm) return true;
+    const haystack = normTopic(`${card.topic || ''} ${card.front || ''} ${card.back || ''} ${card.subjectName || ''}`);
+    if (haystack.includes(qNorm)) return true;
+    const words = qNorm.split(' ').filter(w => w.length >= 3);
+    if (!words.length) return false;
+    return words.every(w => haystack.includes(w));
+  }
+
   function getMatchingCards() {
+    const now = Date.now();
+    const qNorm = normTopic(searchQuery);
     return getAllCards().filter(c => {
       const key = `${c.subjectId}::${c.topic || 'Allgemein'}`;
       if (selectedTopics.size > 0 && !selectedTopics.has(key)) return false;
       if (diffFilter !== 'Alle' && c.difficulty !== diffFilter) return false;
-      const st = progress[c.id];
-      if (statusFilter === 'todo' && st === 'known') return false;
-      if (statusFilter === 'known' && st !== 'known') return false;
+      if (qNorm && !matchesQuery(c, qNorm)) return false;
+      if (statusFilter === 'due' && !isCardDue(c.id, now)) return false;
+      if (statusFilter === 'todo' && isCardKnown(c.id)) return false;
+      if (statusFilter === 'known' && !isCardKnown(c.id)) return false;
       return true;
     });
   }
@@ -150,11 +313,22 @@ const FlashcardsHub = (function () {
 
   function clearSelection() {
     selectedTopics.clear();
+    searchQuery = '';
+    diffFilter = 'Alle';
+    statusFilter = 'all';
     render();
   }
 
   function setDiff(d) { diffFilter = d; render(); }
   function setStatusFilter(st) { statusFilter = st; render(); }
+  function setSessionMode(mode) {
+    sessionMode = mode === 'shuffle' ? 'shuffle' : 'sm2';
+    render();
+  }
+  function setSearchQuery(q) {
+    searchQuery = String(q || '');
+    render();
+  }
 
   function normTopic(str) {
     return String(str || '')
@@ -164,11 +338,33 @@ const FlashcardsHub = (function () {
       .trim();
   }
 
+  function openForTopic(subjectId, topicQuery) {
+    inSession = false;
+    selectedTopics.clear();
+    diffFilter = 'Alle';
+    statusFilter = 'all';
+    searchQuery = String(topicQuery || '').trim();
+
+    if (subjectId && subjectId !== 'all') {
+      const subjCards = getAllCards().filter(c => c.subjectId === subjectId);
+      const topics = Array.from(new Set(subjCards.map(c => c.topic || 'Allgemein')));
+      topics.forEach(t => selectedTopics.add(`${subjectId}::${t}`));
+    }
+
+    if (typeof switchMainView === 'function') {
+      switchMainView('flashcards');
+    } else {
+      render();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function practiceTopics(subjectId, topics) {
     inSession = false;
     selectedTopics.clear();
     diffFilter = 'Alle';
     statusFilter = 'all';
+    searchQuery = '';
 
     const subjCards = getAllCards().filter(c => !subjectId || c.subjectId === subjectId);
     const availableTopics = Array.from(new Set(subjCards.map(c => c.topic || 'Allgemein')));
@@ -209,19 +405,47 @@ const FlashcardsHub = (function () {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
   function startSession(shuffle = true) {
     const cards = [...getMatchingCards()];
     if (cards.length === 0) {
       showToast('Keine Karten für diese Auswahl gefunden.', 'warn');
       return;
     }
-    if (shuffle) {
-      for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]];
+
+    if (sessionMode === 'sm2') {
+      const now = Date.now();
+      const overdue = [];
+      const unseen = [];
+      const upcoming = [];
+
+      for (const c of cards) {
+        const entry = getEntry(c.id);
+        if (!entry.nextReviewAt) {
+          unseen.push(c);
+        } else if (entry.nextReviewAt <= now) {
+          overdue.push(c);
+        } else {
+          upcoming.push(c);
+        }
       }
+
+      overdue.sort((a, b) => getEntry(a.id).nextReviewAt - getEntry(b.id).nextReviewAt);
+      if (shuffle) shuffleArray(unseen);
+      upcoming.sort((a, b) => getEntry(a.id).nextReviewAt - getEntry(b.id).nextReviewAt);
+
+      sessionDeck = [...overdue, ...unseen, ...upcoming];
+    } else {
+      sessionDeck = shuffle ? shuffleArray(cards) : cards;
     }
-    sessionDeck = cards;
+
     sessionIdx = 0;
     isFlipped = false;
     inSession = true;
@@ -239,15 +463,23 @@ const FlashcardsHub = (function () {
     renderSessionCard();
   }
 
-  function rate(result) {
+  function rate(qualityOrLegacy) {
     if (!inSession || !sessionDeck[sessionIdx]) return;
+    let quality = qualityOrLegacy;
+    if (qualityOrLegacy === 'again') quality = 1;
+    else if (qualityOrLegacy === 'known') quality = 4;
+    quality = Number(quality);
+    if (![1, 3, 4, 5].includes(quality)) quality = 4;
+
     const card = sessionDeck[sessionIdx];
-    progress[card.id] = result;
+    progress[card.id] = sm2Schedule(progress[card.id], quality);
     saveProgress();
-    if (result === 'again' && sessionDeck.length > 1) {
-      const reinsertAt = Math.min(sessionDeck.length, sessionIdx + 4);
-      sessionDeck.splice(reinsertAt, 0, card);
+
+    if (quality === 1) {
+      // Re-queue card at the end of the current session
+      sessionDeck.push(card);
     }
+
     if (sessionIdx < sessionDeck.length - 1) {
       sessionIdx++;
       isFlipped = false;
@@ -306,10 +538,46 @@ const FlashcardsHub = (function () {
       Schwer: 'bg-ide-red/15 text-ide-red border-ide-red/30',
     };
 
+    const entry = getEntry(card.id);
+    const prevUnsicher = sm2Schedule(entry, 3).interval;
+    const prevGut = sm2Schedule(entry, 4).interval;
+    const prevSicher = sm2Schedule(entry, 5).interval;
+    const sm2Meta = entry.seen > 0
+      ? `SM-2 · Intervall ${entry.interval}d · EF ${entry.easeFactor.toFixed(2)}`
+      : 'SM-2 · Neue Karte';
+
+    const ratingHtml = isFlipped ? `
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
+        <button onclick="FlashcardsHub.rate(1)" class="px-3 py-2.5 rounded-xl bg-ide-red/15 hover:bg-ide-red/25 text-ide-red border border-ide-red/40 text-xs font-bold transition flex flex-col items-center gap-0.5">
+          <span>Nochmal (Session)</span>
+          <span class="text-[10px] font-mono opacity-80">Taste 1</span>
+        </button>
+        <button onclick="FlashcardsHub.rate(3)" class="px-3 py-2.5 rounded-xl bg-ide-yellow/15 hover:bg-ide-yellow/25 text-ide-yellow border border-ide-yellow/40 text-xs font-bold transition flex flex-col items-center gap-0.5">
+          <span>Unsicher (${prevUnsicher}d)</span>
+          <span class="text-[10px] font-mono opacity-80">Taste 2</span>
+        </button>
+        <button onclick="FlashcardsHub.rate(4)" class="px-3 py-2.5 rounded-xl bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue border border-ide-blue/40 text-xs font-bold transition flex flex-col items-center gap-0.5">
+          <span>Gut (${prevGut}d)</span>
+          <span class="text-[10px] font-mono opacity-80">Taste 3</span>
+        </button>
+        <button onclick="FlashcardsHub.rate(5)" class="px-3 py-2.5 rounded-xl bg-ide-green/20 hover:bg-ide-green/30 text-ide-green border border-ide-green/40 text-xs font-bold transition flex flex-col items-center gap-0.5">
+          <span>Sicher (${prevSicher}d)</span>
+          <span class="text-[10px] font-mono opacity-80">Taste 4</span>
+        </button>
+      </div>
+    ` : `
+      <div class="flex justify-center w-full">
+        <button onclick="FlashcardsHub.flip()" class="px-6 py-2.5 rounded-xl bg-ide-blue hover:bg-ide-purple text-white text-xs font-bold transition shadow-lg">
+          🔄 Antwort anzeigen (Leertaste)
+        </button>
+      </div>
+    `;
+
     document.getElementById('fc-session-panel').innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-3">
         <button onclick="FlashcardsHub.exitSession()" class="px-3 py-1.5 rounded-xl bg-ide-hover hover:bg-ide-border text-xs font-semibold border border-ide-border transition">← Themenauswahl</button>
         <div class="flex items-center gap-3 text-xs font-mono text-ide-muted">
+          <span class="hidden sm:inline text-[11px]">${sm2Meta}</span>
           <span>Karte <strong class="text-white">${sessionIdx + 1}</strong> / ${sessionDeck.length}</span>
           <div class="w-32 h-2 rounded-full bg-ide-bg border border-ide-border overflow-hidden">
             <div class="h-full bg-ide-blue transition-all" style="width:${pct}%"></div>
@@ -337,22 +605,34 @@ const FlashcardsHub = (function () {
         </div>
 
         <div class="text-center text-[11px] text-ide-muted">
-          ${isFlipped ? 'Bewerte dein Wissen unten (Taste 1 = Nochmal · Taste 2 = Gewusst)' : 'Tipp: Halte Strg gedrückt, um Fachbegriffe direkt zu erklären'}
+          ${isFlipped ? 'Bewerte dein Wissen unten (Tasten 1–4)' : 'Tipp: Halte Strg gedrückt, um Fachbegriffe direkt zu erklären'}
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex gap-2">
+      <div class="space-y-3">
+        ${ratingHtml}
+        <div class="flex items-center justify-between gap-2 pt-1">
           <button onclick="FlashcardsHub.step(-1)" class="px-3.5 py-2 rounded-xl bg-ide-surface hover:bg-ide-hover border border-ide-border text-xs font-semibold transition">← Zurück</button>
-          <button onclick="FlashcardsHub.flip()" class="px-4 py-2 rounded-xl bg-ide-blue/20 hover:bg-ide-blue/30 text-ide-blue border border-ide-blue/40 text-xs font-bold transition">🔄 Umdrehen</button>
+          <button onclick="FlashcardsHub.flip()" class="px-4 py-2 rounded-xl bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue border border-ide-blue/40 text-xs font-bold transition">🔄 Umdrehen</button>
           <button onclick="FlashcardsHub.step(1)" class="px-3.5 py-2 rounded-xl bg-ide-surface hover:bg-ide-hover border border-ide-border text-xs font-semibold transition">Weiter →</button>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="FlashcardsHub.rate('again')" class="px-4 py-2 rounded-xl bg-ide-red/15 hover:bg-ide-red/25 text-ide-red border border-ide-red/40 text-xs font-bold transition">🔁 Nochmal (1)</button>
-          <button onclick="FlashcardsHub.rate('known')" class="px-4 py-2 rounded-xl bg-ide-green hover:bg-green-400 text-ide-bg text-xs font-bold transition">✅ Gewusst (2)</button>
         </div>
       </div>
     `;
+  }
+
+  function ensureSm2Bar(setupEl) {
+    let bar = document.getElementById('fc-sm2-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'fc-sm2-bar';
+      bar.className = 'rounded-2xl bg-ide-surface border border-ide-border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+      if (setupEl.children.length > 1) {
+        setupEl.insertBefore(bar, setupEl.children[1]);
+      } else {
+        setupEl.appendChild(bar);
+      }
+    }
+    return bar;
   }
 
   function render() {
@@ -380,7 +660,8 @@ const FlashcardsHub = (function () {
     }
 
     const allCards = getAllCards();
-    const knownTotal = allCards.filter(c => progress[c.id] === 'known').length;
+    const knownTotal = allCards.filter(c => isCardKnown(c.id)).length;
+    const dueTotal = getDueCount('all');
     const matching = getMatchingCards();
 
     const statsEl = document.getElementById('fc-global-stats');
@@ -389,13 +670,53 @@ const FlashcardsHub = (function () {
     const matchEl = document.getElementById('fc-match-count');
     if (matchEl) matchEl.textContent = `${matching.length} Karten im Mix`;
 
+    const activeEl = document.activeElement;
+    const wasSearchFocused = activeEl && activeEl.id === 'fc-search-input';
+    const selStart = wasSearchFocused ? activeEl.selectionStart : null;
+    const selEnd = wasSearchFocused ? activeEl.selectionEnd : null;
+
+    const sm2Bar = ensureSm2Bar(setupEl);
+    sm2Bar.innerHTML = `
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="px-3.5 py-2 rounded-xl bg-ide-blue/15 border border-ide-blue/40 text-ide-blue text-xs sm:text-sm font-bold flex items-center gap-2">
+          <span>📅</span>
+          <span>Heute fällig: <strong class="font-mono text-white">${dueTotal}</strong> Karten</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-ide-bg p-1 rounded-xl border border-ide-border">
+          <button onclick="FlashcardsHub.setSessionMode('sm2')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            sessionMode === 'sm2' ? 'bg-ide-blue text-white shadow' : 'text-ide-muted hover:text-white'
+          }">Fällige zuerst (SM-2)</button>
+          <button onclick="FlashcardsHub.setSessionMode('shuffle')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+            sessionMode === 'shuffle' ? 'bg-ide-purple text-white shadow' : 'text-ide-muted hover:text-white'
+          }">Alle mischen</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <input id="fc-search-input" type="search" value="${escapeHtml(searchQuery)}"
+          oninput="FlashcardsHub.setSearchQuery(this.value)"
+          placeholder="Thema oder Begriff filtern..."
+          class="w-full sm:w-56 bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5 text-xs text-white placeholder-ide-muted focus:outline-none focus:border-ide-blue" />
+        ${searchQuery ? `<button onclick="FlashcardsHub.setSearchQuery('')" class="px-2 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-muted hover:text-white">✕</button>` : ''}
+      </div>
+    `;
+
+    if (wasSearchFocused) {
+      const nextInput = document.getElementById('fc-search-input');
+      if (nextInput) {
+        nextInput.focus();
+        if (selStart !== null && selEnd !== null) {
+          nextInput.setSelectionRange(selStart, selEnd);
+        }
+      }
+    }
+
     document.getElementById('fc-diff-filters').innerHTML = ['Alle', 'Leicht', 'Mittel', 'Schwer'].map(d => `
       <button onclick="FlashcardsHub.setDiff('${d}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
         diffFilter === d ? 'bg-ide-blue/20 text-ide-blue border-ide-blue/60' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
       }">${d}</button>`).join('');
 
     document.getElementById('fc-status-filters').innerHTML = [
-      ['all', 'Alle'], ['todo', 'Noch offen'], ['known', 'Gewusst']
+      ['all', 'Alle'], ['due', 'Fällig'], ['todo', 'Noch offen'], ['known', 'Gewusst']
     ].map(([id, lbl]) => `
       <button onclick="FlashcardsHub.setStatusFilter('${id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
         statusFilter === id ? 'bg-ide-purple/20 text-ide-purple border-ide-purple/60' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
@@ -405,10 +726,15 @@ const FlashcardsHub = (function () {
     document.getElementById('fc-topic-builder').innerHTML = groups.map(g => {
       const topicEntries = Array.from(g.topics.entries());
       const selCount = topicEntries.filter(([t]) => selectedTopics.has(`${g.subjectId}::${t}`)).length;
+      const subjDue = getDueCount(g.subjectId);
       return `
         <div class="rounded-2xl bg-ide-surface border border-ide-border p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <h4 class="text-sm font-bold text-white flex items-center gap-1.5"><span>${g.icon}</span><span>${escapeHtml(g.subjectName)}</span></h4>
+            <h4 class="text-sm font-bold text-white flex items-center gap-1.5">
+              <span>${g.icon}</span>
+              <span>${escapeHtml(g.subjectName)}</span>
+              ${subjDue > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded-md bg-ide-blue/15 text-ide-blue text-[10px] font-mono">${subjDue} fällig</span>` : ''}
+            </h4>
             <button onclick="FlashcardsHub.selectSubjectAll('${g.subjectId}')" class="text-[11px] font-semibold text-ide-blue hover:underline">
               ${selCount === topicEntries.length ? 'Alle abwählen' : 'Alle wählen'}
             </button>
@@ -437,8 +763,10 @@ const FlashcardsHub = (function () {
     window.addEventListener('keydown', (e) => {
       if (!inSession || document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
       if (e.code === 'Space') { e.preventDefault(); flip(); }
-      else if (e.key === '1') { e.preventDefault(); rate('again'); }
-      else if (e.key === '2') { e.preventDefault(); rate('known'); }
+      else if (isFlipped && e.key === '1') { e.preventDefault(); rate(1); }
+      else if (isFlipped && e.key === '2') { e.preventDefault(); rate(3); }
+      else if (isFlipped && e.key === '3') { e.preventDefault(); rate(4); }
+      else if (isFlipped && e.key === '4') { e.preventDefault(); rate(5); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
     });
@@ -449,10 +777,15 @@ const FlashcardsHub = (function () {
     reloadFromProfile,
     render,
     getAllCards,
+    getDueCount,
+    sm2Schedule,
+    setSessionMode,
+    setSearchQuery,
     toggleTopic,
     selectSubjectAll,
     clearSelection,
     practiceTopics,
+    openForTopic,
     setDiff,
     setStatusFilter,
     startSession,

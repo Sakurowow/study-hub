@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="dark">
+<html lang="de" class="dark" data-theme="miami">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -27,20 +27,20 @@
           },
           colors: {
             ide: {
-              bg: '#0f1115',
-              surface: '#161920',
-              elevated: '#1e222b',
-              hover: '#262b36',
-              border: 'rgba(255,255,255,0.08)',
-              text: '#f3f4f6',
-              muted: '#9ca3af',
-              blue: '#6366f1',
-              cyan: '#6366f1',
+              bg: 'rgb(var(--ide-bg-rgb) / <alpha-value>)',
+              surface: 'rgb(var(--ide-surface-rgb) / <alpha-value>)',
+              elevated: 'rgb(var(--ide-elevated-rgb) / <alpha-value>)',
+              hover: 'rgb(var(--ide-hover-rgb) / <alpha-value>)',
+              border: 'var(--border)',
+              text: 'rgb(var(--ide-text-rgb) / <alpha-value>)',
+              muted: 'rgb(var(--ide-muted-rgb) / <alpha-value>)',
+              blue: 'rgb(var(--ide-accent-rgb) / <alpha-value>)',
+              cyan: 'rgb(var(--ide-accent-secondary-rgb) / <alpha-value>)',
               green: '#22c55e',
               yellow: '#eab308',
               orange: '#f59e0b',
               red: '#ef4444',
-              purple: '#818cf8',
+              purple: 'rgb(var(--ide-purple-rgb) / <alpha-value>)',
             },
           },
         },
@@ -48,25 +48,81 @@
     };
   </script>
   <style>
-    :root {
+    :root,
+    [data-theme="standard"] {
       --bg-main: #0f1115;
       --bg-surface: #161920;
       --bg-elevated: #1e222b;
+      --bg-hover: #262b36;
       --border: rgba(255,255,255,0.08);
+      --hover-border: rgba(99,102,241,0.40);
       --text-primary: #f3f4f6;
       --text-secondary: #9ca3af;
       --accent: #6366f1;
+      --accent-secondary: #818cf8;
+      --cta-gradient: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+      --ide-bg-rgb: 15 17 21;
+      --ide-surface-rgb: 22 25 32;
+      --ide-elevated-rgb: 30 34 43;
+      --ide-hover-rgb: 38 43 54;
+      --ide-text-rgb: 243 244 246;
+      --ide-muted-rgb: 156 163 175;
+      --ide-accent-rgb: 99 102 241;
+      --ide-accent-secondary-rgb: 99 102 241;
+      --ide-purple-rgb: 129 140 248;
+      --scrollbar-thumb: #262b36;
+      --scrollbar-thumb-hover: #363d4d;
     }
 
-    * { scrollbar-width: thin; scrollbar-color: #262b36 var(--bg-main); }
+    [data-theme="miami"] {
+      --bg-main: #0B0914;
+      --bg-surface: #141024;
+      --bg-elevated: #1C1733;
+      --bg-hover: #272044;
+      --border: rgba(255,255,255,0.08);
+      --hover-border: rgba(255,79,160,0.35);
+      --text-primary: #F4F2FA;
+      --text-secondary: #9E97B5;
+      --accent: #FF4FA0;
+      --accent-secondary: #19C3C0;
+      --cta-gradient: linear-gradient(135deg, #FF7A59 0%, #FF4FA0 55%, #8A4FFF 100%);
+      --ide-bg-rgb: 11 9 20;
+      --ide-surface-rgb: 20 16 36;
+      --ide-elevated-rgb: 28 23 51;
+      --ide-hover-rgb: 39 32 68;
+      --ide-text-rgb: 244 242 250;
+      --ide-muted-rgb: 158 151 181;
+      --ide-accent-rgb: 255 79 160;
+      --ide-accent-secondary-rgb: 25 195 192;
+      --ide-purple-rgb: 138 79 255;
+      --scrollbar-thumb: #272044;
+      --scrollbar-thumb-hover: #3a2f63;
+    }
+
+    .bg-ide-bg { background-color: var(--bg-main); }
+    .bg-ide-surface { background-color: var(--bg-surface); }
+    .bg-ide-elevated { background-color: var(--bg-elevated); }
+    .bg-ide-hover { background-color: var(--bg-hover); }
+    .border-ide-border { border-color: var(--border); }
+    .text-ide-text { color: var(--text-primary); }
+    .text-ide-muted { color: var(--text-secondary); }
+
+    * { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--bg-main); }
     *::-webkit-scrollbar { width: 7px; height: 7px; }
     *::-webkit-scrollbar-track { background: var(--bg-main); }
-    *::-webkit-scrollbar-thumb { background: #262b36; border-radius: 6px; }
-    *::-webkit-scrollbar-thumb:hover { background: #363d4d; }
+    *::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 6px; }
+    *::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
 
     body {
       background-color: var(--bg-main);
       color: var(--text-primary);
+    }
+
+    [data-theme="miami"] body {
+      background-image:
+        radial-gradient(620px circle at 0% 0%, rgba(255, 79, 160, 0.065), transparent 60%),
+        radial-gradient(560px circle at 100% 0%, rgba(25, 195, 192, 0.06), transparent 58%);
+      background-attachment: fixed;
     }
 
     h1, h2, h3, h4 { font-family: 'Outfit', 'Inter', system-ui, sans-serif; }
@@ -74,6 +130,14 @@
     .sunset-card {
       background: var(--bg-surface);
       border: 1px solid var(--border);
+      transition: border-color 0.18s ease;
+    }
+    .sunset-card:hover {
+      border-color: var(--hover-border);
+    }
+    .btn-cta {
+      background-image: var(--cta-gradient);
+      color: #ffffff;
     }
 
     .nav-btn {
@@ -177,6 +241,27 @@
     .cm-breakpoints { width: 14px; }
     .cm-bp-marker { width: 8px; height: 8px; border-radius: 9999px; margin: 8px auto 0; }
     .cm-active-dbg-line { background: rgba(245, 158, 11, 0.16) !important; }
+
+    /* Focus protection: calm neutral coding & reading surfaces, zero gradients */
+    #view-workspace .CodeMirror,
+    #panel-terminal,
+    #lecture-detail,
+    #lecture-detail .sunset-card {
+      background-image: none !important;
+    }
+    [data-theme="miami"] #view-workspace .CodeMirror,
+    [data-theme="miami"] #panel-terminal,
+    [data-theme="miami"] #lecture-detail .bg-ide-surface,
+    [data-theme="miami"] #lecture-detail .bg-ide-bg,
+    [data-theme="miami"] #lecture-detail .sunset-card {
+      background-color: #0E0C1A !important;
+      background-image: none !important;
+      color: #F4F2FA;
+    }
+    [data-theme="miami"] #view-workspace .CodeMirror-gutters {
+      background-color: #141024 !important;
+      border-right: 1px solid var(--border) !important;
+    }
   </style>
 </head>
 <body class="text-ide-text font-sans antialiased min-h-screen flex flex-col selection:bg-ide-purple/35 selection:text-white pb-16 md:pb-0">
@@ -225,6 +310,11 @@
             <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>
           </svg>
           <span class="hidden lg:inline">Erklärmodus (Strg)</span>
+        </button>
+        <button id="btn-theme-toggle" type="button" onclick="ThemeEngine.toggle()" title="Theme: Miami Sunset (Klick für Standard Dark)" aria-label="Farbschema wechseln"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-ide-elevated hover:bg-ide-hover text-ide-text border border-ide-border transition inline-flex items-center gap-1.5 shrink-0">
+          <span data-theme-dot class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #FF7A59 0%, #FF4FA0 55%, #8A4FFF 100%);"></span>
+          <span data-theme-label class="hidden sm:inline">Miami</span>
         </button>
         <div id="header-profile-btn" class="shrink-0"></div>
       </div>
@@ -824,6 +914,7 @@
             </div>
           </div>
         </div>
+        <div id="ws-group-notes" class="mt-2"></div>
       </section>
     </main>
   </div>
@@ -1147,7 +1238,7 @@
   <script src="subjects/mci/lectures.js"></script>
   <script src="subjects/mci/glossary.js"></script>
 
-  <script src="core/flashcards-engine.js"></script>
+  <script src="core/flashcards-engine.js?v=30"></script>
   <script src="core/ui-icons.js?v=29"></script>
   <script src="core/avatars.js?v=16"></script>
   <script src="core/cloud-sync.js?v=29"></script>
@@ -1160,6 +1251,9 @@
   <script src="core/editor-bridge.js?v=19"></script>
   <script src="core/jack2-pipeline.js?v=22"></script>
   <script src="core/ai-slides.js?v=26"></script>
-  <script src="core/app.js?v=29"></script>
+  <script src="core/theme-engine.js?v=30"></script>
+  <script src="core/group-notes.js?v=30"></script>
+  <script src="core/learning-path.js?v=30"></script>
+  <script src="core/app.js?v=30"></script>
 </body>
 </html>

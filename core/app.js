@@ -819,6 +819,20 @@ function setExerciseSection(secId) { state.exSection = secId; state.exTag = 'All
 function setExerciseDiffFilter(diff) { state.exDiff = diff; renderExercisesView(); }
 function setExerciseTagFilter(tag) { state.exTag = state.exTag === tag ? 'Alle' : tag; renderExercisesView(); }
 
+function openExercisesForTopic(subjectId, query = '') {
+  const cur = activeSubject();
+  if (subjectId && (!cur || cur.id !== subjectId) && SubjectRegistry.getById(subjectId)) {
+    onSubjectChange(subjectId);
+  }
+  state.exSection = 'all';
+  state.exDiff = 'Alle';
+  state.exTag = 'Alle';
+  state.exSearch = query || '';
+  const searchEl = document.getElementById('ex-search-input') || document.getElementById('ex-search');
+  if (searchEl) searchEl.value = state.exSearch;
+  switchMainView('exercises');
+}
+
 function renderExercisesView() {
   const subj = activeSubject();
   const allEx = subj.getExercises();
@@ -859,7 +873,8 @@ function renderExercisesView() {
         }">#${escapeHtml(t)} <span class="opacity-60 font-mono text-[10px]">${cnt}</span></button>`).join('');
   }
 
-  const q = (document.getElementById('ex-search-input')?.value || '').trim().toLowerCase();
+  const searchEl = document.getElementById('ex-search-input') || document.getElementById('ex-search');
+  const q = (searchEl ? searchEl.value : (state.exSearch || '')).trim().toLowerCase();
   const filtered = allEx.filter(e =>
     (state.exSection === 'all' || e.section === state.exSection) &&
     (state.exDiff === 'Alle' || e.difficulty === state.exDiff) &&
@@ -1433,6 +1448,17 @@ function loadCurrentTaskIntoWorkspace() {
     updateStdinMetaBadge();
     renderStdinPresets(task);
     updateExportButtonVisibility();
+  }
+
+  const wsNotesEl = document.getElementById('ws-group-notes');
+  if (wsNotesEl) {
+    const showNotes = state.workspaceMode === 'single';
+    wsNotesEl.classList.toggle('hidden', !showNotes);
+    if (showNotes && typeof GroupNotes !== 'undefined' && typeof GroupNotes.renderInto === 'function') {
+      GroupNotes.renderInto(wsNotesEl, 'task_' + task.id, task.title);
+    } else if (!showNotes) {
+      wsNotesEl.innerHTML = '';
+    }
   }
 }
 
@@ -2737,6 +2763,7 @@ function renderLecturesView() {
           <span class="text-[11px] font-mono text-ide-purple font-bold">${escapeHtml(active.subtitle || subj.name)}</span>
           <h3 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">${escapeHtml(active.title)}</h3>
         </div>
+        ${(typeof LearningPath !== 'undefined' && typeof LearningPath.renderPillsHtml === 'function') ? (LearningPath.renderPillsHtml(subj.id, active) || '') : ''}
 
         <!-- Real Podcast Audio Player -->
         <div class="rounded-2xl bg-ide-bg border border-ide-border p-3.5 space-y-2.5">
@@ -2792,10 +2819,14 @@ function renderLecturesView() {
             </ul>
           </div>` : ''}
       </div>
-    </div>`;
+    </div>
+    <div id="lecture-group-notes"></div>`;
 
   if (typeof SlideViewer !== 'undefined') {
     SlideViewer.renderInto(document.getElementById('lecture-slide-viewer'), active, subj);
+  }
+  if (typeof GroupNotes !== 'undefined' && typeof GroupNotes.renderInto === 'function') {
+    GroupNotes.renderInto(document.getElementById('lecture-group-notes'), 'lec_' + active.id, active.title);
   }
   if (typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent && active) {
     ProfileEngine.recordEvent('lecture_open', { lectureId: active.id });
@@ -3014,6 +3045,12 @@ function renderHomeView() {
   const avgExamDisplay = (typeof metrics.avgExamScore === 'number') ? `${metrics.avgExamScore}%` : '–';
   const fcQuoteDisplay = (typeof metrics.flashcardHitRate === 'number') ? `${metrics.flashcardHitRate}%` : '–';
   const streakDisplay = `${metrics.streak || 0} ${(metrics.streak === 1) ? 'Tag' : 'Tage'}`;
+  const dueCount = (typeof FlashcardsHub !== 'undefined' && typeof FlashcardsHub.getDueCount === 'function')
+    ? FlashcardsHub.getDueCount(state.globalSubjectFilter || state.globalSubject || 'all')
+    : 0;
+  const nextStepHtml = (typeof LearningPath !== 'undefined' && typeof LearningPath.renderNextStepWidget === 'function')
+    ? (LearningPath.renderNextStepWidget(activeSubject()?.id) || '')
+    : '';
 
   root.innerHTML = `
     <div class="space-y-6">
@@ -3098,7 +3135,7 @@ function renderHomeView() {
           </div>
           <div>
             <div class="text-base font-bold text-white">Tages-Mix</div>
-            <div class="text-xs text-ide-muted mt-1">10 fällige Karteikarten trainieren</div>
+            <div class="text-xs text-ide-muted mt-1">Heute fällig: ${dueCount} Karten</div>
           </div>
         </button>
 
@@ -3116,6 +3153,7 @@ function renderHomeView() {
           </div>
         </button>
       </div>
+      ${nextStepHtml}
 
       <!-- 3-Column Bento Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -3182,6 +3220,9 @@ document.addEventListener('keydown', (e) => {
 
 function onProfileActivated(profile) {
   loadStorage();
+  if (typeof ThemeEngine !== 'undefined' && ThemeEngine.syncFromProfile) {
+    ThemeEngine.syncFromProfile();
+  }
   if (typeof AssessmentEngine !== 'undefined' && AssessmentEngine.reloadFromProfile) {
     AssessmentEngine.reloadFromProfile(profile);
   }
@@ -3197,6 +3238,9 @@ function onProfileActivated(profile) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  if (typeof ThemeEngine !== 'undefined' && ThemeEngine.init) {
+    ThemeEngine.init();
+  }
   if (typeof ProfileEngine !== 'undefined' && ProfileEngine.init) {
     ProfileEngine.init(onProfileActivated);
   } else {
