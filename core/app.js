@@ -301,6 +301,8 @@ function onSubjectChange(id) {
   state.exSection = 'all';
   state.exDiff = 'Alle';
   state.exTag = 'Alle';
+  state.csCategory = 'all';
+  state.csSearch = '';
   state.activeLectureId = null;
   state.klausurLevel = 'all';
   const groups = subj.getExamGroups();
@@ -476,9 +478,14 @@ function renderComplexPyramids() {
 
 function copyComplexPyramidCode() { copyTextToClipboard(formatJavaForDisplay(COMPLEX_PYRAMIDS[activeComplexIdx].code), 'Code kopiert!'); }
 
+function setCheatsheetCategory(cat) { state.csCategory = cat; renderCheatsheetCards(); }
+function setCheatsheetSearch(q) { state.csSearch = q; renderCheatsheetCards(); }
+
 function renderCheatsheetCards() {
   const subj = activeSubject();
-  const cards = subj.getCheatsheetCards();
+  const allCards = (typeof CheatsheetEnhancer !== 'undefined')
+    ? CheatsheetEnhancer.getCardsForSubject(subj)
+    : (subj.getCheatsheetCards() || []);
   const badgeStyles = {
     purple: 'bg-ide-purple/15 text-ide-purple border-ide-purple/30',
     blue: 'bg-ide-blue/15 text-ide-blue border-ide-blue/30',
@@ -486,26 +493,81 @@ function renderCheatsheetCards() {
     yellow: 'bg-ide-yellow/15 text-ide-yellow border-ide-yellow/30',
     red: 'bg-ide-red/15 text-ide-red border-ide-red/30',
   };
-  document.getElementById('cheatsheet-cards').innerHTML = cards.map((card, idx) => `
+
+  const curCat = state.csCategory || 'all';
+  const curSearch = (state.csSearch || '').trim().toLowerCase();
+  const cats = (typeof CheatsheetEnhancer !== 'undefined') ? CheatsheetEnhancer.getCategories(allCards) : [];
+
+  const ctrlEl = document.getElementById('cheatsheet-controls');
+  if (ctrlEl) {
+    ctrlEl.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setCheatsheetCategory('all')" class="px-3 py-1 rounded-xl text-xs font-bold border transition ${
+            curCat === 'all' ? 'bg-ide-blue text-[#0b0816] border-ide-blue' : 'bg-ide-surface text-ide-muted hover:text-white border-ide-border'
+          }">Alle (${allCards.length})</button>
+          ${cats.map(c => `
+            <button onclick="setCheatsheetCategory('${escapeHtml(c.name)}')" class="px-3 py-1 rounded-xl text-xs font-semibold border transition ${
+              curCat === c.name ? 'bg-ide-purple text-[#0b0816] border-ide-purple font-bold' : 'bg-ide-surface text-ide-muted hover:text-white border-ide-border'
+            }">${escapeHtml(c.name)} (${c.count})</button>`).join('')}
+        </div>
+        <input type="text" value="${escapeHtml(state.csSearch || '')}" oninput="setCheatsheetSearch(this.value)" placeholder="🔍 Spickzettel durchsuchen..."
+          class="w-full sm:w-60 bg-ide-surface border border-ide-border rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-ide-blue" />
+      </div>`;
+  }
+
+  const filtered = allCards.map((c, idx) => ({ ...c, _idx: idx })).filter(c => {
+    const okCat = curCat === 'all' || c.category === curCat;
+    const okQ = !curSearch || `${c.title} ${c.badge} ${c.category} ${c.code}`.toLowerCase().includes(curSearch);
+    return okCat && okQ;
+  });
+
+  const renderCard = (card) => `
     <article class="${card.fullWidth ? 'lg:col-span-2' : ''} rounded-2xl bg-ide-surface border border-ide-border overflow-hidden flex flex-col">
       <div class="px-5 py-3 border-b border-ide-border bg-ide-elevated/50 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border shrink-0 ${badgeStyles[card.badgeColor] || badgeStyles.blue}">${card.badge}</span>
           <h3 class="text-sm font-bold text-white truncate">${escapeHtml(card.title)}</h3>
         </div>
-        <button onclick="copyCheatsheetCard(${idx})" class="px-2.5 py-1 rounded-lg bg-ide-hover hover:bg-ide-border text-[11px] font-semibold border border-ide-border transition shrink-0">📋</button>
+        <button onclick="copyCheatsheetCard(${card._idx})" class="px-2.5 py-1 rounded-lg bg-ide-hover hover:bg-ide-border text-[11px] font-semibold border border-ide-border transition shrink-0">📋</button>
       </div>
       <div class="p-4 flex-1 flex flex-col">
         ${card.htmlBefore || ''}
         ${renderFormattedCodeBlock(card.code, subj.mode === 'code-java')}
       </div>
-    </article>
-  `).join('');
+    </article>`;
+
+  const box = document.getElementById('cheatsheet-cards');
+  if (!filtered.length) {
+    box.innerHTML = `<div class="rounded-2xl bg-ide-surface border border-ide-border p-6 text-center text-xs text-ide-muted">Keine passenden Spickzettel-Karten gefunden.</div>`;
+    return;
+  }
+
+  if (curCat === 'all' && cats.length > 1) {
+    const grouped = new Map();
+    filtered.forEach(c => {
+      if (!grouped.has(c.category)) grouped.set(c.category, []);
+      grouped.get(c.category).push(c);
+    });
+    box.innerHTML = Array.from(grouped.entries()).map(([catName, items]) => `
+      <div class="space-y-3">
+        <div class="flex items-center gap-2 px-1">
+          <h3 class="text-sm font-extrabold text-ide-blue tracking-tight">${escapeHtml(catName)}</h3>
+          <span class="text-[11px] font-mono text-ide-muted">(${items.length})</span>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">${items.map(renderCard).join('')}</div>
+      </div>`).join('');
+  } else {
+    box.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">${filtered.map(renderCard).join('')}</div>`;
+  }
 }
 
 function copyCheatsheetCard(idx) {
-  const cards = activeSubject().getCheatsheetCards();
-  if (cards[idx]) copyTextToClipboard(activeSubject().mode === 'code-java' ? formatJavaForDisplay(cards[idx].code) : cards[idx].code, 'Kopiert!');
+  const subj = activeSubject();
+  const cards = (typeof CheatsheetEnhancer !== 'undefined')
+    ? CheatsheetEnhancer.getCardsForSubject(subj)
+    : subj.getCheatsheetCards();
+  if (cards[idx]) copyTextToClipboard(subj.mode === 'code-java' ? formatJavaForDisplay(cards[idx].code) : cards[idx].code, 'Kopiert!');
 }
 
 /* =========================================================================

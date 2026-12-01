@@ -1,13 +1,173 @@
 /* =========================================================================
    SUBJECTS/SOOP/PROBE-TESTATE.JS — 4 TESTATE x 10 PROBE-TESTATE (40 TOTAL)
+   Erweitert um Miniprojekt-inspirierte Praxisaufgaben für maximale Vielfalt.
    ========================================================================= */
 
 const TESTAT_GROUPS = [
-  { id: 'testat1', number: 1, title: 'Testat 1', subtitle: 'Scanner, Formeln & if/else', icon: '1️⃣' },
-  { id: 'testat2', number: 2, title: 'Testat 2', subtitle: 'Pyramiden, Ziffern, Buchstaben & Palindrom', icon: '2️⃣' },
-  { id: 'testat3', number: 3, title: 'Testat 3', subtitle: '1D/2D-Arrays & Rekursion', icon: '3️⃣' },
-  { id: 'testat4', number: 4, title: 'Testat 4', subtitle: 'OOP, Vererbung & Objekt-Arrays', icon: '4️⃣' },
+  { id: 'testat1', number: 1, title: 'Testat 1', subtitle: 'Scanner, Formeln, Kalender & if/else', icon: '1️⃣' },
+  { id: 'testat2', number: 2, title: 'Testat 2', subtitle: 'Pyramiden, Ziffern, Zeitformat & Palindrom', icon: '2️⃣' },
+  { id: 'testat3', number: 3, title: 'Testat 3', subtitle: '1D/2D-Arrays, Matrizen & Rekursion', icon: '3️⃣' },
+  { id: 'testat4', number: 4, title: 'Testat 4', subtitle: 'OOP, Vererbung, Objekt-Arrays & Warenkorb', icon: '4️⃣' },
 ];
+
+const EXTRA_TESTAT_TASKS = {
+  testat1: [
+    {
+      id: 'pt-extra-t1-tarif',
+      section: 'testat1',
+      className: 'Tarifrechner',
+      mode: 'main',
+      returnType: 'double',
+      singleScanner: true,
+      title: 'Staffelpreis & Versandkosten',
+      description: 'Lies einen Bestellwert (double) ein. Ab 50.00 € versandkostenfrei (0.00 €), sonst 4.95 € Versand. Ab 100.00 € gibt es zusätzlich 10 % Rabatt auf den Bestellwert. Gib den Endbetrag auf 2 Nachkommastellen gerundet aus.',
+      signature: 'public static void main(String[] args)',
+      mainReq: 'Nur 1 Scanner; Ausgabe mit printf("%.2f", summe) oder println.',
+      hint: 'if (wert >= 100) wert *= 0.9; else if (wert < 50) wert += 4.95;',
+      template: 'import java.util.Scanner;\n\npublic class Tarifrechner {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double wert = sc.nextDouble();\n        // TODO: Rabatt & Versand berechnen\n        sc.close();\n    }\n}',
+      solution: 'import java.util.Scanner;\n\npublic class Tarifrechner {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double wert = sc.nextDouble();\n        if (wert >= 100.0) {\n            wert = wert * 0.9;\n        } else if (wert < 50.0) {\n            wert = wert + 4.95;\n        }\n        System.out.printf("%.2f%n", wert);\n        sc.close();\n    }\n}',
+      mainTests: [
+        { stdin: '30', expected: '34.95' },
+        { stdin: '60', expected: '60.00' },
+        { stdin: '120', expected: '108.00' },
+      ],
+    },
+    {
+      id: 'pt-extra-t1-schaltjahr',
+      section: 'testat1',
+      className: 'Monatstage',
+      mode: 'main',
+      returnType: 'int',
+      singleScanner: true,
+      title: 'Schaltjahr & Tage im Monat',
+      description: 'Lies Monat (1–12) und Jahr ein. Gib die Anzahl der Tage dieses Monats aus (Februar: 29 im Schaltjahr, sonst 28). Schaltjahr: durch 4 teilbar, aber nicht durch 100, außer durch 400.',
+      signature: 'public static void main(String[] args)',
+      mainReq: 'switch/if-else + Schaltjahrregel sauber kombinieren.',
+      hint: 'boolean schalt = (jahr % 4 == 0 && jahr % 100 != 0) || (jahr % 400 == 0);',
+      template: 'import java.util.Scanner;\n\npublic class Monatstage {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int monat = sc.nextInt();\n        int jahr = sc.nextInt();\n        // TODO\n        sc.close();\n    }\n}',
+      solution: 'import java.util.Scanner;\n\npublic class Monatstage {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int monat = sc.nextInt();\n        int jahr = sc.nextInt();\n        boolean schalt = (jahr % 4 == 0 && jahr % 100 != 0) || (jahr % 400 == 0);\n        int tage;\n        if (monat == 2) tage = schalt ? 29 : 28;\n        else if (monat == 4 || monat == 6 || monat == 9 || monat == 11) tage = 30;\n        else tage = 31;\n        System.out.println(tage);\n        sc.close();\n    }\n}',
+      mainTests: [
+        { stdin: '2\n2024', expected: '29' },
+        { stdin: '2\n2023', expected: '28' },
+        { stdin: '4\n2026', expected: '30' },
+      ],
+    },
+  ],
+  testat2: [
+    {
+      id: 'pt-extra-t2-zeit',
+      section: 'testat2',
+      className: 'Zeitformat',
+      methodName: 'convertSeconds',
+      returnType: 'String',
+      title: 'Sekunden → HH:MM:SS (Miniprojekt-Stil)',
+      description: 'Schreibe eine Methode convertSeconds(int sec), die eine Sekundenzahl in das Format "HH:MM:SS" mit führenden Nullen umwandelt (z. B. 3661 → "01:01:01").',
+      signature: 'public static String convertSeconds(int sec)',
+      mainReq: 'Division & Modulo mit String.format("%02d:%02d:%02d", h, m, s).',
+      hint: 'h = sec / 3600; m = (sec % 3600) / 60; s = sec % 60;',
+      template: 'public class Zeitformat {\n    public static String convertSeconds(int sec) {\n        // TODO\n        return "";\n    }\n}',
+      solution: 'public class Zeitformat {\n    public static String convertSeconds(int sec) {\n        int h = sec / 3600;\n        int m = (sec % 3600) / 60;\n        int s = sec % 60;\n        return String.format("%02d:%02d:%02d", h, m, s);\n    }\n}',
+      tests: [
+        { args: [3661], expected: '01:01:01', visible: true },
+        { args: [59], expected: '00:00:59', visible: true },
+        { args: [7325], expected: '02:02:05', visible: false },
+      ],
+    },
+    {
+      id: 'pt-extra-t2-schachbrett',
+      section: 'testat2',
+      className: 'Schachbrett',
+      mode: 'main',
+      returnType: 'void',
+      singleScanner: true,
+      title: 'Schachbrett-Muster (# und _)',
+      description: 'Lies eine Größe n (int) ein und gib ein n×n-Schachbrettmuster aus "#" und "_" aus, beginnend oben links mit "#".',
+      signature: 'public static void main(String[] args)',
+      mainReq: 'Verschachtelte for-Schleifen; (i + j) % 2 == 0 ergibt "#".',
+      hint: 'System.out.print((i + j) % 2 == 0 ? "#" : "_");',
+      template: 'import java.util.Scanner;\n\npublic class Schachbrett {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        // TODO\n        sc.close();\n    }\n}',
+      solution: 'import java.util.Scanner;\n\npublic class Schachbrett {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        for (int i = 0; i < n; i++) {\n            for (int j = 0; j < n; j++) {\n                System.out.print((i + j) % 2 == 0 ? "#" : "_");\n            }\n            System.out.println();\n        }\n        sc.close();\n    }\n}',
+      mainTests: [
+        { stdin: '3', expected: '#_#\n_#_\n#_#' },
+        { stdin: '2', expected: '#_\n_#' },
+      ],
+    },
+  ],
+  testat3: [
+    {
+      id: 'pt-extra-t3-rand',
+      section: 'testat3',
+      className: 'MatrixRand',
+      methodName: 'summeRand',
+      returnType: 'int',
+      title: '2D-Matrix: Summe der Randelemente',
+      description: 'Schreibe summeRand(int[][] m), die die Summe aller Elemente auf dem äußeren Rand einer rechteckigen 2D-Matrix berechnet (erste/letzte Zeile und erste/letzte Spalte, Ecken nicht doppelt).',
+      signature: 'public static int summeRand(int[][] m)',
+      mainReq: 'Bedingung: i == 0 || i == m.length - 1 || j == 0 || j == m[i].length - 1.',
+      hint: 'Einfach über alle (i, j) iterieren und mit || prüfen, ob das Feld am Rand liegt.',
+      template: 'public class MatrixRand {\n    public static int summeRand(int[][] m) {\n        // TODO\n        return 0;\n    }\n}',
+      solution: 'public class MatrixRand {\n    public static int summeRand(int[][] m) {\n        int sum = 0;\n        for (int i = 0; i < m.length; i++) {\n            for (int j = 0; j < m[i].length; j++) {\n                if (i == 0 || i == m.length - 1 || j == 0 || j == m[i].length - 1) {\n                    sum += m[i][j];\n                }\n            }\n        }\n        return sum;\n    }\n}',
+      tests: [
+        { args: [[[1, 2, 3], [4, 5, 6], [7, 8, 9]]], expected: 40, visible: true },
+        { args: [[[1, 1], [1, 1]]], expected: 4, visible: true },
+      ],
+    },
+    {
+      id: 'pt-extra-t3-wortfilter',
+      section: 'testat3',
+      className: 'WortFilter',
+      methodName: 'countStartsWith',
+      returnType: 'int',
+      title: 'String-Array: Wörter mit Anfangsbuchstaben zählen',
+      description: 'Schreibe countStartsWith(String[] arr, char c), die zählt, wie viele nicht-leere Wörter in arr mit dem Buchstaben c (Groß-/Kleinschreibung egal) beginnen.',
+      signature: 'public static int countStartsWith(String[] arr, char c)',
+      mainReq: 'Null- und Leerstring-Check nicht vergessen!',
+      hint: 'Character.toLowerCase(s.charAt(0)) == Character.toLowerCase(c)',
+      template: 'public class WortFilter {\n    public static int countStartsWith(String[] arr, char c) {\n        // TODO\n        return 0;\n    }\n}',
+      solution: 'public class WortFilter {\n    public static int countStartsWith(String[] arr, char c) {\n        int cnt = 0;\n        char target = Character.toLowerCase(c);\n        for (int i = 0; i < arr.length; i++) {\n            if (arr[i] != null && arr[i].length() > 0 && Character.toLowerCase(arr[i].charAt(0)) == target) {\n                cnt++;\n            }\n        }\n        return cnt;\n    }\n}',
+      tests: [
+        { args: [['Apfel', 'Birne', 'ananas', ''], 'a'], expected: 2, visible: true },
+        { args: [['Java', 'JS'], 'x'], expected: 0, visible: false },
+      ],
+    },
+  ],
+  testat4: [
+    {
+      id: 'pt-extra-t4-medium',
+      section: 'testat4',
+      className: 'Medium',
+      mode: 'harness',
+      title: 'OOP: Medium & Buch (Vererbung & super)',
+      description: 'Erstelle eine Klasse Medium(String titel, int jahr) mit getInfo() → "titel (jahr)". Erstelle eine Unterklasse Buch extends Medium mit zusätzlichem Feld autor und überschriebenem getInfo() → "titel (jahr) - autor".',
+      signature: 'class Medium { ... } class Buch extends Medium { ... }',
+      mainReq: 'Konstruktor von Buch muss super(titel, jahr) aufrufen.',
+      hint: 'In Buch: public String getInfo() { return super.getInfo() + " - " + autor; }',
+      template: 'class Medium {\n    private String titel;\n    private int jahr;\n    public Medium(String titel, int jahr) {\n        this.titel = titel;\n        this.jahr = jahr;\n    }\n    public String getInfo() {\n        return titel + " (" + jahr + ")";\n    }\n}\n\nclass Buch extends Medium {\n    private String autor;\n    public Buch(String titel, int jahr, String autor) {\n        super(titel, jahr);\n        this.autor = autor;\n    }\n    // TODO: getInfo überschreiben\n}',
+      solution: 'class Medium {\n    private String titel;\n    private int jahr;\n    public Medium(String titel, int jahr) {\n        this.titel = titel;\n        this.jahr = jahr;\n    }\n    public String getInfo() {\n        return titel + " (" + jahr + ")";\n    }\n}\n\nclass Buch extends Medium {\n    private String autor;\n    public Buch(String titel, int jahr, String autor) {\n        super(titel, jahr);\n        this.autor = autor;\n    }\n    public String getInfo() {\n        return super.getInfo() + " - " + autor;\n    }\n}',
+      harnessTests: [
+        { name: 'Medium.getInfo()', fn: (ctx) => new ctx.Medium('Skript', 2026).getInfo() === 'Skript (2026)' },
+        { name: 'Buch.getInfo() mit super()', fn: (ctx) => new ctx.Buch('Java', 2025, 'Müller').getInfo() === 'Java (2025) - Müller' },
+      ],
+    },
+    {
+      id: 'pt-extra-t4-warenkorb',
+      section: 'testat4',
+      className: 'Warenkorb',
+      mode: 'harness',
+      forbidArrayList: true,
+      title: 'OOP: Warenkorb mit echtem Array (kein ArrayList!)',
+      description: 'Schreibe eine Klasse Warenkorb(int kapazitaet) mit einem double[]-Array, Methode addPreis(double p) (fügt hinzu, falls Platz ist) und gesamt() (liefert die Summe aller hinzugefügten Preise).',
+      signature: 'class Warenkorb { double[] preise; int count; ... }',
+      mainReq: 'Echtes Array verwenden (ArrayList verboten!).',
+      hint: 'if (count < preise.length) { preise[count++] = p; }',
+      template: 'class Warenkorb {\n    private double[] preise;\n    private int count = 0;\n    public Warenkorb(int kapazitaet) {\n        this.preise = new double[kapazitaet];\n    }\n    public void addPreis(double p) {\n        // TODO\n    }\n    public double gesamt() {\n        // TODO\n        return 0.0;\n    }\n}',
+      solution: 'class Warenkorb {\n    private double[] preise;\n    private int count = 0;\n    public Warenkorb(int kapazitaet) {\n        this.preise = new double[kapazitaet];\n    }\n    public void addPreis(double p) {\n        if (count < preise.length) preise[count++] = p;\n    }\n    public double gesamt() {\n        double sum = 0.0;\n        for (int i = 0; i < count; i++) sum += preise[i];\n        return sum;\n    }\n}',
+      harnessTests: [
+        { name: 'Warenkorb addPreis & gesamt', fn: (ctx) => { const w = new ctx.Warenkorb(2); w.addPreis(10.5); w.addPreis(4.5); w.addPreis(99.0); return Math.abs(w.gesamt() - 15.0) < 1e-6; } },
+      ],
+    },
+  ],
+};
 
 function renameClassInCode(code, oldName, newName) {
   if (!code || !oldName || !newName || oldName === newName) return code;
@@ -21,25 +181,35 @@ function buildProbeTestateByGroup() {
   const difficultyPattern = [
     { num: 1, difficulty: 'Leicht', diffColor: 'green', label: 'Grundlagen-Check A' },
     { num: 2, difficulty: 'Leicht', diffColor: 'green', label: 'Grundlagen-Check B' },
-    { num: 3, difficulty: 'Mittel', diffColor: 'yellow', label: 'Standard-Simulation A' },
-    { num: 4, difficulty: 'Mittel', diffColor: 'yellow', label: 'Standard-Simulation B' },
-    { num: 5, difficulty: 'Mittel', diffColor: 'yellow', label: 'Standard-Simulation C' },
-    { num: 6, difficulty: 'Mittel', diffColor: 'yellow', label: 'Standard-Simulation D' },
+    { num: 3, difficulty: 'Mittel', diffColor: 'yellow', label: 'Praxis-Mix A' },
+    { num: 4, difficulty: 'Mittel', diffColor: 'yellow', label: 'Praxis-Mix B' },
+    { num: 5, difficulty: 'Mittel', diffColor: 'yellow', label: 'Miniprojekt-Stil A' },
+    { num: 6, difficulty: 'Mittel', diffColor: 'yellow', label: 'Miniprojekt-Stil B' },
     { num: 7, difficulty: 'Schwer', diffColor: 'red', label: 'Härtetest A' },
     { num: 8, difficulty: 'Schwer', diffColor: 'red', label: 'Härtetest B' },
     { num: 9, difficulty: 'Schwer', diffColor: 'red', label: 'Prüfungs-Drill' },
     { num: 10, difficulty: 'Schwer', diffColor: 'red', label: 'Endboss-Simulation' },
   ];
 
+  const mpByTestat = { testat1: 'mp1', testat2: 'mp2', testat3: 'mp3', testat4: 'mp4' };
+
+  function getPool(section) {
+    const base = EXERCISES.filter(e => e.section === section);
+    const extras = EXTRA_TESTAT_TASKS[section] || [];
+    let mpTasks = [];
+    if (typeof MINIPROJEKTE !== 'undefined' && Array.isArray(MINIPROJEKTE)) {
+      const mp = MINIPROJEKTE.find(m => m.id === mpByTestat[section]);
+      if (mp && Array.isArray(mp.tasks)) mpTasks = mp.tasks;
+    }
+    return [...base, ...extras, ...mpTasks];
+  }
+
   function pick4(section, indices, examNum) {
-    const pool = EXERCISES.filter(e => e.section === section);
+    const pool = getPool(section);
     return indices.map((idx, pos) => {
       const src = pool[idx % pool.length];
       if (src.mode === 'harness') {
-        return {
-          ...src,
-          id: `${section}-pt${examNum}-${idx}-${pos}`,
-        };
+        return { ...src, id: `${section}-pt${examNum}-${idx}-${pos}` };
       }
       const newClassName = `Aufgabe0${pos + 1}`;
       return {
@@ -53,53 +223,53 @@ function buildProbeTestateByGroup() {
   }
 
   const t1Sets = [
-    [40, 42, 14, 41], [43, 3, 15, 44], [40, 6, 20, 45], [42, 7, 44, 41], [43, 10, 23, 45],
-    [40, 11, 44, 28], [45, 31, 32, 33], [41, 32, 34, 36], [44, 33, 35, 38], [45, 35, 37, 39]
+    [40, 42, 46, 41], [43, 3, 47, 44], [40, 6, 48, 45], [42, 7, 49, 41], [43, 46, 50, 45],
+    [40, 47, 44, 51], [45, 31, 46, 33], [41, 32, 47, 36], [44, 49, 35, 38], [45, 50, 51, 39],
   ];
   difficultyPattern.forEach((p, i) => {
     byGroup.testat1.push({
       id: `t1-exam-${p.num}`, groupId: 'testat1', number: p.num, title: p.label,
       difficulty: p.difficulty, diffColor: p.diffColor, timeMinutes: 25,
-      description: `Testat-1-Simulation #${p.num} (${p.difficulty}): 4 Aufgaben zu Scanner (Multi-Input), Formeln, Umrechnungen & if/else.`,
+      description: `Testat-1-Simulation #${p.num} (${p.difficulty}): Scanner, Formeln, Kalender/Tarif & if/else (inkl. Miniprojekt-Praxis).`,
       tasks: pick4('testat1', t1Sets[i], p.num),
     });
   });
 
   const t2Sets = [
-    [0, 10, 20, 30], [1, 11, 21, 31], [2, 12, 22, 32], [3, 13, 23, 33], [4, 14, 24, 34],
-    [5, 15, 25, 35], [6, 16, 26, 36], [7, 17, 27, 37], [8, 18, 28, 38], [9, 19, 29, 39]
+    [0, 10, 40, 30], [1, 11, 41, 31], [2, 12, 42, 32], [3, 13, 43, 33], [4, 40, 24, 44],
+    [5, 41, 25, 45], [6, 16, 42, 36], [7, 17, 43, 37], [8, 44, 28, 38], [9, 45, 29, 39],
   ];
   difficultyPattern.forEach((p, i) => {
     byGroup.testat2.push({
       id: `t2-exam-${p.num}`, groupId: 'testat2', number: p.num, title: p.label,
       difficulty: p.difficulty, diffColor: p.diffColor, timeMinutes: 25,
-      description: `Testat-2-Simulation #${p.num} (${p.difficulty}): Pyramide · Ziffern · Buchstaben · Palindrom.`,
+      description: `Testat-2-Simulation #${p.num} (${p.difficulty}): Pyramide/Muster · Ziffern · Zeitformat · Palindrom.`,
       tasks: pick4('testat2', t2Sets[i], p.num),
     });
   });
 
   const t3Sets = [
-    [0, 4, 20, 30], [1, 5, 21, 31], [2, 6, 22, 32], [3, 7, 23, 33], [8, 12, 24, 34],
-    [9, 13, 25, 35], [14, 16, 26, 36], [15, 17, 27, 37], [18, 24, 28, 38], [19, 26, 29, 39]
+    [0, 4, 40, 30], [1, 5, 41, 31], [2, 6, 42, 32], [3, 7, 43, 33], [8, 40, 24, 44],
+    [9, 41, 25, 45], [14, 42, 26, 36], [15, 43, 27, 37], [18, 44, 28, 38], [19, 45, 29, 39],
   ];
   difficultyPattern.forEach((p, i) => {
     byGroup.testat3.push({
       id: `t3-exam-${p.num}`, groupId: 'testat3', number: p.num, title: p.label,
       difficulty: p.difficulty, diffColor: p.diffColor, timeMinutes: 25,
-      description: `Testat-3-Simulation #${p.num} (${p.difficulty}): 1D-Arrays, 2D-Matrizen & Rekursion.`,
+      description: `Testat-3-Simulation #${p.num} (${p.difficulty}): 1D-Arrays, 2D-Matrizen, Wort-Filter & Rekursion.`,
       tasks: pick4('testat3', t3Sets[i], p.num),
     });
   });
 
   const t4Sets = [
-    [0, 1, 2, 3], [0, 2, 10, 11], [1, 3, 12, 13], [4, 5, 6, 14], [4, 6, 15, 16],
-    [5, 7, 17, 18], [5, 7, 8, 9], [6, 8, 9, 24], [7, 8, 28, 32], [7, 8, 9, 35]
+    [0, 1, 36, 3], [0, 2, 37, 11], [1, 3, 38, 13], [4, 5, 36, 14], [4, 6, 37, 16],
+    [5, 7, 38, 18], [5, 36, 8, 9], [6, 37, 9, 24], [7, 38, 28, 32], [7, 36, 37, 35],
   ];
   difficultyPattern.forEach((p, i) => {
     byGroup.testat4.push({
       id: `t4-exam-${p.num}`, groupId: 'testat4', number: p.num, title: p.label,
       difficulty: p.difficulty, diffColor: p.diffColor, timeMinutes: 25,
-      description: `Testat-4-Simulation #${p.num} (${p.difficulty}): Klassen, Konstruktoren, Vererbung & Objekt-Arrays.`,
+      description: `Testat-4-Simulation #${p.num} (${p.difficulty}): Klassen, Vererbung, super() & Objekt-Arrays (inkl. Miniprojekt-Stil).`,
       tasks: pick4('testat4', t4Sets[i], p.num),
     });
   });
