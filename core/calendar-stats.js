@@ -6,6 +6,9 @@
 (function (global) {
   'use strict';
 
+  var rankSecretClicks = 0;
+  var funStatsUnlocked = false;
+
   var EVENT_TYPES = {
     Testat: { color: 'bg-ide-yellow', text: 'text-ide-yellow', border: 'border-ide-yellow/40', badge: 'bg-ide-yellow/15 text-ide-yellow' },
     Klausur: { color: 'bg-ide-red', text: 'text-ide-red', border: 'border-ide-red/40', badge: 'bg-ide-red/15 text-ide-red' },
@@ -518,7 +521,7 @@
           '<div class="flex flex-wrap items-center justify-between gap-4">' +
             '<div>' +
               '<div class="text-xs uppercase tracking-wider text-ide-blue font-bold">Studien-Rang</div>' +
-              '<h2 class="text-2xl font-extrabold text-ide-text mt-0.5">' + escHtml(rank.title) + '</h2>' +
+              '<h2 id="cs-rank-trigger" class="text-2xl font-extrabold text-ide-text mt-0.5 cursor-pointer select-none">' + escHtml(rank.title) + '</h2>' +
               '<div class="text-xs text-ide-muted mt-1">' + rank.xp + ' XP • Nächstes Level bei ' + rank.next + ' XP</div>' +
             '</div>' +
             '<div class="flex gap-4 text-center">' +
@@ -552,7 +555,7 @@
         '</div>' +
 
         // Fun Stats Grid
-        '<div class="bg-ide-surface border border-ide-border rounded-2xl p-4">' +
+        '<div id="cs-fun-stats-card" class="' + (funStatsUnlocked ? '' : 'hidden ') + 'bg-ide-surface border border-ide-border rounded-2xl p-4">' +
           '<h3 class="text-sm font-bold text-ide-text mb-3">🎉 Spaß-Werte & Fun Stats</h3>' +
           '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
             '<div class="p-3 rounded-xl bg-ide-bg/40 border border-ide-border"><div class="text-xs text-ide-muted">☕ Geschätzter Kaffee-Bedarf</div><div class="text-lg font-bold text-ide-text mt-1">' + coffees + ' Tassen</div></div>' +
@@ -578,6 +581,22 @@
           '</div>' +
         '</div>' +
       '</div>';
+
+    var rankEl = document.getElementById('cs-rank-trigger');
+    if (rankEl) {
+      rankEl.addEventListener('click', function () {
+        if (funStatsUnlocked) return;
+        rankSecretClicks++;
+        if (rankSecretClicks >= 15) {
+          funStatsUnlocked = true;
+          var card = document.getElementById('cs-fun-stats-card');
+          if (card) card.classList.remove('hidden');
+          if (typeof global.showToast === 'function') {
+            global.showToast('🎉 Secret freigeschaltet: Spaß-Stats!', 'success');
+          }
+        }
+      });
+    }
   }
 
   global.CalendarStats = {
