@@ -203,6 +203,25 @@ public class Testat1Muster {
 }`
   },
   {
+    id: 'cs-t1-char',
+    badge: 'Testat 1 & 2 · Scanner',
+    badgeColor: 'green',
+    title: 'char mit Scanner einlesen & Buchstaben zählen',
+    htmlBefore: `<p class="text-xs text-ide-muted mb-3"><strong>Wichtig:</strong> <code class="font-mono text-ide-red">Scanner</code> hat <strong>kein</strong> <code class="font-mono">nextChar()</code>! Erst als <code class="font-mono text-ide-cyan">String</code> einlesen, dann mit <code class="font-mono text-ide-blue">.charAt(0)</code> den <code class="font-mono">char</code> herausholen.</p>`,
+    code: `Scanner sc = new Scanner(System.in);
+String wort = sc.next();            // oder sc.nextLine()
+String buchstabeStr = sc.next();    // erst als String einlesen!
+char ziel = buchstabeStr.charAt(0); // dann char herausziehen
+
+int count = 0;
+for (int i = 0; i < wort.length(); i++) {
+    if (wort.charAt(i) == ziel) count++; // char mit == vergleichen!
+}
+
+// Achtung: Nach sc.nextInt() / sc.nextDouble() bleibt ein \\n im Puffer!
+// Vor sc.nextLine() einmal sc.nextLine(); zum Leeren aufrufen.`
+  },
+  {
     id: 'cs-t2-ziffern',
     badge: 'Testat 2 · Ziffern',
     badgeColor: 'blue',

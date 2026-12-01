@@ -219,6 +219,15 @@ const JavaLinter = (function () {
           message: 'System.exit(...) ist auf dem JACK-2-Server verboten (bricht Test-Runner ab) — stattdessen return nutzen.',
         });
       }
+
+      // 13. Scanner.nextChar() does not exist in Java (RED)
+      if (/\.nextChar\s*\(/.test(clean)) {
+        diagnostics.push({
+          line: lineNo,
+          severity: 'error',
+          message: 'Scanner hat in Java kein nextChar() — zuerst als String einlesen und dann .charAt(0) nutzen (sc.next().charAt(0)).',
+        });
+      }
     }
 
     // Remaining unclosed brackets (RED)

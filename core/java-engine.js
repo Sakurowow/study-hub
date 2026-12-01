@@ -386,6 +386,13 @@ function isFloatExprTokens(toks, floatVars) {
 function rewriteDivisionTokens(toks, floatVars = new Set()) {
   let arr = [...toks];
   for (let i = 0; i < arr.length; i++) {
+    if (arr[i].val === '-' && i > 0 && i + 1 < arr.length && (arr[i - 1].type === 'char' || arr[i + 1].type === 'char')) {
+      const lhs = arr[i - 1].val;
+      const rhs = arr[i + 1].val;
+      arr.splice(i - 1, 3, { type: 'raw', val: `__sub(${lhs}, ${rhs})` });
+      i = Math.max(0, i - 1);
+      continue;
+    }
     if (arr[i].val === '/=') {
       let l = i - 1;
       while (l >= 0 && ![';', '{', '}', ',', '('].includes(arr[l].val)) l--;
@@ -1005,6 +1012,12 @@ function compileJavaProgram(javaSource, options = {}) {
       if (Number.isInteger(a) && Number.isInteger(b)) return Math.trunc(a / b);
       return a / b;
     }
+    function __sub(a, b) {
+      if (typeof a === "string" && a.length === 1 && typeof b === "string" && b.length === 1) {
+        return a.charCodeAt(0) - b.charCodeAt(0);
+      }
+      return a - b;
+    }
     function __toInt(v) {
       if (typeof v === "string" && v.length === 1) return v.charCodeAt(0);
       return Math.trunc(Number(v));
@@ -1088,6 +1101,9 @@ function compileJavaProgram(javaSource, options = {}) {
         const tok = this.next().toLowerCase();
         if (tok !== "true" && tok !== "false") throw new Error("InputMismatchException (Eingabe #" + this.readCount + "): '" + tok + "' ist kein gültiger boolean.");
         return tok === "true";
+      }
+      nextChar() {
+        throw new Error("Compilerfehler: Scanner hat keine Methode nextChar()! Nutze stattdessen: String s = sc.next(); char c = s.charAt(0);");
       }
       nextLine() {
         if (this.pos >= this.buf.length) {
