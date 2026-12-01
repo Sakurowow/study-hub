@@ -11,17 +11,26 @@ const JavaAutocomplete = (function () {
   const BUILTIN_SNIPPETS = [
     { id: 'bi-sysout', trigger: 'sysout', label: 'sysout', kind: 'Snippet', detail: 'System.out.println()', insert: 'System.out.println($0);' },
     { id: 'bi-sout', trigger: 'sout', label: 'sout', kind: 'Snippet', detail: 'System.out.println()', insert: 'System.out.println($0);' },
+    { id: 'bi-soutv', trigger: 'soutv', label: 'soutv', kind: 'Snippet', detail: 'Variable ausgeben', insert: 'System.out.println("$0 = " + );' },
     { id: 'bi-syserr', trigger: 'syserr', label: 'syserr', kind: 'Snippet', detail: 'System.err.println()', insert: 'System.err.println($0);' },
     { id: 'bi-souf', trigger: 'souf', label: 'souf', kind: 'Snippet', detail: 'System.out.printf()', insert: 'System.out.printf("$0%n");' },
+    { id: 'bi-sc', trigger: 'sc', label: 'sc', kind: 'Snippet', detail: 'Scanner sc = new Scanner(System.in)', insert: 'Scanner sc = new Scanner(System.in);\n$0' },
     { id: 'bi-main', trigger: 'main', label: 'main', kind: 'Snippet', detail: 'public static void main', insert: 'public static void main(String[] args) {\n    $0\n}' },
     { id: 'bi-psvm', trigger: 'psvm', label: 'psvm', kind: 'Snippet', detail: 'public static void main', insert: 'public static void main(String[] args) {\n    $0\n}' },
+    { id: 'bi-method', trigger: 'method', label: 'method', kind: 'Snippet', detail: 'public static Methode', insert: 'public static $0 () {\n    \n}' },
+    { id: 'bi-tostring', trigger: 'tostring', label: 'tostring', kind: 'Snippet', detail: '@Override toString()', insert: '@Override\npublic String toString() {\n    return $0;\n}' },
     { id: 'bi-fori', trigger: 'fori', label: 'fori', kind: 'Snippet', detail: 'for (int i/j/k = 0; ...)', dynamicFor: true, insert: 'for (int $VAR = 0; $VAR < $0; $VAR++) {\n    \n}' },
     { id: 'bi-for', trigger: 'for', label: 'for (Index-Schleife)', kind: 'Snippet', detail: 'for (int i/j/k = 0; ...)', dynamicFor: true, insert: 'for (int $VAR = 0; $VAR < $0; $VAR++) {\n    \n}' },
+    { id: 'bi-forr', trigger: 'forr', label: 'forr', kind: 'Snippet', detail: 'Rückwärts-Schleife (i--)', insert: 'for (int i = $0 - 1; i >= 0; i--) {\n    \n}' },
+    { id: 'bi-for2d', trigger: 'for2d', label: 'for2d', kind: 'Snippet', detail: '2D-Matrix Doppelschleife', insert: 'for (int i = 0; i < $0.length; i++) {\n    for (int j = 0; j < $0[i].length; j++) {\n        \n    }\n}' },
     { id: 'bi-foreach', trigger: 'foreach', label: 'foreach', kind: 'Snippet', detail: 'for (Typ x : sammlung)', insert: 'for ($0 : ) {\n    \n}' },
     { id: 'bi-while', trigger: 'while', label: 'while', kind: 'Snippet', detail: 'while (...) { }', insert: 'while ($0) {\n    \n}' },
     { id: 'bi-dowhile', trigger: 'dowhile', label: 'dowhile', kind: 'Snippet', detail: 'do { } while (...);', insert: 'do {\n    $0\n} while ();' },
     { id: 'bi-if', trigger: 'if', label: 'if', kind: 'Snippet', detail: 'if (...) { }', insert: 'if ($0) {\n    \n}' },
     { id: 'bi-ifelse', trigger: 'ifelse', label: 'ifelse', kind: 'Snippet', detail: 'if (...) { } else { }', insert: 'if ($0) {\n    \n} else {\n    \n}' },
+    { id: 'bi-ifnull', trigger: 'ifnull', label: 'ifnull', kind: 'Snippet', detail: 'if (... == null) { }', insert: 'if ($0 == null) {\n    \n}' },
+    { id: 'bi-ifnotnull', trigger: 'ifnotnull', label: 'ifnotnull', kind: 'Snippet', detail: 'if (... != null) { }', insert: 'if ($0 != null) {\n    \n}' },
+    { id: 'bi-tern', trigger: 'tern', label: 'tern', kind: 'Snippet', detail: 'Ternärer Operator (? :)', insert: '($0) ?  : ' },
     { id: 'bi-switch', trigger: 'switch', label: 'switch', kind: 'Snippet', detail: 'switch (...) { case ... }', insert: 'switch ($0) {\n    case 0:\n        break;\n    default:\n        break;\n}' },
     { id: 'bi-trycatch', trigger: 'trycatch', label: 'trycatch', kind: 'Snippet', detail: 'try { } catch (Exception e) { }', insert: 'try {\n    $0\n} catch (Exception e) {\n    \n}' },
   ];
@@ -146,24 +155,40 @@ const JavaAutocomplete = (function () {
     Scanner: [
       { label: 'nextInt()', kind: 'Methode', detail: 'int einlesen', insert: 'nextInt()$0' },
       { label: 'nextDouble()', kind: 'Methode', detail: 'double einlesen', insert: 'nextDouble()$0' },
+      { label: 'nextLong()', kind: 'Methode', detail: 'long einlesen', insert: 'nextLong()$0' },
+      { label: 'nextBoolean()', kind: 'Methode', detail: 'boolean einlesen', insert: 'nextBoolean()$0' },
       { label: 'nextLine()', kind: 'Methode', detail: 'String (ganze Zeile)', insert: 'nextLine()$0' },
       { label: 'next()', kind: 'Methode', detail: 'String (ein Wort)', insert: 'next()$0' },
       { label: 'hasNext()', kind: 'Methode', detail: 'boolean', insert: 'hasNext()$0' },
+      { label: 'hasNextInt()', kind: 'Methode', detail: 'boolean — int verfügbar', insert: 'hasNextInt()$0' },
+      { label: 'hasNextDouble()', kind: 'Methode', detail: 'boolean — double verfügbar', insert: 'hasNextDouble()$0' },
       { label: 'hasNextLine()', kind: 'Methode', detail: 'boolean', insert: 'hasNextLine()$0' },
       { label: 'close()', kind: 'Methode', detail: 'Scanner schließen', insert: 'close();$0' },
     ],
     ArrayList: [
       { label: 'add(element)', kind: 'Methode', detail: 'boolean — anhängen', insert: 'add($0);' },
+      { label: 'add(index, el)', kind: 'Methode', detail: 'void — an Index einfügen', insert: 'add($0, );' },
       { label: 'get(index)', kind: 'Methode', detail: 'T — lesen', insert: 'get($0)' },
       { label: 'set(index, el)', kind: 'Methode', detail: 'T — ersetzen', insert: 'set($0, );' },
       { label: 'size()', kind: 'Methode', detail: 'int — Anzahl', insert: 'size()$0' },
       { label: 'remove(index)', kind: 'Methode', detail: 'T — entfernen', insert: 'remove($0);' },
       { label: 'contains(el)', kind: 'Methode', detail: 'boolean', insert: 'contains($0)' },
+      { label: 'indexOf(el)', kind: 'Methode', detail: 'int — erster Index', insert: 'indexOf($0)' },
+      { label: 'lastIndexOf(el)', kind: 'Methode', detail: 'int — letzter Index', insert: 'lastIndexOf($0)' },
       { label: 'isEmpty()', kind: 'Methode', detail: 'boolean', insert: 'isEmpty()$0' },
       { label: 'clear()', kind: 'Methode', detail: 'void — leeren', insert: 'clear();$0' },
+      { label: 'toArray()', kind: 'Methode', detail: 'Object[] — als Array', insert: 'toArray()$0' },
     ],
     StringBuilder: [
       { label: 'append(x)', kind: 'Methode', detail: 'StringBuilder', insert: 'append($0)' },
+      { label: 'insert(offset, x)', kind: 'Methode', detail: 'StringBuilder — einfügen', insert: 'insert($0, )' },
+      { label: 'delete(start, end)', kind: 'Methode', detail: 'StringBuilder — Bereich löschen', insert: 'delete($0, )' },
+      { label: 'deleteCharAt(index)', kind: 'Methode', detail: 'StringBuilder — Zeichen löschen', insert: 'deleteCharAt($0)' },
+      { label: 'charAt(index)', kind: 'Methode', detail: 'char — Zeichen an Index', insert: 'charAt($0)' },
+      { label: 'setCharAt(index, ch)', kind: 'Methode', detail: 'void — Zeichen setzen', insert: 'setCharAt($0, );' },
+      { label: 'replace(start, end, str)', kind: 'Methode', detail: 'StringBuilder — ersetzen', insert: 'replace($0, , "")' },
+      { label: 'substring(start, end)', kind: 'Methode', detail: 'String — Teilstring', insert: 'substring($0)' },
+      { label: 'indexOf(str)', kind: 'Methode', detail: 'int — Position suchen', insert: 'indexOf($0)' },
       { label: 'reverse()', kind: 'Methode', detail: 'StringBuilder', insert: 'reverse()$0' },
       { label: 'toString()', kind: 'Methode', detail: 'String', insert: 'toString()$0' },
       { label: 'length()', kind: 'Methode', detail: 'int', insert: 'length()$0' },
@@ -500,7 +525,7 @@ const JavaAutocomplete = (function () {
 
     const indentedInsert = rawInsert.replace(/\n/g, '\n' + indent);
     const cursorMarker = indentedInsert.indexOf('$0');
-    const cleanText = indentedInsert.replace('$0', '');
+    const cleanText = indentedInsert.replace(/\$0/g, '');
 
     editorEl.value = val.slice(0, replaceRange.start) + cleanText + val.slice(replaceRange.end);
     const newCursor = cursorMarker !== -1 ? replaceRange.start + cursorMarker : replaceRange.start + cleanText.length;
