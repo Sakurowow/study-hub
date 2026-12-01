@@ -1168,13 +1168,20 @@ function loadCurrentTaskIntoWorkspace() {
   } else {
     document.getElementById('ws-filename').textContent = `${task.className}.java`;
     const editor = document.getElementById('code-editor');
-    editor.value = state.userCode[key] ?? JavaFormatter.format(task.template || '');
-    editor.scrollTop = 0;
+    const initVal = state.userCode[key] ?? JavaFormatter.format(task.template || '');
+    if (typeof EditorBridge !== 'undefined') {
+      EditorBridge.init();
+      EditorBridge.setValue(initVal);
+      requestAnimationFrame(() => { EditorBridge.refresh(); updateLineNumbers(); });
+    } else {
+      editor.value = initVal;
+      editor.scrollTop = 0;
+      requestAnimationFrame(() => updateLineNumbers());
+    }
     JavaDebugger.stop();
     renderDebuggerPanel();
     switchBottomTab('terminal');
     updateEditorVisuals();
-    requestAnimationFrame(() => updateLineNumbers());
     const stdinEl = document.getElementById('stdin-input');
     if (stdinEl) stdinEl.value = getResolvedExampleStdin(task);
     updateStdinMetaBadge();
@@ -1461,7 +1468,9 @@ function toggleInlineSolution() { document.getElementById('ws-inline-solution').
 function loadCurrentSolutionIntoEditor() {
   const { task } = getCurrentTaskAndKey();
   if (task.kind === 'theory') return;
-  document.getElementById('code-editor').value = JavaFormatter.format(task.solution);
+  const val = JavaFormatter.format(task.solution);
+  if (typeof EditorBridge !== 'undefined' && EditorBridge.isActive()) EditorBridge.setValue(val);
+  else document.getElementById('code-editor').value = val;
   saveCurrentEditorCode();
   updateEditorVisuals();
   showToast('Musterlösung geladen!', 'info');
@@ -1469,18 +1478,24 @@ function loadCurrentSolutionIntoEditor() {
 
 function resetCurrentTaskCode() {
   const { task } = getCurrentTaskAndKey();
-  document.getElementById('code-editor').value = JavaFormatter.format(task.template || '');
+  const val = JavaFormatter.format(task.template || '');
+  if (typeof EditorBridge !== 'undefined' && EditorBridge.isActive()) EditorBridge.setValue(val);
+  else document.getElementById('code-editor').value = val;
   saveCurrentEditorCode();
   updateEditorVisuals();
   showToast('Vorlage wiederhergestellt', 'info');
 }
 
 function formatEditorCode() {
-  const editor = document.getElementById('code-editor');
-  const formatted = JavaFormatter.format(editor.value);
-  if (formatted && formatted !== editor.value) {
-    editor.value = formatted; saveCurrentEditorCode(); updateEditorVisuals();
-    showToast('✨ Code formatiert', 'success');
+  const cur = (typeof EditorBridge !== 'undefined' && EditorBridge.isActive())
+    ? EditorBridge.getValue()
+    : document.getElementById('code-editor').value;
+  const formatted = JavaFormatter.format(cur);
+  if (formatted && formatted !== cur) {
+    if (typeof EditorBridge !== 'undefined' && EditorBridge.isActive()) EditorBridge.setValue(formatted);
+    else document.getElementById('code-editor').value = formatted;
+    saveCurrentEditorCode(); updateEditorVisuals();
+    showToast('Code formatiert', 'success');
   }
 }
 
@@ -1570,11 +1585,12 @@ function runMainInteractive() {
 }
 
 function evaluateTaskFull(task, code, opts = {}) {
+  const t0 = performance.now();
   const visibleOnly = Boolean(opts.visibleOnly);
-  const res = { compileError: null, warnings: [], details: [], passedCount: 0, totalCount: 0, totalPoints: 0, visibleOnly, hiddenCount: 0 };
+  const res = { compileError: null, warnings: [], details: [], passedCount: 0, totalCount: 0, totalPoints: 0, visibleOnly, hiddenCount: 0, elapsedMs: 0 };
   let program;
   try { program = compileJavaProgram(code, { methodName: task.methodName, providedCode: task.providedCode }); }
-  catch (err) { res.compileError = err.message; return res; }
+  catch (err) { res.compileError = err.message; res.elapsedMs = Math.round(performance.now() - t0); return res; }
 
   if (task.forbidArrayList && program.usesArrayList) res.warnings.push('JACK-Verstoß: ArrayList verwendet, obwohl echte Arrays gefordert sind (-10 Pkt).');
 
@@ -1645,21 +1661,40 @@ function evaluateTaskFull(task, code, opts = {}) {
   if (res.totalCount > 0) res.totalPoints = Math.round((res.passedCount / res.totalCount) * 25);
   if (task.forbidArrayList && program.usesArrayList) res.totalPoints = Math.max(0, res.totalPoints - 10);
   if (task.singleScanner && res.warnings.some(w => w.includes('Scanner-Instanzen'))) res.totalPoints = Math.max(0, res.totalPoints - 10);
+  res.elapsedMs = Math.max(1, Math.round(performance.now() - t0));
   return res;
 }
 
 function renderEvalHtml(ev) {
-  if (ev.compileError) return `<div class="p-3 rounded-lg bg-ide-red/10 border border-ide-red/40 text-ide-red">❌ ${escapeHtml(ev.compileError)}</div>`;
-  const warns = ev.warnings.map(w => `<div class="mb-2 p-2 rounded bg-ide-yellow/15 border border-ide-yellow/40 text-ide-yellow">⚠ ${escapeHtml(w)}</div>`).join('');
-  return warns + `<div class="space-y-1.5">` + ev.details.map(d => `
-    <div class="px-2.5 py-1.5 rounded-lg border flex flex-wrap items-center justify-between gap-2 ${d.passed ? 'border-ide-green/25 bg-ide-green/5' : 'border-ide-red/35 bg-ide-red/5'}">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="${d.passed ? 'text-ide-green' : 'text-ide-red'} font-bold shrink-0">${d.passed ? '✓' : '✗'} #${d.index}</span>
-        <span class="text-[10px] px-1.5 py-0.2 rounded bg-ide-bg border border-ide-border text-ide-muted shrink-0">${escapeHtml(d.kind)}</span>
-        <span class="text-ide-text truncate">${escapeHtml(d.label)}</span>
+  const failedCount = Math.max(0, ev.totalCount - ev.passedCount);
+  const allOk = !ev.compileError && failedCount === 0 && ev.totalCount > 0;
+  const borderCls = allOk ? 'border-ide-green/40' : 'border-ide-red/40';
+  const metricBar = `
+    <div class="px-3 py-2 border-b border-ide-border bg-ide-elevated/60 flex flex-wrap items-center gap-4 text-[11px] font-mono">
+      <span class="text-ide-muted">Time: <strong class="text-white">${ev.elapsedMs || 1}ms</strong></span>
+      <span class="text-ide-muted">Passed: <strong class="text-ide-green">${ev.passedCount}</strong></span>
+      <span class="text-ide-muted">Failed: <strong class="${failedCount ? 'text-ide-red' : 'text-ide-muted'}">${failedCount}</strong></span>
+      <span class="text-ide-muted">Exit Code: <strong class="${allOk ? 'text-ide-green' : 'text-ide-red'}">${allOk ? 0 : 1}</strong></span>
+    </div>`;
+
+  if (ev.compileError) {
+    return `<div class="rounded-xl border border-ide-red/40 bg-ide-bg overflow-hidden">${metricBar}<div class="p-3 text-ide-red text-xs font-mono">STDERR: ${escapeHtml(ev.compileError)}</div></div>`;
+  }
+  const warns = ev.warnings.map(w => `<div class="m-2 p-2 rounded bg-ide-yellow/10 border border-ide-yellow/35 text-ide-yellow text-xs">⚠ ${escapeHtml(w)}</div>`).join('');
+  const rows = ev.details.map(d => `
+    <div class="px-3 py-2 border-b border-ide-border/50 last:border-0 text-xs font-mono">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="${d.passed ? 'text-ide-green' : 'text-ide-red'} font-bold shrink-0">${d.passed ? '✓' : '✗'} #${d.index}</span>
+          <span class="text-[10px] px-1.5 py-0.2 rounded bg-ide-surface border border-ide-border text-ide-muted shrink-0">${escapeHtml(d.kind)}</span>
+          <span class="text-ide-text truncate">${escapeHtml(d.label)}</span>
+        </div>
+        <span class="${d.passed ? 'text-ide-green' : 'text-ide-red'} text-[11px] font-bold">${d.passed ? 'PASS' : 'FAIL'}</span>
       </div>
-      <div class="text-[11px]">${d.passed ? '<span class="text-ide-green font-semibold">PASS</span>' : `<span class="text-ide-muted">Erw: <span class="text-ide-green">${escapeHtml(d.expected)}</span> · Ist: <span class="text-ide-red">${escapeHtml(d.actual)}</span></span>`}</div>
-    </div>`).join('') + `</div>`;
+      ${!d.passed ? `<div class="mt-1.5 pl-5 text-[11px] text-ide-muted">expected:<span class="text-ide-green">[${escapeHtml(d.expected)}]</span> but was:<span class="text-ide-red">[${escapeHtml(d.actual)}]</span></div>` : ''}
+      ${d.stdout ? `<details class="mt-1.5 pl-5 text-[11px] text-ide-muted"><summary class="cursor-pointer hover:text-white">Log</summary><pre class="mt-1 p-2 rounded bg-ide-surface border border-ide-border text-ide-text whitespace-pre-wrap">${escapeHtml(d.stdout)}</pre></details>` : ''}
+    </div>`).join('');
+  return `<div class="rounded-xl border ${borderCls} bg-ide-bg overflow-hidden">${metricBar}${warns}${rows}</div>`;
 }
 
 function runVisibleMethodTests() { checkCurrentSingleTaskJack(true); }
@@ -1868,7 +1903,12 @@ function switchBottomTab(tab) {
 
 function updateCursorStatus() {
   const posEl = document.getElementById('editor-cursor-pos');
-  if (!posEl || !codeEditorEl) return;
+  if (!posEl) return;
+  if (typeof EditorBridge !== 'undefined' && EditorBridge.isActive()) {
+    const c = EditorBridge.getCursorPos();
+    if (c) { posEl.textContent = `Zeile ${c.line}, Spalte ${c.col}`; return; }
+  }
+  if (!codeEditorEl) return;
   const pos = codeEditorEl.selectionStart || 0;
   const before = (codeEditorEl.value || '').slice(0, pos);
   const lines = before.split('\n');
@@ -1876,6 +1916,12 @@ function updateCursorStatus() {
 }
 
 function updateLineNumbers() {
+  const bps = (typeof JavaDebugger !== 'undefined' && JavaDebugger.getBreakpoints) ? JavaDebugger.getBreakpoints() : new Set();
+  const dbgLine = (typeof JavaDebugger !== 'undefined' && JavaDebugger.getCurrentStep) ? (JavaDebugger.getCurrentStep()?.line || -1) : -1;
+  if (typeof EditorBridge !== 'undefined' && EditorBridge.isActive()) {
+    EditorBridge.refreshGutter(bps, dbgLine, currentDiagnostics || []);
+    return;
+  }
   if (!lineNumbersEl || !codeEditorEl) return;
   try {
     const linesCount = Math.max((codeEditorEl.value || '').split('\n').length, 16);
@@ -1933,6 +1979,10 @@ function updateEditorVisuals() {
 }
 
 function jumpToEditorLine(lineNo) {
+  if (typeof EditorBridge !== 'undefined' && EditorBridge.isActive()) {
+    EditorBridge.jumpToLine(lineNo);
+    return;
+  }
   const lines = codeEditorEl.value.split('\n');
   let offset = 0;
   for (let i = 0; i < Math.min(lineNo - 1, lines.length - 1); i++) offset += lines[i].length + 1;

@@ -6,6 +6,12 @@
   <title>Study Hub v12 — 1. Semester (SOOP · GdI · Mathe · BWL · E-Gov · MCI)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -21,20 +27,20 @@
           },
           colors: {
             ide: {
-              bg: '#0b0816',
-              surface: '#140f26',
-              elevated: '#1c1535',
-              hover: '#261d46',
-              border: '#2f2454',
-              text: '#f3effd',
-              muted: '#9f94bd',
-              blue: '#2de2e6',
-              cyan: '#00f5d4',
-              green: '#38ef7d',
-              yellow: '#ffd166',
-              orange: '#ff9e64',
-              red: '#ff4d6d',
-              purple: '#ff5e9c',
+              bg: '#0d0f17',
+              surface: '#141722',
+              elevated: '#1b1f2e',
+              hover: '#24293d',
+              border: '#282e42',
+              text: '#e6e9f2',
+              muted: '#8b93ab',
+              blue: '#38bdf8',
+              cyan: '#2dd4bf',
+              green: '#34d399',
+              yellow: '#fbbf24',
+              orange: '#fb923c',
+              red: '#f87171',
+              purple: '#a78bfa',
             },
           },
         },
@@ -49,20 +55,19 @@
     *::-webkit-scrollbar-thumb:hover { background: #4c3985; }
 
     body {
-      background-color: #0b0816;
+      background-color: #0d0f17;
       background-image:
-        radial-gradient(ellipse 80% 45% at 15% -5%, rgba(255, 94, 156, 0.14), transparent 60%),
-        radial-gradient(ellipse 70% 45% at 88% 0%, rgba(45, 226, 230, 0.12), transparent 60%),
-        radial-gradient(ellipse 50% 40% at 50% 100%, rgba(255, 158, 100, 0.06), transparent 65%);
+        radial-gradient(ellipse 75% 40% at 20% -5%, rgba(56, 189, 248, 0.07), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 85% 0%, rgba(167, 139, 250, 0.06), transparent 60%);
       background-attachment: fixed;
     }
 
     h1, h2, h3, h4 { font-family: 'Outfit', 'Inter', system-ui, sans-serif; }
 
     .sunset-card {
-      background: linear-gradient(155deg, rgba(28, 21, 53, 0.88), rgba(20, 15, 38, 0.94));
-      border: 1px solid rgba(255, 94, 156, 0.22);
-      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+      background: linear-gradient(160deg, rgba(27, 31, 46, 0.85), rgba(20, 23, 34, 0.96));
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.55);
     }
 
     .tok-kw { color: #ff5e9c; font-weight: 600; }
@@ -120,10 +125,34 @@
     .bp-dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; flex-shrink: 0; }
     .ac-item-active { background-color: rgba(45, 226, 230, 0.20); border-left: 2px solid #2de2e6; }
     .stdin-flash {
-      border-color: #38ef7d !important;
-      box-shadow: 0 0 0 2px rgba(56, 239, 125, 0.35);
+      border-color: #34d399 !important;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.30);
       transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
+
+    /* CodeMirror 5 Modern Dark Theme */
+    .CodeMirror {
+      height: 100% !important; width: 100%;
+      background: #0d0f17 !important; color: #e6e9f2 !important;
+      font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace !important;
+      font-size: 13px; line-height: 24px;
+    }
+    .CodeMirror-gutters {
+      background: #141722 !important; border-right: 1px solid #282e42 !important;
+    }
+    .CodeMirror-linenumber { color: #6e7794 !important; padding: 0 8px 0 4px !important; }
+    .CodeMirror-cursor { border-left: 2px solid #38bdf8 !important; }
+    .CodeMirror-activeline-background { background: rgba(56, 189, 248, 0.06) !important; }
+    .CodeMirror-matchingbracket { color: #34d399 !important; font-weight: 700; text-decoration: underline; }
+    .cm-s-default .cm-keyword { color: #a78bfa !important; font-weight: 600; }
+    .cm-s-default .cm-type { color: #38bdf8 !important; }
+    .cm-s-default .cm-string { color: #fbbf24 !important; }
+    .cm-s-default .cm-number { color: #fb923c !important; }
+    .cm-s-default .cm-comment { color: #64748b !important; font-style: italic; }
+    .cm-s-default .cm-def { color: #2dd4bf !important; }
+    .cm-breakpoints { width: 14px; }
+    .cm-bp-marker { width: 8px; height: 8px; border-radius: 9999px; margin: 8px auto 0; }
+    .cm-active-dbg-line { background: rgba(251, 146, 60, 0.16) !important; }
   </style>
 </head>
 <body class="text-ide-text font-sans antialiased min-h-screen flex flex-col selection:bg-ide-purple/35 selection:text-white pb-16 md:pb-0">
@@ -771,12 +800,12 @@
                     </span>
                   </div>
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <button id="btn-export-java" onclick="openJavaExportModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-ide-green text-[#0b0816] text-xs font-bold transition">💾 .java</button>
-                    <button onclick="formatEditorCode()" class="px-2.5 py-1.5 rounded-lg bg-ide-hover hover:bg-ide-border text-xs font-semibold text-ide-blue border border-ide-border transition">✨ Format</button>
-                    <button onclick="resetCurrentTaskCode()" class="px-2.5 py-1.5 rounded-lg bg-ide-hover hover:bg-ide-border text-xs font-semibold text-ide-muted hover:text-white border border-ide-border transition">↺ Reset</button>
-                    <button id="btn-test-method" onclick="runVisibleMethodTests()" title="Nur sichtbare Beispiel-Tests schnell prüfen" class="px-2.5 py-1.5 rounded-lg bg-ide-purple/20 hover:bg-ide-purple/30 text-ide-purple border border-ide-purple/40 text-xs font-bold transition">⚡ Tests</button>
-                    <button onclick="startDebugger()" class="px-2.5 py-1.5 rounded-lg bg-ide-orange/20 hover:bg-ide-orange/30 text-ide-orange border border-ide-orange/40 text-xs font-bold transition">🐞 Debug</button>
-                    <button onclick="runMainInteractive()" class="px-3 py-1.5 rounded-lg bg-ide-blue text-[#0b0816] text-xs font-extrabold transition">▶ Run</button>
+                    <button id="btn-export-java" onclick="openJavaExportModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-ide-elevated hover:bg-ide-hover text-ide-green border border-ide-border text-xs font-semibold transition">.java</button>
+                    <button onclick="formatEditorCode()" class="px-2.5 py-1.5 rounded-lg bg-ide-elevated hover:bg-ide-hover text-xs font-medium text-ide-muted hover:text-white border border-ide-border transition">Format</button>
+                    <button onclick="resetCurrentTaskCode()" class="px-2.5 py-1.5 rounded-lg bg-ide-elevated hover:bg-ide-hover text-xs font-medium text-ide-muted hover:text-white border border-ide-border transition">Reset</button>
+                    <button onclick="startDebugger()" class="px-2.5 py-1.5 rounded-lg bg-ide-elevated hover:bg-ide-hover text-ide-orange border border-ide-border text-xs font-semibold transition">Debug</button>
+                    <button id="btn-test-method" onclick="runVisibleMethodTests()" title="Nur sichtbare Beispiel-Tests schnell prüfen" class="px-2.5 py-1.5 rounded-lg bg-ide-elevated hover:bg-ide-hover text-ide-blue border border-ide-blue/40 text-xs font-semibold transition">Tests</button>
+                    <button onclick="runMainInteractive()" class="px-3 py-1.5 rounded-lg bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue border border-ide-blue/45 text-xs font-bold transition">▶ Run</button>
                   </div>
                 </div>
                 <div class="relative flex bg-ide-bg h-[360px] sm:h-[410px]" id="editor-container">
@@ -1034,6 +1063,7 @@
   <script src="core/mathe-pinnwand.js?v=13"></script>
   <script src="core/java-console.js?v=13"></script>
   <script src="core/cheatsheet-enhancer.js?v=14"></script>
-  <script src="core/app.js?v=14"></script>
+  <script src="core/editor-bridge.js?v=15"></script>
+  <script src="core/app.js?v=15"></script>
 </body>
 </html>
