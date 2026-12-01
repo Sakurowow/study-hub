@@ -71,7 +71,7 @@
     }
     el.dataset.jcMounted = '1';
     el.innerHTML = `
-      <div class="flex flex-col h-[260px]">
+      <div class="flex flex-col min-h-[420px] h-[495px]">
         <!-- Scrollable Log -->
         <div id="jc-log-box" class="flex-1 overflow-y-auto p-3.5 space-y-2 font-mono text-xs leading-relaxed bg-ide-bg"></div>
 

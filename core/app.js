@@ -1470,6 +1470,64 @@ function formatVal(v) { return Array.isArray(v) ? JSON.stringify(v) : (typeof v 
 function toggleHint() { const el = document.getElementById('ws-task-hint'); document.getElementById('ws-hint-arrow').textContent = el.classList.toggle('hidden') ? '▾' : '▴'; }
 function toggleInlineSolution() { document.getElementById('ws-inline-solution').classList.toggle('hidden'); }
 
+function toggleWorkspacePromptBody() {
+  const body = document.getElementById('ws-prompt-body');
+  const lbl = document.getElementById('ws-prompt-toggle-label');
+  if (!body) return;
+  const hidden = body.classList.toggle('hidden');
+  if (lbl) lbl.textContent = hidden ? '▸ Aufklappen' : '▾ Einklappen';
+}
+
+(function initWorkspaceSplitResizer() {
+  const SPLIT_KEY = 'study_hub_ws_split_pct';
+  const applyPct = (pct) => {
+    const pane = document.getElementById('ws-editor-pane');
+    if (!pane) return;
+    if (window.innerWidth >= 1024) pane.style.flexBasis = `${pct}%`;
+    else pane.style.flexBasis = '';
+  };
+  let saved = 56;
+  try {
+    const raw = parseFloat(localStorage.getItem(SPLIT_KEY));
+    if (!Number.isNaN(raw) && raw >= 28 && raw <= 74) saved = raw;
+  } catch (_) {}
+  applyPct(saved);
+
+  const divider = document.getElementById('ws-split-divider');
+  const container = document.getElementById('ws-code-panel');
+  if (!divider || !container) return;
+
+  let dragging = false;
+  divider.addEventListener('pointerdown', (e) => {
+    if (window.innerWidth < 1024) return;
+    dragging = true;
+    divider.setPointerCapture(e.pointerId);
+    document.body.style.userSelect = 'none';
+  });
+  divider.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const rect = container.getBoundingClientRect();
+    if (!rect.width) return;
+    const pct = Math.min(74, Math.max(28, ((e.clientX - rect.left) / rect.width) * 100));
+    saved = Math.round(pct * 10) / 10;
+    applyPct(saved);
+    if (typeof EditorBridge !== 'undefined' && EditorBridge.refresh) EditorBridge.refresh();
+  });
+  divider.addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false;
+    document.body.style.userSelect = '';
+    try { localStorage.setItem(SPLIT_KEY, String(saved)); } catch (_) {}
+  });
+  divider.addEventListener('dblclick', () => {
+    saved = 50;
+    applyPct(saved);
+    try { localStorage.setItem(SPLIT_KEY, '50'); } catch (_) {}
+    if (typeof EditorBridge !== 'undefined' && EditorBridge.refresh) EditorBridge.refresh();
+  });
+  window.addEventListener('resize', () => applyPct(saved));
+})();
+
 function renderSolutionTabsAndCode(task) {
   const tabsEl = document.getElementById('ws-solution-tabs');
   const solPre = document.getElementById('ws-inline-solution');
