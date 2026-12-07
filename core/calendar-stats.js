@@ -13,15 +13,16 @@
     Testat: { color: 'bg-ide-yellow', text: 'text-ide-yellow', border: 'border-ide-yellow/40', badge: 'bg-ide-yellow/15 text-ide-yellow' },
     Klausur: { color: 'bg-ide-red', text: 'text-ide-red', border: 'border-ide-red/40', badge: 'bg-ide-red/15 text-ide-red' },
     Abgabe: { color: 'bg-ide-purple', text: 'text-ide-purple', border: 'border-ide-purple/40', badge: 'bg-ide-purple/15 text-ide-purple' },
-    Lernblock: { color: 'bg-ide-blue', text: 'text-ide-blue', border: 'border-ide-blue/40', badge: 'bg-ide-blue/15 text-ide-blue' }
+    Lernblock: { color: 'bg-ide-blue', text: 'text-ide-blue', border: 'border-ide-blue/40', badge: 'bg-ide-blue/15 text-ide-blue' },
+    EvaExam: { color: 'bg-cyan-400', text: 'text-cyan-400', border: 'border-cyan-400/40', badge: 'bg-cyan-400/15 text-cyan-400' }
   };
 
   var SEMESTER_DATES = [
-    { id: 'eva_2026_10_19', title: 'EvaExam Testat 1 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-10-19', time: '10:00', note: '1. Semester EvaExam-Termin' },
-    { id: 'eva_2026_11_02', title: 'EvaExam Testat 2 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-11-02', time: '10:00', note: '1. Semester EvaExam-Termin' },
-    { id: 'eva_2026_11_23', title: 'EvaExam Testat 3 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-11-23', time: '10:00', note: '1. Semester EvaExam-Termin' },
-    { id: 'eva_2026_11_30', title: 'EvaExam Testat 4 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-11-30', time: '10:00', note: '1. Semester EvaExam-Termin' },
-    { id: 'eva_2026_12_14', title: 'EvaExam Testat 5 (Prof. Greveler)', type: 'Testat', subjectId: 'gdi', date: '2026-12-14', time: '10:00', note: '1. Semester EvaExam-Termin' },
+    { id: 'eva_2026_10_19', title: 'EvaExam 1 (Prof. Greveler)', type: 'EvaExam', subjectId: 'gdi', date: '2026-10-19', time: '10:00', note: '1. Semester EvaExam (Übungstest, kein Testat)' },
+    { id: 'eva_2026_11_02', title: 'EvaExam 2 (Prof. Greveler)', type: 'EvaExam', subjectId: 'gdi', date: '2026-11-02', time: '10:00', note: '1. Semester EvaExam (Übungstest, kein Testat)' },
+    { id: 'eva_2026_11_23', title: 'EvaExam 3 (Prof. Greveler)', type: 'EvaExam', subjectId: 'gdi', date: '2026-11-23', time: '10:00', note: '1. Semester EvaExam (Übungstest, kein Testat)' },
+    { id: 'eva_2026_11_30', title: 'EvaExam 4 (Prof. Greveler)', type: 'EvaExam', subjectId: 'gdi', date: '2026-11-30', time: '10:00', note: '1. Semester EvaExam (Übungstest, kein Testat)' },
+    { id: 'eva_2026_12_14', title: 'EvaExam 5 (Prof. Greveler)', type: 'EvaExam', subjectId: 'gdi', date: '2026-12-14', time: '10:00', note: '1. Semester EvaExam (Übungstest, kein Testat)' },
     { id: 'soop_2026_12_01', title: 'SOOP Testat II', type: 'Testat', subjectId: 'soop-java', date: '2026-12-01', time: '', note: 'Im Praktikum · VL: Arrays & Diverses 2' },
     { id: 'soop_2026_12_08', title: 'Vorstellung: Miniprojekt III', type: 'Lernblock', subjectId: 'soop-java', date: '2026-12-08', time: '', note: 'VL: Rekursion · Übung: Arrays & Diverses 2' },
     { id: 'soop_2026_12_15', title: 'Vorstellung: Praktikumsaufgabe II', type: 'Lernblock', subjectId: 'soop-java', date: '2026-12-15', time: '', note: 'VL: Einführung OOP · Übung: Rekursion' },
@@ -110,9 +111,32 @@
     return 'Noch ' + days + ' Tage!';
   }
 
+  function normalizeEvaEvents(events) {
+    if (!Array.isArray(events)) return [];
+    var changed = false;
+    var cleaned = events.map(function (ev) {
+      if (!ev || typeof ev !== 'object') return ev;
+      var idStr = String(ev.id || '');
+      var titleStr = String(ev.title || '');
+      if (idStr.indexOf('eva_2026_') === 0 || /EvaExam\s+Testat/i.test(titleStr)) {
+        var nextTitle = titleStr.replace(/EvaExam\s+Testat/gi, 'EvaExam');
+        if (nextTitle !== titleStr || ev.type !== 'EvaExam') {
+          changed = true;
+          return Object.assign({}, ev, { title: nextTitle, type: 'EvaExam' });
+        }
+      }
+      return ev;
+    });
+    if (changed) {
+      saveProfileDataSafe({ calendarEvents: cleaned });
+    }
+    return cleaned;
+  }
+
   function getNextEventSummary() {
     var data = getProfileDataSafe();
-    var events = Array.isArray(data.calendarEvents) ? data.calendarEvents : [];
+    var events = normalizeEvaEvents(Array.isArray(data.calendarEvents) ? data.calendarEvents : []);
+    var subjects = getSubjectsSafe();
     var future = events
       .map(function (ev) { return { ev: ev, days: diffDaysFromToday(ev.date) }; })
       .filter(function (x) { return x.days >= 0; })
@@ -135,7 +159,7 @@
     if (!container) return;
 
     var data = getProfileDataSafe();
-    var events = Array.isArray(data.calendarEvents) ? data.calendarEvents : [];
+    var events = normalizeEvaEvents(Array.isArray(data.calendarEvents) ? data.calendarEvents : []);
     var subjects = getSubjectsSafe();
     var subjectMap = {};
     subjects.forEach(function (s) { subjectMap[s.id] = s; });
@@ -426,7 +450,8 @@
   function getUpcomingEvents(limit) {
     var max = limit === undefined ? 3 : Math.max(0, Number(limit) || 0);
     var data = getProfileDataSafe();
-    var events = Array.isArray(data.calendarEvents) ? data.calendarEvents : [];
+    var events = normalizeEvaEvents(Array.isArray(data.calendarEvents) ? data.calendarEvents : []);
+    var subjects = getSubjectsSafe();
     return events
       .map(function (ev) { return { ev: ev, days: diffDaysFromToday(ev.date) }; })
       .filter(function (x) { return x.days >= 0; })
