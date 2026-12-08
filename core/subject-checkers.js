@@ -139,6 +139,46 @@
       return wrapFeedback(pts, `${correctCount}/${blanks.length} Lücken richtig`, task, `<div class="mt-2 space-y-1">${rowsHtml}</div>`, allowSelfOverride);
     }
 
+    if (task.qType === 'checkbox') {
+      const options = Array.isArray(task.options) ? task.options : [];
+      const correctSet = new Set((Array.isArray(task.correctIndices) ? task.correctIndices : []).map(Number));
+      const userSet = new Set((Array.isArray(ans?.checkedIndices) ? ans.checkedIndices : []).map(Number));
+      const exactMatch = correctSet.size === userSet.size && [...correctSet].every(i => userSet.has(i));
+      let tp = 0;
+      let fp = 0;
+      const rowsHtml = options.map((opt, idx) => {
+        const shouldBe = correctSet.has(idx);
+        const was = userSet.has(idx);
+        const ok = shouldBe === was;
+        if (shouldBe && was) tp++;
+        if (!shouldBe && was) fp++;
+        return `<div class="text-xs font-mono ${ok ? 'text-ide-green' : 'text-ide-red'}">${ok ? '✓' : '✗'} [${was ? 'x' : ' '}] ${esc(opt)} ${!ok ? `(Soll: ${shouldBe ? 'ausgewählt' : 'nicht ausgewählt'})` : ''}</div>`;
+      }).join('');
+      let pts = 0;
+      if (exactMatch) {
+        pts = 25;
+      } else if (correctSet.size > 0) {
+        const rawScore = (tp - fp * 0.5) / correctSet.size;
+        pts = Math.max(0, Math.min(25, Math.round(rawScore * 25)));
+      }
+      const summaryLabel = exactMatch ? 'Alle Aussagen exakt richtig' : `${tp}/${correctSet.size} Treffer, ${fp} Fehlauswahl(en)`;
+      return wrapFeedback(pts, summaryLabel, task, `<div class="mt-2 space-y-1">${rowsHtml}</div>`, allowSelfOverride);
+    }
+
+    if (task.qType === 'assembler_hotspot') {
+      const targets = Array.isArray(task.targets) ? task.targets : [];
+      const userMap = ans?.hotspots || {};
+      let correctCount = 0;
+      const rowsHtml = targets.map(t => {
+        const u = userMap[t.id] || '';
+        const ok = u === t.correctZone;
+        if (ok) correctCount++;
+        return `<div class="text-xs font-mono ${ok ? 'text-ide-green' : 'text-ide-red'}">${ok ? '✓' : '✗'} ${esc(t.label)}: ${esc(u || '—')} (Musterlösung: ${esc(t.correctZone)})</div>`;
+      }).join('');
+      const pts = targets.length ? Math.round((correctCount / targets.length) * 25) : 0;
+      return wrapFeedback(pts, `${correctCount}/${targets.length} Hotspots richtig`, task, `<div class="mt-2 space-y-1">${rowsHtml}</div>`, allowSelfOverride);
+    }
+
     // GdI text with hex/binary & SI vs IEC check
     const raw = String(ans?.text || '').trim();
     const sample = String(task.sampleAnswer || '').trim();

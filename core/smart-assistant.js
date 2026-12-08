@@ -14,18 +14,37 @@
   let inputEl = null;
   let subtitleEl = null;
   let chipsEl = null;
+  let autocompleteEl = null;
+  let geminiPillEl = null;
+
+  const QUESTION_PATTERNS = {
+    'formel': ['formel', 'berechnung', 'gleichung', 'rechnung'],
+    'beispiel': ['beispiel', 'bsp', 'konkret', 'code'],
+    'erkläre': ['definition', 'bedeutung', 'kurz', 'überblick'],
+    'was bedeutet': ['definition', 'bedeutung', 'kurz'],
+    'wie rechnet man': ['berechnung', 'formel', 'beispiel', 'schritt'],
+    'warum': ['grund', 'zweck', 'vorteil', 'sinn']
+  };
+
+  const STOP_WORDS = new Set([
+    'was', 'ist', 'sind', 'der', 'die', 'das', 'ein', 'eine', 'einen', 'einem', 'einer',
+    'und', 'oder', 'wie', 'man', 'warum', 'wieso', 'weshalb', 'bedeutet', 'erkläre',
+    'erklaere', 'gib', 'mir', 'kurzes', 'beispiel', 'formel', 'rechnet', 'funktioniert',
+    'unterschied', 'zwischen', 'bei', 'von', 'für', 'fuer', 'mit', 'auf', 'in', 'im', 'zu'
+  ]);
 
   const SYNONYMS = {
     '2k': ['zweierkomplement', 'komplement', 'negativ'],
     'zweierkomplement': ['2k', 'komplement'],
     'bep': ['break-even', 'breakeven', 'gewinnschwelle'],
     'break-even': ['bep', 'gewinnschwelle'],
+    'breakeven': ['break-even', 'bep', 'gewinnschwelle'],
     'ozg': ['onlinezugangsgesetz', 'verwaltungsleistung'],
     'onlinezugangsgesetz': ['ozg'],
     'fitt': ['fitts', 'fittssches'],
     'fitts': ['fitt', 'fittssches', 'gesetz'],
-    'mod': ['modulo', 'rest'],
-    'modulo': ['mod', 'rest'],
+    'mod': ['modulo', 'rest', 'restklasse'],
+    'modulo': ['mod', 'rest', 'restklasse'],
     'rekursiv': ['rekursion', 'basisfall'],
     'rekursion': ['rekursiv', 'basisfall'],
     'dnf': ['schaltalgebra', 'disjunktiv', 'normalform'],
@@ -36,7 +55,11 @@
     'ieee': ['gleitkomma', '754', 'mantisse', 'exponent'],
     'gleitkomma': ['ieee', '754'],
     'usability': ['9241', 'gebrauchstauglichkeit', 'iso'],
-    '9241': ['usability', 'iso', 'dialogprinzipien']
+    '9241': ['usability', 'iso', 'dialogprinzipien'],
+    'oop': ['polymorphie', 'vererbung', 'interface', 'konstruktor'],
+    'roi': ['rentabilität', 'eigenkapitalrentabilität', 'gewinn'],
+    'db': ['deckungsbeitrag', 'fixkosten'],
+    'va': ['verwaltungsakt', 'vwvfg', '35']
   };
 
   const SUBJECT_CHIPS = {
@@ -98,19 +121,42 @@
       .replace(/"/g, '&quot;');
   }
 
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    const alen = a.length, blen = b.length;
+    if (alen === 0) return blen;
+    if (blen === 0) return alen;
+    if (Math.abs(alen - blen) > 2) return 3;
+    let prev = Array.from({ length: blen + 1 }, (_, i) => i);
+    for (let i = 1; i <= alen; i++) {
+      const curr = [i];
+      for (let j = 1; j <= blen; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+      }
+      prev = curr;
+    }
+    return prev[blen];
+  }
+
   function tokenize(text) {
-    const raw = String(text || '')
-      .toLowerCase()
+    const lower = String(text || '').toLowerCase();
+    const raw = lower
       .replace(/[?!.,;:()[\]{}"'„“‚‘/\\]/g, ' ')
       .split(/\s+/)
-      .filter(t => t.length >= 2);
+      .filter(t => t.length >= 2 && !STOP_WORDS.has(t));
 
     const expanded = new Set(raw);
+    Object.keys(QUESTION_PATTERNS).forEach(pat => {
+      if (lower.includes(pat)) {
+        QUESTION_PATTERNS[pat].forEach(w => expanded.add(w));
+      }
+    });
+
     raw.forEach(tok => {
       if (SYNONYMS[tok]) {
         SYNONYMS[tok].forEach(syn => expanded.add(syn));
       }
-      // Also check prefix matches in synonym keys
       Object.keys(SYNONYMS).forEach(k => {
         if (tok.length >= 3 && (k.startsWith(tok) || tok.startsWith(k))) {
           expanded.add(k);
@@ -126,12 +172,30 @@
     const lower = String(text).toLowerCase();
     let score = 0;
     if (originalQuery && lower.includes(originalQuery)) score += 12;
+    const words = lower.replace(/[?!.,;:()[\]{}"'„“‚‘/\\]/g, ' ').split(/\s+/).filter(w => w.length >= 3);
     tokens.forEach(tok => {
       if (lower.includes(tok)) {
         score += tok.length >= 5 ? 4 : 2.5;
+      } else if (tok.length >= 5) {
+        const maxDist = tok.length >= 8 ? 2 : 1;
+        for (let i = 0; i < words.length; i++) {
+          const dist = levenshtein(tok, words[i]);
+          if (dist <= maxDist) {
+            score += dist === 1 ? 3.2 : 2.0;
+            break;
+          }
+        }
       }
     });
     return score;
+  }
+
+  function detectComparison(qClean) {
+    const m1 = qClean.match(/unterschied\s+zwischen\s+(.+?)\s+und\s+(.+?)[\s?!.]*$/i);
+    if (m1) return [m1[1].trim(), m1[2].trim()];
+    const m2 = qClean.match(/^(.+?)\s+(?:vs\.?|versus)\s+(.+?)[\s?!.]*$/i);
+    if (m2) return [m2[1].trim(), m2[2].trim()];
+    return null;
   }
 
   function searchAll(query) {
@@ -287,6 +351,36 @@
 
     appendMessage('user', esc(q));
     if (inputEl) inputEl.value = '';
+    hideAutocomplete();
+
+    const comp = detectComparison(q.toLowerCase());
+    if (comp) {
+      const left = searchAll(comp[0]);
+      const right = searchAll(comp[1]);
+      if (left && right && left.title !== right.title) {
+        const links = [...(left.glossaryLinks || []).slice(0, 1), ...(right.glossaryLinks || []).slice(0, 1)];
+        const glossHtml = links.length
+          ? `<div class="mt-2 flex flex-wrap gap-1.5">${links.map(g =>
+              `<button type="button" data-sa-gloss="${esc(g.id)}" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition hover:opacity-90" style="border-color: var(--accent, #22d3ee); color: var(--accent, #22d3ee); background: rgba(34,211,238,0.08);">📖 Glossar: ${esc(g.term)} →</button>`
+            ).join('')}</div>`
+          : '';
+        appendMessage('assistant', `
+          <div class="font-bold mb-1.5" style="color: var(--accent, #22d3ee)">⚖️ Vergleich: ${esc(left.title)} vs. ${esc(right.title)}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="p-2 rounded-xl border" style="background: rgba(15,23,42,0.45); border-color: var(--border, rgba(148,163,184,0.2));">
+              <div class="font-semibold mb-0.5" style="color: var(--accent, #22d3ee)">${esc(left.title)}</div>
+              <div class="text-[11px] opacity-90">${esc(left.body)}</div>
+            </div>
+            <div class="p-2 rounded-xl border" style="background: rgba(15,23,42,0.45); border-color: var(--border, rgba(148,163,184,0.2));">
+              <div class="font-semibold mb-0.5" style="color: var(--accent, #22d3ee)">${esc(right.title)}</div>
+              <div class="text-[11px] opacity-90">${esc(right.body)}</div>
+            </div>
+          </div>
+          ${glossHtml}
+        `);
+        return;
+      }
+    }
 
     const res = searchAll(q);
     if (!res) {
@@ -329,6 +423,51 @@
         `<button type="button" data-sa-chip="${esc(q)}" class="text-left px-2.5 py-1 rounded-full text-[11px] border transition hover:opacity-90 truncate max-w-full" style="background: var(--bg-surface, #131a29); border-color: var(--border, rgba(148,163,184,0.25)); color: var(--text-primary, #cbd5e1);">${esc(q)}</button>`
       ).join('');
     }
+    if (geminiPillEl) {
+      const hash = (window.location.hash || '').toLowerCase();
+      const view = (typeof currentView === 'string' ? currentView : (window.activeView || '')).toLowerCase();
+      const showGemini = hash.includes('pinnwand') || hash.includes('mci') || hash.includes('studio') ||
+        view.includes('pinnwand') || view.includes('mci-studio') || view.includes('design-studio') ||
+        !!document.querySelector('[data-view="pinnwand"].active, [data-view="mci-studio"].active');
+      geminiPillEl.classList.toggle('hidden', !showGemini);
+    }
+  }
+
+  function hideAutocomplete() {
+    if (autocompleteEl) {
+      autocompleteEl.innerHTML = '';
+      autocompleteEl.classList.add('hidden');
+    }
+  }
+
+  function updateAutocomplete(val) {
+    if (!autocompleteEl) return;
+    const q = String(val || '').trim().toLowerCase();
+    if (q.length < 2 || typeof GLOSSARY_TERMS === 'undefined' || !Array.isArray(GLOSSARY_TERMS)) {
+      hideAutocomplete();
+      return;
+    }
+    const subj = getActiveSubj();
+    const subjId = subj ? subj.id : null;
+    const tokens = tokenize(q);
+    const matches = GLOSSARY_TERMS
+      .map(entry => {
+        let s = scoreText(entry.term, tokens, q) * 3 + scoreText((entry.aliases || []).join(' '), tokens, q) * 2;
+        if (subjId && entry.subjectId === subjId && s > 0) s *= 1.5;
+        return { entry, s };
+      })
+      .filter(m => m.s > 0)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 4);
+
+    if (!matches.length) {
+      hideAutocomplete();
+      return;
+    }
+    autocompleteEl.innerHTML = matches.map(m =>
+      `<button type="button" data-sa-ac="${esc(m.entry.term)}" class="px-2 py-1 rounded-full text-[11px] border transition hover:opacity-90 truncate max-w-full" style="background: rgba(34,211,238,0.08); border-color: var(--accent, #22d3ee); color: var(--accent, #22d3ee);">${esc(m.entry.term)}</button>`
+    ).join('');
+    autocompleteEl.classList.remove('hidden');
   }
 
   function open() {
@@ -380,6 +519,12 @@
 
         <div id="sa-chips" class="px-3 pb-2 flex flex-wrap gap-1.5"></div>
 
+        <div id="sa-gemini-wrap" class="hidden px-3 pb-2">
+          <button id="sa-gemini-pill" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition hover:opacity-90" style="background: rgba(168,85,247,0.12); border-color: rgba(168,85,247,0.45); color: #d8b4fe;">✨ Gemini-Plugin öffnen</button>
+        </div>
+
+        <div id="sa-autocomplete" class="hidden px-3 pb-1.5 flex flex-wrap gap-1.5"></div>
+
         <form id="sa-form" class="p-2.5 border-t flex items-center gap-2" style="border-color: var(--border, rgba(148,163,184,0.2));">
           <input id="sa-input" type="text" placeholder="Frage eingeben (z. B. 2K, BEP, OZG)..." class="flex-1 px-3 py-1.5 rounded-xl text-xs border outline-none" style="background: rgba(15,23,42,0.55); border-color: var(--border, rgba(148,163,184,0.25)); color: var(--text-primary, #f1f5f9);" />
           <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-bold transition hover:opacity-90 shrink-0" style="background: var(--accent, #22d3ee); color: #0b101b;">Fragen</button>
@@ -396,9 +541,26 @@
     inputEl = document.getElementById('sa-input');
     subtitleEl = document.getElementById('sa-subtitle');
     chipsEl = document.getElementById('sa-chips');
+    autocompleteEl = document.getElementById('sa-autocomplete');
+    geminiPillEl = document.getElementById('sa-gemini-wrap');
 
     document.getElementById('sa-fab').addEventListener('click', toggle);
     document.getElementById('sa-close').addEventListener('click', close);
+
+    if (inputEl) {
+      inputEl.addEventListener('input', (e) => updateAutocomplete(e.target.value));
+    }
+
+    const geminiBtn = document.getElementById('sa-gemini-pill');
+    if (geminiBtn) {
+      geminiBtn.addEventListener('click', () => {
+        if (window.GeminiPlugin && typeof window.GeminiPlugin.open === 'function') {
+          window.GeminiPlugin.open();
+        } else {
+          window.dispatchEvent(new CustomEvent('studyhub:open-gemini-plugin'));
+        }
+      });
+    }
 
     document.getElementById('sa-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -409,6 +571,11 @@
       const chip = e.target.closest('[data-sa-chip]');
       if (chip) {
         ask(chip.dataset.saChip);
+        return;
+      }
+      const acBtn = e.target.closest('[data-sa-ac]');
+      if (acBtn) {
+        ask(acBtn.dataset.saAc);
         return;
       }
       const glossBtn = e.target.closest('[data-sa-gloss]');

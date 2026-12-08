@@ -2,7 +2,8 @@
    CORE/MCI-FIGMA-STUDIO.JS — DUAL-MODE MCI UI/UX DESIGN STUDIO
    - Tab 1: FigCraft Live (https://figcraft.net) + Desktop-App & .fig Info
    - Tab 2: Offline MCI Wireframe & Prototyp-Studio (100% lokal, Multi-Screen,
-            Play-Modus, Inspector, SVG / PNG / HTML+CSS / JSON Export)
+            Zoom, 8px Snap/Grid, 30-Step Undo/Redo, 8 Resize Handles, Layers,
+            14 Components, 4 MCI Templates, Full Inspector, Gemini Bridge)
    ========================================================================= */
 (function () {
   const STORAGE_KEY = 'studyhub_mci_studio_v1';
@@ -17,6 +18,40 @@
   let playMode = false;
   let selectedId = null;
   let dragState = null;
+  let zoom = 1; // 0.5 to 1.5
+  let snapToGrid = true;
+  let showGrid = true;
+  let hostContainerId = null;
+
+  const MAX_HISTORY = 30;
+  let undoStack = [];
+  let redoStack = [];
+
+  function defaultElementProps(overrides = {}) {
+    return {
+      id: uid('el'),
+      type: 'card',
+      x: 32,
+      y: 48,
+      w: 240,
+      h: 120,
+      text: 'Element',
+      fill: '#1e293b',
+      color: '#f8fafc',
+      borderColor: '',
+      borderWidth: 0,
+      radius: 12,
+      fontSize: 13,
+      bold: true,
+      textAlign: 'center',
+      opacity: 100,
+      shadow: false,
+      hidden: false,
+      locked: false,
+      targetScreen: '',
+      ...overrides
+    };
+  }
 
   function defaultProject() {
     return {
@@ -27,18 +62,18 @@
           id: 'scr-1',
           name: 'Screen 1 (Start)',
           elements: [
-            { id: 'el-1', type: 'card', x: 24, y: 40, w: 342, h: 180, text: 'MCI Prototyp', fill: '#1e293b', color: '#f8fafc', radius: 16, targetScreen: '' },
-            { id: 'el-2', type: 'text', x: 40, y: 245, w: 310, h: 44, text: 'Willkommen im Wireframe-Studio', fill: 'transparent', color: '#e2e8f0', radius: 0, targetScreen: '' },
-            { id: 'el-3', type: 'input', x: 40, y: 310, w: 310, h: 46, text: 'E-Mail-Adresse eingeben...', fill: '#0f172a', color: '#94a3b8', radius: 10, targetScreen: '' },
-            { id: 'el-4', type: 'button', x: 40, y: 380, w: 310, h: 48, text: 'Weiter →', fill: '#22d3ee', color: '#0f172a', radius: 12, targetScreen: 'scr-2' }
+            defaultElementProps({ id: 'el-1', type: 'card', x: 24, y: 40, w: 342, h: 180, text: 'MCI Prototyp', fill: '#1e293b', color: '#f8fafc', radius: 16, shadow: true }),
+            defaultElementProps({ id: 'el-2', type: 'text', x: 40, y: 245, w: 310, h: 44, text: 'Willkommen im Wireframe-Studio', fill: 'transparent', color: '#e2e8f0', radius: 0, fontSize: 16 }),
+            defaultElementProps({ id: 'el-3', type: 'input', x: 40, y: 310, w: 310, h: 46, text: 'E-Mail-Adresse eingeben...', fill: '#0f172a', color: '#94a3b8', borderColor: '#475569', borderWidth: 1, radius: 10, bold: false, textAlign: 'left' }),
+            defaultElementProps({ id: 'el-4', type: 'button', x: 40, y: 380, w: 310, h: 48, text: 'Weiter →', fill: '#22d3ee', color: '#0f172a', radius: 12, targetScreen: 'scr-2' })
           ]
         },
         {
           id: 'scr-2',
           name: 'Screen 2 (Detail)',
           elements: [
-            { id: 'el-5', type: 'card', x: 24, y: 40, w: 342, h: 260, text: 'Detailansicht', fill: '#1e293b', color: '#f8fafc', radius: 16, targetScreen: '' },
-            { id: 'el-6', type: 'button', x: 40, y: 330, w: 160, h: 44, text: '← Zurück', fill: '#334155', color: '#f8fafc', radius: 10, targetScreen: 'scr-1' }
+            defaultElementProps({ id: 'el-5', type: 'card', x: 24, y: 40, w: 342, h: 260, text: 'Detailansicht', fill: '#1e293b', color: '#f8fafc', radius: 16 }),
+            defaultElementProps({ id: 'el-6', type: 'button', x: 40, y: 330, w: 160, h: 44, text: '← Zurück', fill: '#334155', color: '#f8fafc', radius: 10, targetScreen: 'scr-1' })
           ]
         }
       ]
@@ -64,6 +99,30 @@
     } catch (_) {}
   }
 
+  function pushHistory() {
+    undoStack.push(JSON.stringify(project));
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack = [];
+  }
+
+  function undo() {
+    if (!undoStack.length) return;
+    redoStack.push(JSON.stringify(project));
+    project = JSON.parse(undoStack.pop());
+    selectedId = null;
+    saveProject();
+    renderStudio();
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+    undoStack.push(JSON.stringify(project));
+    project = JSON.parse(redoStack.pop());
+    selectedId = null;
+    saveProject();
+    renderStudio();
+  }
+
   function esc(s) {
     return String(s || '')
       .replace(/&/g, '&amp;')
@@ -84,33 +143,99 @@
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   }
 
-  function addElement(type) {
+  function snap(val) {
+    return snapToGrid ? Math.round(val / 8) * 8 : Math.round(val);
+  }
+
+  const COMPONENT_DEFAULTS = {
+    card: { w: 240, h: 140, text: 'Frame / Card', fill: '#1e293b', color: '#f8fafc', radius: 14, shadow: true },
+    button: { w: 180, h: 44, text: 'Button', fill: '#22d3ee', color: '#0f172a', radius: 10 },
+    text: { w: 220, h: 36, text: 'Überschrift / Text', fill: 'transparent', color: '#f1f5f9', radius: 0, fontSize: 16 },
+    input: { w: 240, h: 42, text: 'Eingabefeld...', fill: '#0f172a', color: '#94a3b8', borderColor: '#475569', borderWidth: 1, radius: 8, bold: false, textAlign: 'left' },
+    image: { w: 200, h: 130, text: '🖼️ Bild-Platzhalter', fill: '#1e293b', color: '#94a3b8', borderColor: '#334155', borderWidth: 1, radius: 10 },
+    circle: { w: 64, h: 64, text: '★', fill: '#38bdf8', color: '#0f172a', radius: 999, fontSize: 20 },
+    navbar: { w: 390, h: 56, text: '←   Titel   ☰', fill: '#0f172a', color: '#f8fafc', borderColor: '#1e293b', borderWidth: 1, radius: 0, fontSize: 15 },
+    tabbar: { w: 390, h: 64, text: '🏠 Home   🔍 Suche   ⚙ Profil', fill: '#0f172a', color: '#94a3b8', borderColor: '#1e293b', borderWidth: 1, radius: 0, fontSize: 12 },
+    searchbar: { w: 320, h: 40, text: '🔍 Suchen...', fill: '#1e293b', color: '#94a3b8', borderColor: '#334155', borderWidth: 1, radius: 20, bold: false, textAlign: 'left' },
+    toggle: { w: 52, h: 28, text: '●', fill: '#22d3ee', color: '#0f172a', radius: 999, textAlign: 'right', fontSize: 16 },
+    badge: { w: 96, h: 26, text: 'Badge', fill: '#38bdf8', color: '#0f172a', radius: 999, fontSize: 11 },
+    checkbox: { w: 180, h: 28, text: '☑ Option aktiviert', fill: 'transparent', color: '#e2e8f0', radius: 4, bold: false, textAlign: 'left' },
+    divider: { w: 320, h: 2, text: '', fill: '#334155', color: '#334155', radius: 0 },
+    hotspot: { w: 140, h: 48, text: 'Hotspot →', fill: 'rgba(34,211,238,0.18)', color: '#22d3ee', borderColor: '#22d3ee', borderWidth: 1, radius: 8 }
+  };
+
+  function addElement(type, customProps = {}) {
+    pushHistory();
     const scr = currentScreen();
-    const defaults = {
-      card: { w: 240, h: 140, text: 'Frame / Card', fill: '#1e293b', color: '#f8fafc', radius: 14 },
-      button: { w: 180, h: 44, text: 'Button', fill: '#22d3ee', color: '#0f172a', radius: 10 },
-      text: { w: 220, h: 36, text: 'Überschrift / Text', fill: 'transparent', color: '#f1f5f9', radius: 0 },
-      input: { w: 240, h: 42, text: 'Eingabefeld...', fill: '#0f172a', color: '#94a3b8', radius: 8 },
-      image: { w: 200, h: 130, text: '🖼️ Bild-Platzhalter', fill: '#1e293b', color: '#94a3b8', radius: 10 },
-      circle: { w: 64, h: 64, text: '★', fill: '#38bdf8', color: '#0f172a', radius: 999 },
-      hotspot: { w: 140, h: 48, text: 'Hotspot →', fill: 'rgba(34,211,238,0.18)', color: '#22d3ee', radius: 8 }
-    };
-    const d = defaults[type] || defaults.card;
-    const el = {
-      id: uid('el'),
+    const d = COMPONENT_DEFAULTS[type] || COMPONENT_DEFAULTS.card;
+    const offset = (scr.elements.length % 5) * 16;
+    const el = defaultElementProps({
       type,
-      x: 36 + (scr.elements.length % 5) * 18,
-      y: 48 + (scr.elements.length % 5) * 18,
-      w: d.w,
-      h: d.h,
-      text: d.text,
-      fill: d.fill,
-      color: d.color,
-      radius: d.radius,
-      targetScreen: type === 'hotspot' && project.screens[1] ? project.screens[1].id : ''
-    };
+      x: snap(type === 'navbar' || type === 'tabbar' ? 0 : 32 + offset),
+      y: snap(type === 'navbar' ? 0 : type === 'tabbar' ? (DEVICES[project.device]?.h || 844) - 64 : 48 + offset),
+      ...d,
+      targetScreen: type === 'hotspot' && project.screens[1] ? project.screens[1].id : '',
+      ...customProps
+    });
     scr.elements.push(el);
     selectedId = el.id;
+    saveProject();
+    renderStudio();
+    return el;
+  }
+
+  function applyTemplate(templateName) {
+    pushHistory();
+    const scr = currentScreen();
+    const key = String(templateName || '').toLowerCase();
+    let els = [];
+    if (key.includes('login')) {
+      scr.name = 'Login-Screen';
+      els = [
+        defaultElementProps({ type: 'navbar', x: 0, y: 0, w: 390, h: 56, text: 'StudyHub · Login', fill: '#0f172a', color: '#f8fafc', radius: 0 }),
+        defaultElementProps({ type: 'circle', x: 160, y: 96, w: 72, h: 72, text: '🔐', fill: '#22d3ee', color: '#0f172a', radius: 999, fontSize: 28 }),
+        defaultElementProps({ type: 'text', x: 40, y: 184, w: 310, h: 36, text: 'Willkommen zurück!', fill: 'transparent', color: '#f8fafc', fontSize: 20 }),
+        defaultElementProps({ type: 'input', x: 40, y: 248, w: 310, h: 46, text: 'E-Mail-Adresse', fill: '#0f172a', color: '#94a3b8', borderColor: '#475569', borderWidth: 1, radius: 10, bold: false, textAlign: 'left' }),
+        defaultElementProps({ type: 'input', x: 40, y: 312, w: 310, h: 46, text: 'Passwort ••••••••', fill: '#0f172a', color: '#94a3b8', borderColor: '#475569', borderWidth: 1, radius: 10, bold: false, textAlign: 'left' }),
+        defaultElementProps({ type: 'checkbox', x: 40, y: 376, w: 200, h: 28, text: '☑ Angemeldet bleiben', fill: 'transparent', color: '#cbd5e1', bold: false, textAlign: 'left' }),
+        defaultElementProps({ type: 'button', x: 40, y: 424, w: 310, h: 48, text: 'Anmelden →', fill: '#22d3ee', color: '#0f172a', radius: 12, shadow: true })
+      ];
+    } else if (key.includes('dashboard')) {
+      scr.name = 'Dashboard';
+      els = [
+        defaultElementProps({ type: 'navbar', x: 0, y: 0, w: 390, h: 56, text: '📊 Dashboard   🔔', fill: '#0f172a', color: '#f8fafc', radius: 0 }),
+        defaultElementProps({ type: 'searchbar', x: 24, y: 72, w: 342, h: 40, text: '🔍 Module & Tasks suchen...', fill: '#1e293b', color: '#94a3b8', borderColor: '#334155', borderWidth: 1, radius: 20, bold: false, textAlign: 'left' }),
+        defaultElementProps({ type: 'card', x: 24, y: 128, w: 164, h: 112, text: 'Fortschritt\n78%', fill: '#1e293b', color: '#22d3ee', radius: 16, shadow: true }),
+        defaultElementProps({ type: 'card', x: 202, y: 128, w: 164, h: 112, text: 'Offene Tasks\n4', fill: '#1e293b', color: '#f472b6', radius: 16, shadow: true }),
+        defaultElementProps({ type: 'card', x: 24, y: 256, w: 342, h: 160, text: 'Aktive Sprint-Ziele', fill: '#1e293b', color: '#f8fafc', radius: 16 }),
+        defaultElementProps({ type: 'tabbar', x: 0, y: 780, w: 390, h: 64, text: '🏠 Home   📊 Stats   ⚙ Settings', fill: '#0f172a', color: '#94a3b8', radius: 0 })
+      ];
+    } else if (key.includes('kali')) {
+      scr.name = 'KaLi-App Liste';
+      els = [
+        defaultElementProps({ type: 'navbar', x: 0, y: 0, w: 390, h: 56, text: '🥗 KaLi-App · Vorrat', fill: '#0f172a', color: '#f8fafc', radius: 0 }),
+        defaultElementProps({ type: 'searchbar', x: 24, y: 72, w: 342, h: 40, text: '🔍 Lebensmittel filtern...', fill: '#1e293b', color: '#94a3b8', borderColor: '#334155', borderWidth: 1, radius: 20, bold: false, textAlign: 'left' }),
+        defaultElementProps({ type: 'badge', x: 24, y: 128, w: 104, h: 28, text: 'Kühlschrank', fill: '#22d3ee', color: '#0f172a', radius: 999, fontSize: 11 }),
+        defaultElementProps({ type: 'badge', x: 136, y: 128, w: 104, h: 28, text: 'Vorrat', fill: '#334155', color: '#e2e8f0', radius: 999, fontSize: 11 }),
+        defaultElementProps({ type: 'card', x: 24, y: 172, w: 342, h: 72, text: '🥛 Hafermilch · 2x · Noch 4 Tage', fill: '#1e293b', color: '#f8fafc', radius: 12, textAlign: 'left' }),
+        defaultElementProps({ type: 'card', x: 24, y: 256, w: 342, h: 72, text: '🥑 Avocado · 3x · Heute verbrauchen', fill: '#1e293b', color: '#fbbf24', radius: 12, textAlign: 'left' }),
+        defaultElementProps({ type: 'button', x: 288, y: 700, w: 72, h: 56, text: '+ Neu', fill: '#22d3ee', color: '#0f172a', radius: 999, shadow: true }),
+        defaultElementProps({ type: 'tabbar', x: 0, y: 780, w: 390, h: 64, text: '🥗 Vorrat   🛒 Einkauf   📷 Scan', fill: '#0f172a', color: '#94a3b8', radius: 0 })
+      ];
+    } else {
+      scr.name = 'WGFlow Putzplan';
+      els = [
+        defaultElementProps({ type: 'navbar', x: 0, y: 0, w: 390, h: 56, text: '🧹 WGFlow · Putzplan', fill: '#0f172a', color: '#f8fafc', radius: 0 }),
+        defaultElementProps({ type: 'card', x: 24, y: 72, w: 342, h: 88, text: 'Diese Woche dran: Küche & Bad', fill: '#1e293b', color: '#22d3ee', radius: 16, shadow: true }),
+        defaultElementProps({ type: 'checkbox', x: 32, y: 184, w: 320, h: 36, text: '☑ Müll rausbringen (Alex)', fill: 'transparent', color: '#94a3b8', bold: false, textAlign: 'left', fontSize: 14 }),
+        defaultElementProps({ type: 'checkbox', x: 32, y: 228, w: 320, h: 36, text: '☐ Spülmaschine ausräumen (Sam)', fill: 'transparent', color: '#f8fafc', bold: true, textAlign: 'left', fontSize: 14 }),
+        defaultElementProps({ type: 'divider', x: 24, y: 280, w: 342, h: 2, text: '', fill: '#334155', color: '#334155', radius: 0 }),
+        defaultElementProps({ type: 'button', x: 24, y: 304, w: 342, h: 48, text: '✓ Aufgabe als erledigt markieren', fill: '#10b981', color: '#0f172a', radius: 12 }),
+        defaultElementProps({ type: 'tabbar', x: 0, y: 780, w: 390, h: 64, text: '🧹 Putzplan   💸 Kasse   💬 WG', fill: '#0f172a', color: '#94a3b8', radius: 0 })
+      ];
+    }
+    scr.elements = els;
+    selectedId = null;
     saveProject();
     renderStudio();
   }
@@ -130,14 +255,15 @@
   function buildSvgString() {
     const dev = DEVICES[project.device] || DEVICES.iphone;
     const scr = currentScreen();
-    const rects = scr.elements.map(el => {
+    const rects = scr.elements.filter(el => !el.hidden).map(el => {
       const fill = el.fill === 'transparent' ? 'none' : el.fill;
-      const stroke = el.type === 'hotspot' ? '#22d3ee' : (el.type === 'input' ? '#475569' : 'none');
+      const stroke = el.borderWidth > 0 && el.borderColor ? el.borderColor : (el.type === 'hotspot' ? '#22d3ee' : 'none');
       const dash = el.type === 'hotspot' ? ' stroke-dasharray="6 4"' : '';
+      const opacity = (el.opacity ?? 100) / 100;
       return `
-        <g>
-          <rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius}" fill="${esc(fill)}" stroke="${stroke}"${dash} />
-          <text x="${el.x + el.w / 2}" y="${el.y + el.h / 2 + 5}" fill="${esc(el.color)}" font-family="system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle">${esc(el.text)}</text>
+        <g opacity="${opacity}">
+          <rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${el.borderWidth || 1}"${dash} />
+          <text x="${el.x + el.w / 2}" y="${el.y + el.h / 2 + 5}" fill="${esc(el.color)}" font-family="system-ui, sans-serif" font-size="${el.fontSize || 14}" font-weight="${el.bold === false ? '400' : '600'}" text-anchor="middle">${esc(el.text)}</text>
         </g>`;
     }).join('');
 
@@ -182,8 +308,8 @@
   function exportHtml() {
     const dev = DEVICES[project.device] || DEVICES.iphone;
     const scr = currentScreen();
-    const items = scr.elements.map(el => `
-    <div style="position:absolute;left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;background:${esc(el.fill)};color:${esc(el.color)};border-radius:${el.radius}px;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;font-size:14px;font-weight:600;box-sizing:border-box;${el.type === 'input' ? 'border:1px solid #475569;' : ''}">${esc(el.text)}</div>`).join('');
+    const items = scr.elements.filter(el => !el.hidden).map(el => `
+    <div style="position:absolute;left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;background:${esc(el.fill)};color:${esc(el.color)};border-radius:${el.radius}px;opacity:${(el.opacity ?? 100) / 100};display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;font-size:${el.fontSize || 14}px;font-weight:${el.bold === false ? '400' : '600'};box-sizing:border-box;${el.borderWidth ? `border:${el.borderWidth}px solid ${esc(el.borderColor || '#475569')};` : ''}${el.shadow ? 'box-shadow:0 10px 25px rgba(0,0,0,0.45);' : ''}">${esc(el.text)}</div>`).join('');
     const html = `<!DOCTYPE html>
 <html lang="de">
 <head><meta charset="UTF-8"><title>${esc(scr.name)}</title></head>
@@ -199,7 +325,21 @@
     downloadBlob('mci-wireframe-projekt.json', JSON.stringify(project, null, 2), 'application/json;charset=utf-8');
   }
 
-  let hostContainerId = null;
+  function renderResizeHandles(el) {
+    const handles = [
+      ['nw', '-4px', '-4px', 'auto', 'auto', 'nwse-resize'],
+      ['n', 'calc(50% - 4px)', '-4px', 'auto', 'auto', 'ns-resize'],
+      ['ne', 'auto', '-4px', '-4px', 'auto', 'nesw-resize'],
+      ['e', 'auto', 'calc(50% - 4px)', '-4px', 'auto', 'ew-resize'],
+      ['se', 'auto', 'auto', '-4px', '-4px', 'nwse-resize'],
+      ['s', 'calc(50% - 4px)', 'auto', 'auto', '-4px', 'ns-resize'],
+      ['sw', '-4px', 'auto', 'auto', '-4px', 'nesw-resize'],
+      ['w', '-4px', 'calc(50% - 4px)', 'auto', 'auto', 'ew-resize']
+    ];
+    return handles.map(([dir, left, top, right, bottom, cursor]) =>
+      `<span data-mci-resize="${el.id}" data-dir="${dir}" style="position:absolute;left:${left};top:${top};right:${right};bottom:${bottom};width:8px;height:8px;background:#22d3ee;border:1px solid #0f172a;border-radius:2px;cursor:${cursor};z-index:10;"></span>`
+    ).join('');
+  }
 
   function renderStudio() {
     const root = document.getElementById(hostContainerId);
@@ -208,6 +348,9 @@
     const dev = DEVICES[project.device] || DEVICES.iphone;
     const scr = currentScreen();
     const sel = findElement(selectedId);
+    const gridBg = showGrid && !playMode
+      ? 'background-image: radial-gradient(rgba(148,163,184,0.22) 1px, transparent 1px); background-size: 8px 8px;'
+      : '';
 
     root.innerHTML = `
       <div class="rounded-2xl border overflow-hidden flex flex-col" style="background: var(--bg-surface, #0f172a); border-color: var(--border, rgba(148,163,184,0.2)); min-height: 760px;">
@@ -246,97 +389,164 @@
             <div class="px-3 py-2 border-b flex flex-wrap items-center justify-between gap-2 bg-ide-bg/50" style="border-color: var(--border, rgba(148,163,184,0.2));">
               <div class="flex flex-wrap items-center gap-1.5">
                 ${Object.entries(DEVICES).map(([k, d]) => `
-                  <button type="button" data-mci-device="${k}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${project.device === k ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60' : 'border-ide-border text-ide-muted hover:text-white'}">${d.label} (${d.w}×${d.h})</button>
+                  <button type="button" data-mci-device="${k}" class="px-2 py-1 rounded-lg text-[11px] font-semibold border ${project.device === k ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60' : 'border-ide-border text-ide-muted hover:text-white'}">${d.label}</button>
                 `).join('')}
-                <span class="mx-1 text-ide-border">|</span>
+                <span class="mx-0.5 text-ide-border">|</span>
+                <button type="button" id="mci-undo" title="Rückgängig (Ctrl+Z)" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white ${!undoStack.length ? 'opacity-40' : ''}">↶</button>
+                <button type="button" id="mci-redo" title="Wiederholen (Ctrl+Y)" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white ${!redoStack.length ? 'opacity-40' : ''}">↷</button>
+                <button type="button" id="mci-zoom-out" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">−</button>
+                <span class="text-[11px] font-mono text-ide-muted px-1">${Math.round(zoom * 100)}%</span>
+                <button type="button" id="mci-zoom-in" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">+</button>
+                <button type="button" id="mci-snap-toggle" class="px-2 py-1 rounded-lg text-[11px] border ${snapToGrid ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60' : 'border-ide-border text-ide-muted'}">🧲 8px</button>
+                <button type="button" id="mci-grid-toggle" class="px-2 py-1 rounded-lg text-[11px] border ${showGrid ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60' : 'border-ide-border text-ide-muted'}">⊞ Grid</button>
                 <button type="button" id="mci-play-toggle" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${playMode ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60' : 'border-ide-border text-ide-text hover:text-white'}">
-                  ${playMode ? '⏹ Bearbeiten' : '▶ Prototyp-Vorschau'}
+                  ${playMode ? '⏹ Bearbeiten' : '▶ Vorschau'}
                 </button>
+                <button type="button" id="mci-gemini-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-fuchsia-500/50 bg-fuchsia-500/15 text-fuchsia-300 hover:bg-fuchsia-500/25 transition">✨ Gemini</button>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" id="mci-exp-svg" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">SVG Export</button>
-                <button type="button" id="mci-exp-png" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">PNG Export</button>
-                <button type="button" id="mci-exp-html" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">HTML/CSS</button>
-                <button type="button" id="mci-exp-json" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">JSON Export</button>
+              <div class="flex flex-wrap items-center gap-1">
+                <button type="button" id="mci-exp-svg" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">SVG</button>
+                <button type="button" id="mci-exp-png" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">PNG</button>
+                <button type="button" id="mci-exp-html" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">HTML</button>
+                <button type="button" id="mci-exp-json" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">JSON</button>
                 <label class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white cursor-pointer">
-                  JSON Import<input id="mci-imp-json" type="file" accept=".json,application/json" class="hidden" />
+                  Import<input id="mci-imp-json" type="file" accept=".json,application/json" class="hidden" />
                 </label>
               </div>
             </div>
 
-            <!-- Screens Bar -->
-            <div class="px-3 py-1.5 border-b flex items-center gap-1.5 overflow-x-auto" style="border-color: var(--border, rgba(148,163,184,0.2));">
-              ${project.screens.map((s, idx) => `
-                <button type="button" data-mci-screen="${idx}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border shrink-0 ${idx === project.activeScreenIdx ? 'bg-ide-cyan/15 text-ide-cyan border-ide-cyan/50' : 'border-ide-border text-ide-muted hover:text-white'}">${esc(s.name)}</button>
-              `).join('')}
-              <button type="button" id="mci-add-screen" class="px-2.5 py-1 rounded-lg text-[11px] border border-dashed border-ide-border text-ide-muted hover:text-white shrink-0">+ Screen</button>
+            <!-- Screens & Templates Bar -->
+            <div class="px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border, rgba(148,163,184,0.2));">
+              <div class="flex items-center gap-1.5 overflow-x-auto">
+                ${project.screens.map((s, idx) => `
+                  <button type="button" data-mci-screen="${idx}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border shrink-0 ${idx === project.activeScreenIdx ? 'bg-ide-cyan/15 text-ide-cyan border-ide-cyan/50' : 'border-ide-border text-ide-muted hover:text-white'}">${esc(s.name)}</button>
+                `).join('')}
+                <button type="button" id="mci-add-screen" class="px-2.5 py-1 rounded-lg text-[11px] border border-dashed border-ide-border text-ide-muted hover:text-white shrink-0">+ Screen</button>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="text-[10px] uppercase tracking-wider text-ide-muted mr-1">Templates:</span>
+                ${['Login-Screen', 'Dashboard', 'KaLi-App Liste', 'WGFlow Putzplan'].map(tpl => `
+                  <button type="button" data-mci-tpl="${tpl}" class="px-2 py-0.5 rounded-md text-[10px] border border-ide-border text-ide-muted hover:text-white hover:border-ide-cyan/50 transition">${tpl}</button>
+                `).join('')}
+              </div>
             </div>
 
-            <!-- Main Workspace: Left Palette + Center Canvas + Right Inspector -->
-            <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[580px]">
-              <!-- Left Element Palette -->
-              <div class="lg:col-span-2 p-3 border-b lg:border-b-0 lg:border-r space-y-1.5" style="border-color: var(--border, rgba(148,163,184,0.2));">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-ide-muted mb-2">Elemente</div>
-                ${[
-                  ['card', '▭ Frame / Card'],
-                  ['button', '🔘 Button'],
-                  ['text', 'T Text'],
-                  ['input', '⌨ Input-Feld'],
-                  ['image', '🖼 Bild-Platzhalter'],
-                  ['circle', '◯ Kreis / Icon'],
-                  ['hotspot', '🔗 Hotspot (Link)']
-                ].map(([t, lbl]) => `
-                  <button type="button" data-mci-add="${t}" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs border border-ide-border hover:border-ide-cyan/60 text-ide-text transition">${lbl}</button>
-                `).join('')}
+            <!-- Main Workspace: Left Palette & Layers + Center Canvas + Right Inspector -->
+            <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[600px]">
+              <!-- Left Sidebar: Components + Layers -->
+              <div class="lg:col-span-3 p-2.5 border-b lg:border-b-0 lg:border-r flex flex-col gap-3 overflow-y-auto max-h-[720px]" style="border-color: var(--border, rgba(148,163,184,0.2));">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-ide-muted mb-1.5">Komponenten</div>
+                  <div class="grid grid-cols-2 gap-1">
+                    ${[
+                      ['card', '▭ Card'],
+                      ['button', '🔘 Button'],
+                      ['text', 'T Text'],
+                      ['input', '⌨ Input'],
+                      ['image', '🖼 Bild'],
+                      ['circle', '◯ Icon'],
+                      ['navbar', '▬ Navbar'],
+                      ['tabbar', '▁ Tab Bar'],
+                      ['searchbar', '🔍 Suche'],
+                      ['toggle', '🎚 Toggle'],
+                      ['badge', '🏷 Badge'],
+                      ['checkbox', '☑ Check'],
+                      ['divider', '― Divider'],
+                      ['hotspot', '🔗 Hotspot']
+                    ].map(([t, lbl]) => `
+                      <button type="button" data-mci-add="${t}" class="text-left px-2 py-1 rounded-lg text-[11px] border border-ide-border hover:border-ide-cyan/60 text-ide-text transition truncate">${lbl}</button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="border-t pt-2.5 flex-1" style="border-color: var(--border, rgba(148,163,184,0.2));">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-ide-muted mb-1.5">Ebenen (${scr.elements.length})</div>
+                  <div class="space-y-1">
+                    ${[...scr.elements].reverse().map(el => `
+                      <div data-layer-sel="${el.id}" class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg text-[11px] border cursor-pointer ${el.id === selectedId ? 'bg-ide-cyan/15 border-ide-cyan/50 text-ide-cyan' : 'border-ide-border/60 text-ide-text hover:border-ide-border'}">
+                        <span class="truncate flex-1">${esc(el.text || el.type)}</span>
+                        <button type="button" data-layer-eye="${el.id}" title="Sichtbarkeit" class="px-1 opacity-75 hover:opacity-100">${el.hidden ? '🙈' : '👁'}</button>
+                        <button type="button" data-layer-lock="${el.id}" title="Sperren" class="px-1 opacity-75 hover:opacity-100">${el.locked ? '🔒' : '🔓'}</button>
+                        <button type="button" data-layer-up="${el.id}" title="Nach oben" class="px-1 opacity-75 hover:opacity-100">↑</button>
+                        <button type="button" data-layer-down="${el.id}" title="Nach unten" class="px-1 opacity-75 hover:opacity-100">↓</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
               </div>
 
               <!-- Center Canvas -->
-              <div class="lg:col-span-7 p-4 overflow-auto flex items-start justify-center bg-slate-950/70">
-                <div id="mci-canvas" class="relative shrink-0 shadow-2xl border border-slate-700 overflow-hidden select-none" style="width:${dev.w}px; height:${dev.h}px; background:#0b101b; border-radius:20px;">
-                  ${scr.elements.map(el => {
-                    const isSel = !playMode && el.id === selectedId;
-                    const borderStyle = isSel
-                      ? '2px solid #22d3ee'
-                      : (el.type === 'hotspot' ? (playMode ? 'none' : '1px dashed #22d3ee') : (el.type === 'input' ? '1px solid #475569' : 'none'));
-                    return `
-                      <div data-mci-el="${el.id}" style="position:absolute;left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;background:${esc(el.fill)};color:${esc(el.color)};border-radius:${el.radius}px;border:${borderStyle};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:${playMode ? (el.targetScreen ? 'pointer' : 'default') : 'move'};padding:4px 8px;text-align:center;box-sizing:border-box;">
-                        ${esc(el.text)}
-                        ${isSel ? `<span data-mci-resize="${el.id}" style="position:absolute;right:-4px;bottom:-4px;width:10px;height:10px;background:#22d3ee;border-radius:2px;cursor:nwse-resize;"></span>` : ''}
-                      </div>
-                    `;
-                  }).join('')}
+              <div class="lg:col-span-6 p-4 overflow-auto flex items-start justify-center bg-slate-950/70">
+                <div style="transform: scale(${zoom}); transform-origin: top center; transition: transform 0.1s ease;">
+                  <div id="mci-canvas" class="relative shrink-0 shadow-2xl border border-slate-700 overflow-hidden select-none" style="width:${dev.w}px; height:${dev.h}px; background-color:#0b101b; border-radius:20px; ${gridBg}">
+                    ${scr.elements.filter(el => !el.hidden).map(el => {
+                      const isSel = !playMode && el.id === selectedId;
+                      const bWidth = el.borderWidth || (el.type === 'hotspot' && !playMode ? 1 : 0);
+                      const bColor = el.borderColor || (el.type === 'hotspot' ? '#22d3ee' : '#475569');
+                      const bStyle = el.type === 'hotspot' && !playMode ? 'dashed' : 'solid';
+                      const borderCss = isSel
+                        ? '2px solid #22d3ee'
+                        : (bWidth > 0 ? `${bWidth}px ${bStyle} ${bColor}` : 'none');
+                      const justify = el.textAlign === 'left' ? 'flex-start' : el.textAlign === 'right' ? 'flex-end' : 'center';
+                      return `
+                        <div data-mci-el="${el.id}" style="position:absolute;left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;background:${esc(el.fill)};color:${esc(el.color)};border-radius:${el.radius}px;border:${borderCss};opacity:${(el.opacity ?? 100) / 100};box-shadow:${el.shadow ? '0 10px 25px rgba(0,0,0,0.45)' : 'none'};display:flex;align-items:center;justify-content:${justify};font-size:${el.fontSize || 13}px;font-weight:${el.bold === false ? '400' : '600'};cursor:${playMode ? (el.targetScreen ? 'pointer' : 'default') : (el.locked ? 'not-allowed' : 'move')};padding:4px 8px;text-align:${el.textAlign || 'center'};box-sizing:border-box;white-space:pre-wrap;">
+                          ${esc(el.text)}
+                          ${isSel && !el.locked ? renderResizeHandles(el) : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
               </div>
 
               <!-- Right Inspector -->
-              <div class="lg:col-span-3 p-3 border-t lg:border-t-0 lg:border-l space-y-2.5 text-xs" style="border-color: var(--border, rgba(148,163,184,0.2));">
+              <div class="lg:col-span-3 p-3 border-t lg:border-t-0 lg:border-l space-y-2 text-xs overflow-y-auto max-h-[720px]" style="border-color: var(--border, rgba(148,163,184,0.2));">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-ide-muted">Inspector</div>
                 ${sel ? `
-                  <div class="grid grid-cols-2 gap-2">
+                  <div class="grid grid-cols-2 gap-1.5">
                     <label class="block">X <input data-insp="x" type="number" value="${sel.x}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
                     <label class="block">Y <input data-insp="y" type="number" value="${sel.y}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
                     <label class="block">W <input data-insp="w" type="number" value="${sel.w}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
                     <label class="block">H <input data-insp="h" type="number" value="${sel.h}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
                   </div>
                   <label class="block">Text <input data-insp="text" type="text" value="${esc(sel.text)}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
-                  <div class="grid grid-cols-2 gap-2">
+                  <div class="grid grid-cols-2 gap-1.5">
                     <label class="block">Fill <input data-insp="fill" type="text" value="${esc(sel.fill)}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border font-mono" /></label>
                     <label class="block">Textfarbe <input data-insp="color" type="text" value="${esc(sel.color)}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border font-mono" /></label>
                   </div>
-                  <label class="block">Radius (px) <input data-insp="radius" type="number" value="${sel.radius}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
-                  <label class="block">Ziel-Screen (Hotspot/Button)
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <label class="block">Border Farbe <input data-insp="borderColor" type="text" value="${esc(sel.borderColor || '')}" placeholder="#475569" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border font-mono" /></label>
+                    <label class="block">Border (px) <input data-insp="borderWidth" type="number" min="0" max="20" value="${sel.borderWidth || 0}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <label class="block">Radius (px) <input data-insp="radius" type="number" min="0" value="${sel.radius}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
+                    <label class="block">Font (px) <input data-insp="fontSize" type="number" min="8" max="72" value="${sel.fontSize || 13}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <label class="block">Ausrichtung
+                      <select data-insp="textAlign" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border">
+                        <option value="left" ${sel.textAlign === 'left' ? 'selected' : ''}>Links</option>
+                        <option value="center" ${!sel.textAlign || sel.textAlign === 'center' ? 'selected' : ''}>Zentriert</option>
+                        <option value="right" ${sel.textAlign === 'right' ? 'selected' : ''}>Rechts</option>
+                      </select>
+                    </label>
+                    <label class="block">Deckkraft (%) <input data-insp="opacity" type="number" min="0" max="100" value="${sel.opacity ?? 100}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
+                  </div>
+                  <div class="flex items-center gap-3 pt-1">
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input data-insp-chk="bold" type="checkbox" ${sel.bold !== false ? 'checked' : ''} /> Fett</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer"><input data-insp-chk="shadow" type="checkbox" ${sel.shadow ? 'checked' : ''} /> Schatten</label>
+                  </div>
+                  <label class="block">Ziel-Screen (Prototyp)
                     <select data-insp="targetScreen" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border">
                       <option value="">— Kein Link —</option>
                       ${project.screens.map(s => `<option value="${s.id}" ${sel.targetScreen === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
                     </select>
                   </label>
                   <div class="grid grid-cols-2 gap-1.5 pt-1">
-                    <button type="button" id="mci-el-up" class="px-2 py-1 rounded border border-ide-border hover:text-white">Ebene ↑</button>
-                    <button type="button" id="mci-el-down" class="px-2 py-1 rounded border border-ide-border hover:text-white">Ebene ↓</button>
                     <button type="button" id="mci-el-dup" class="px-2 py-1 rounded border border-ide-border hover:text-white">Duplizieren</button>
                     <button type="button" id="mci-el-del" class="px-2 py-1 rounded border border-red-500/40 text-red-300 hover:bg-red-500/15">Löschen</button>
                   </div>
-                ` : `<div class="text-ide-muted text-xs">Wähle ein Element auf dem Canvas aus, um es zu bearbeiten.</div>`}
+                ` : `<div class="text-ide-muted text-xs">Wähle ein Element auf dem Canvas oder in der Ebenen-Liste aus.</div>`}
               </div>
             </div>
           </div>
@@ -359,20 +569,39 @@
 
     root.querySelectorAll('[data-mci-device]').forEach(btn => {
       btn.addEventListener('click', () => {
+        pushHistory();
         project.device = btn.dataset.mciDevice;
         saveProject();
         renderStudio();
       });
     });
 
-    const playBtn = root.querySelector('#mci-play-toggle');
-    if (playBtn) {
-      playBtn.addEventListener('click', () => {
-        playMode = !playMode;
-        if (playMode) selectedId = null;
-        renderStudio();
-      });
-    }
+    root.querySelector('#mci-undo')?.addEventListener('click', undo);
+    root.querySelector('#mci-redo')?.addEventListener('click', redo);
+    root.querySelector('#mci-zoom-out')?.addEventListener('click', () => {
+      zoom = Math.max(0.5, Math.round((zoom - 0.1) * 10) / 10);
+      renderStudio();
+    });
+    root.querySelector('#mci-zoom-in')?.addEventListener('click', () => {
+      zoom = Math.min(1.5, Math.round((zoom + 0.1) * 10) / 10);
+      renderStudio();
+    });
+    root.querySelector('#mci-snap-toggle')?.addEventListener('click', () => {
+      snapToGrid = !snapToGrid;
+      renderStudio();
+    });
+    root.querySelector('#mci-grid-toggle')?.addEventListener('click', () => {
+      showGrid = !showGrid;
+      renderStudio();
+    });
+    root.querySelector('#mci-play-toggle')?.addEventListener('click', () => {
+      playMode = !playMode;
+      if (playMode) selectedId = null;
+      renderStudio();
+    });
+    root.querySelector('#mci-gemini-btn')?.addEventListener('click', () => {
+      window.GeminiBridge?.open('studio');
+    });
 
     root.querySelectorAll('[data-mci-screen]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -383,53 +612,102 @@
       });
     });
 
-    const addScrBtn = root.querySelector('#mci-add-screen');
-    if (addScrBtn) {
-      addScrBtn.addEventListener('click', () => {
-        const idx = project.screens.length + 1;
-        project.screens.push({ id: uid('scr'), name: `Screen ${idx}`, elements: [] });
-        project.activeScreenIdx = project.screens.length - 1;
-        selectedId = null;
-        saveProject();
-        renderStudio();
-      });
-    }
+    root.querySelector('#mci-add-screen')?.addEventListener('click', () => {
+      pushHistory();
+      const idx = project.screens.length + 1;
+      project.screens.push({ id: uid('scr'), name: `Screen ${idx}`, elements: [] });
+      project.activeScreenIdx = project.screens.length - 1;
+      selectedId = null;
+      saveProject();
+      renderStudio();
+    });
+
+    root.querySelectorAll('[data-mci-tpl]').forEach(btn => {
+      btn.addEventListener('click', () => applyTemplate(btn.dataset.mciTpl));
+    });
 
     root.querySelectorAll('[data-mci-add]').forEach(btn => {
       btn.addEventListener('click', () => addElement(btn.dataset.mciAdd));
     });
 
-    const svgBtn = root.querySelector('#mci-exp-svg');
-    if (svgBtn) svgBtn.addEventListener('click', exportSvg);
-    const pngBtn = root.querySelector('#mci-exp-png');
-    if (pngBtn) pngBtn.addEventListener('click', exportPng);
-    const htmlBtn = root.querySelector('#mci-exp-html');
-    if (htmlBtn) htmlBtn.addEventListener('click', exportHtml);
-    const jsonBtn = root.querySelector('#mci-exp-json');
-    if (jsonBtn) jsonBtn.addEventListener('click', exportJson);
-
-    const impInput = root.querySelector('#mci-imp-json');
-    if (impInput) {
-      impInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result));
-            if (parsed && Array.isArray(parsed.screens) && parsed.screens.length > 0) {
-              project = parsed;
-              selectedId = null;
-              saveProject();
-              renderStudio();
-            }
-          } catch (_) {}
-        };
-        reader.readAsText(file);
+    // Layers panel
+    root.querySelectorAll('[data-layer-sel]').forEach(row => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        selectedId = row.dataset.layerSel;
+        renderStudio();
       });
-    }
+    });
+    root.querySelectorAll('[data-layer-eye]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const el = findElement(btn.dataset.layerEye);
+        if (!el) return;
+        pushHistory();
+        el.hidden = !el.hidden;
+        saveProject();
+        renderStudio();
+      });
+    });
+    root.querySelectorAll('[data-layer-lock]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const el = findElement(btn.dataset.layerLock);
+        if (!el) return;
+        pushHistory();
+        el.locked = !el.locked;
+        saveProject();
+        renderStudio();
+      });
+    });
+    root.querySelectorAll('[data-layer-up]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const els = currentScreen().elements;
+        const idx = els.findIndex(e => e.id === btn.dataset.layerUp);
+        if (idx >= 0 && idx < els.length - 1) {
+          pushHistory();
+          [els[idx], els[idx + 1]] = [els[idx + 1], els[idx]];
+          saveProject();
+          renderStudio();
+        }
+      });
+    });
+    root.querySelectorAll('[data-layer-down]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const els = currentScreen().elements;
+        const idx = els.findIndex(e => e.id === btn.dataset.layerDown);
+        if (idx > 0) {
+          pushHistory();
+          [els[idx], els[idx - 1]] = [els[idx - 1], els[idx]];
+          saveProject();
+          renderStudio();
+        }
+      });
+    });
 
-    // Canvas interaction (Play mode hotspot navigation OR Edit mode drag/resize)
+    root.querySelector('#mci-exp-svg')?.addEventListener('click', exportSvg);
+    root.querySelector('#mci-exp-png')?.addEventListener('click', exportPng);
+    root.querySelector('#mci-exp-html')?.addEventListener('click', exportHtml);
+    root.querySelector('#mci-exp-json')?.addEventListener('click', exportJson);
+
+    root.querySelector('#mci-imp-json')?.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (parsed && Array.isArray(parsed.screens) && parsed.screens.length > 0) {
+            pushHistory();
+            project = parsed;
+            selectedId = null;
+            saveProject();
+            renderStudio();
+          }
+        } catch (_) {}
+      };
+      reader.readAsText(file);
+    });
+
+    // Canvas interaction
     const canvas = root.querySelector('#mci-canvas');
     if (canvas) {
       canvas.addEventListener('mousedown', (e) => {
@@ -437,8 +715,19 @@
         if (resizeHandle && !playMode) {
           e.stopPropagation();
           const el = findElement(resizeHandle.dataset.mciResize);
-          if (!el) return;
-          dragState = { mode: 'resize', el, startX: e.clientX, startY: e.clientY, origW: el.w, origH: el.h };
+          if (!el || el.locked) return;
+          pushHistory();
+          dragState = {
+            mode: 'resize',
+            dir: resizeHandle.dataset.dir || 'se',
+            el,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: el.x,
+            origY: el.y,
+            origW: el.w,
+            origH: el.h
+          };
           return;
         }
         const elNode = e.target.closest('[data-mci-el]');
@@ -464,7 +753,10 @@
         }
 
         selectedId = el.id;
-        dragState = { mode: 'move', el, startX: e.clientX, startY: e.clientY, origX: el.x, origY: el.y };
+        if (!el.locked) {
+          pushHistory();
+          dragState = { mode: 'move', el, startX: e.clientX, startY: e.clientY, origX: el.x, origY: el.y };
+        }
         renderStudio();
       });
     }
@@ -475,90 +767,84 @@
         const el = findElement(selectedId);
         if (!el) return;
         const key = inp.dataset.insp;
-        el[key] = ['x', 'y', 'w', 'h', 'radius'].includes(key) ? Number(inp.value) || 0 : inp.value;
+        el[key] = ['x', 'y', 'w', 'h', 'radius', 'borderWidth', 'fontSize', 'opacity'].includes(key)
+          ? Number(inp.value) || 0
+          : inp.value;
         saveProject();
-        const node = root.querySelector(`[data-mci-el="${el.id}"]`);
-        if (node) {
-          node.style.left = `${el.x}px`;
-          node.style.top = `${el.y}px`;
-          node.style.width = `${el.w}px`;
-          node.style.height = `${el.h}px`;
-          node.style.background = el.fill;
-          node.style.color = el.color;
-          node.style.borderRadius = `${el.radius}px`;
-          if (key === 'text') node.firstChild.textContent = el.text;
-        }
+        renderStudio();
       });
     });
 
-    const delBtn = root.querySelector('#mci-el-del');
-    if (delBtn) {
-      delBtn.addEventListener('click', () => {
-        const scr = currentScreen();
-        scr.elements = scr.elements.filter(e => e.id !== selectedId);
-        selectedId = null;
-        saveProject();
-        renderStudio();
-      });
-    }
-
-    const dupBtn = root.querySelector('#mci-el-dup');
-    if (dupBtn) {
-      dupBtn.addEventListener('click', () => {
+    root.querySelectorAll('[data-insp-chk]').forEach(chk => {
+      chk.addEventListener('change', () => {
         const el = findElement(selectedId);
         if (!el) return;
-        const copy = { ...el, id: uid('el'), x: el.x + 16, y: el.y + 16 };
-        currentScreen().elements.push(copy);
-        selectedId = copy.id;
+        pushHistory();
+        el[chk.dataset.inspChk] = chk.checked;
         saveProject();
         renderStudio();
       });
-    }
+    });
 
-    const upBtn = root.querySelector('#mci-el-up');
-    if (upBtn) {
-      upBtn.addEventListener('click', () => {
-        const els = currentScreen().elements;
-        const idx = els.findIndex(e => e.id === selectedId);
-        if (idx >= 0 && idx < els.length - 1) {
-          [els[idx], els[idx + 1]] = [els[idx + 1], els[idx]];
-          saveProject();
-          renderStudio();
-        }
-      });
-    }
+    root.querySelector('#mci-el-del')?.addEventListener('click', () => {
+      if (!selectedId) return;
+      pushHistory();
+      const scr = currentScreen();
+      scr.elements = scr.elements.filter(e => e.id !== selectedId);
+      selectedId = null;
+      saveProject();
+      renderStudio();
+    });
 
-    const downBtn = root.querySelector('#mci-el-down');
-    if (downBtn) {
-      downBtn.addEventListener('click', () => {
-        const els = currentScreen().elements;
-        const idx = els.findIndex(e => e.id === selectedId);
-        if (idx > 0) {
-          [els[idx], els[idx - 1]] = [els[idx - 1], els[idx]];
-          saveProject();
-          renderStudio();
-        }
-      });
-    }
+    root.querySelector('#mci-el-dup')?.addEventListener('click', () => {
+      const el = findElement(selectedId);
+      if (!el) return;
+      pushHistory();
+      const copy = { ...el, id: uid('el'), x: el.x + 16, y: el.y + 16 };
+      currentScreen().elements.push(copy);
+      selectedId = copy.id;
+      saveProject();
+      renderStudio();
+    });
   }
 
   window.addEventListener('mousemove', (e) => {
     if (!dragState) return;
-    const dx = e.clientX - dragState.startX;
-    const dy = e.clientY - dragState.startY;
+    const dx = (e.clientX - dragState.startX) / zoom;
+    const dy = (e.clientY - dragState.startY) / zoom;
+    const el = dragState.el;
     if (dragState.mode === 'move') {
-      dragState.el.x = Math.max(0, Math.round(dragState.origX + dx));
-      dragState.el.y = Math.max(0, Math.round(dragState.origY + dy));
+      el.x = Math.max(0, snap(dragState.origX + dx));
+      el.y = Math.max(0, snap(dragState.origY + dy));
     } else if (dragState.mode === 'resize') {
-      dragState.el.w = Math.max(24, Math.round(dragState.origW + dx));
-      dragState.el.h = Math.max(24, Math.round(dragState.origH + dy));
+      const dir = dragState.dir;
+      let newX = dragState.origX;
+      let newY = dragState.origY;
+      let newW = dragState.origW;
+      let newH = dragState.origH;
+      if (dir.includes('e')) newW = Math.max(16, snap(dragState.origW + dx));
+      if (dir.includes('s')) newH = Math.max(4, snap(dragState.origH + dy));
+      if (dir.includes('w')) {
+        const d = snap(dx);
+        newW = Math.max(16, dragState.origW - d);
+        newX = dragState.origX + (dragState.origW - newW);
+      }
+      if (dir.includes('n')) {
+        const d = snap(dy);
+        newH = Math.max(4, dragState.origH - d);
+        newY = dragState.origY + (dragState.origH - newH);
+      }
+      el.x = Math.max(0, newX);
+      el.y = Math.max(0, newY);
+      el.w = newW;
+      el.h = newH;
     }
-    const node = document.querySelector(`[data-mci-el="${dragState.el.id}"]`);
+    const node = document.querySelector(`[data-mci-el="${el.id}"]`);
     if (node) {
-      node.style.left = `${dragState.el.x}px`;
-      node.style.top = `${dragState.el.y}px`;
-      node.style.width = `${dragState.el.w}px`;
-      node.style.height = `${dragState.el.h}px`;
+      node.style.left = `${el.x}px`;
+      node.style.top = `${el.y}px`;
+      node.style.width = `${el.w}px`;
+      node.style.height = `${el.h}px`;
     }
   });
 
@@ -570,10 +856,125 @@
     }
   });
 
+  window.addEventListener('keydown', (e) => {
+    if (activeTab !== 'offline' || playMode) return;
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    const root = document.getElementById(hostContainerId);
+    if (!root || root.offsetParent === null) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      undo();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      redo();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && selectedId) {
+      e.preventDefault();
+      const el = findElement(selectedId);
+      if (el) {
+        pushHistory();
+        const copy = { ...el, id: uid('el'), x: el.x + 16, y: el.y + 16 };
+        currentScreen().elements.push(copy);
+        selectedId = copy.id;
+        saveProject();
+        renderStudio();
+      }
+      return;
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
+      e.preventDefault();
+      pushHistory();
+      const scr = currentScreen();
+      scr.elements = scr.elements.filter(el => el.id !== selectedId);
+      selectedId = null;
+      saveProject();
+      renderStudio();
+      return;
+    }
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && selectedId) {
+      const el = findElement(selectedId);
+      if (!el || el.locked) return;
+      e.preventDefault();
+      const step = e.shiftKey ? 8 : 1;
+      if (e.key === 'ArrowUp') el.y = Math.max(0, el.y - step);
+      if (e.key === 'ArrowDown') el.y += step;
+      if (e.key === 'ArrowLeft') el.x = Math.max(0, el.x - step);
+      if (e.key === 'ArrowRight') el.x += step;
+      saveProject();
+      renderStudio();
+    }
+  });
+
+  function getStudioContext() {
+    const scr = currentScreen();
+    return {
+      device: project.device,
+      activeScreenIdx: project.activeScreenIdx,
+      activeScreen: { id: scr.id, name: scr.name, elementCount: scr.elements.length },
+      screens: project.screens.map(s => ({ id: s.id, name: s.name, elementCount: s.elements.length })),
+      elements: scr.elements
+    };
+  }
+
+  function applyAiActions(actions) {
+    if (!Array.isArray(actions)) return { applied: 0 };
+    pushHistory();
+    let applied = 0;
+    for (const act of actions) {
+      if (!act || !act.type) continue;
+      if (act.type === 'addScreen') {
+        const scr = { id: uid('scr'), name: act.name || `Screen ${project.screens.length + 1}`, elements: [] };
+        project.screens.push(scr);
+        project.activeScreenIdx = project.screens.length - 1;
+        applied++;
+      } else if (act.type === 'addElement') {
+        const scr = currentScreen();
+        const d = COMPONENT_DEFAULTS[act.elementType || 'card'] || COMPONENT_DEFAULTS.card;
+        scr.elements.push(defaultElementProps({ ...d, type: act.elementType || 'card', ...(act.props || {}) }));
+        applied++;
+      } else if (act.type === 'updateElement') {
+        const scr = currentScreen();
+        const el = scr.elements.find(e => e.id === act.id) || scr.elements[scr.elements.length - 1];
+        if (el && act.props) {
+          Object.assign(el, act.props);
+          applied++;
+        }
+      } else if (act.type === 'deleteElement') {
+        const scr = currentScreen();
+        scr.elements = scr.elements.filter(e => e.id !== act.id);
+        if (selectedId === act.id) selectedId = null;
+        applied++;
+      } else if (act.type === 'applyTemplate') {
+        applyTemplate(act.template || 'Dashboard');
+        applied++;
+      } else if (act.type === 'applyTheme') {
+        const accent = act.accent || '#ec4899';
+        const secondary = act.secondary || '#22d3ee';
+        currentScreen().elements.forEach(el => {
+          if (el.type === 'button' || el.type === 'badge' || el.type === 'toggle') el.fill = accent;
+          if (el.type === 'hotspot') { el.color = secondary; el.borderColor = secondary; }
+        });
+        applied++;
+      }
+    }
+    saveProject();
+    renderStudio();
+    return { applied };
+  }
+
   function render(containerId) {
     hostContainerId = containerId;
     renderStudio();
   }
 
-  window.MciFigmaStudio = { render };
+  window.MciFigmaStudio = {
+    render,
+    getStudioContext,
+    applyAiActions
+  };
 })();

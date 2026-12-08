@@ -21,7 +21,7 @@
       name: 'Freie Wahl (Leer)',
       topic: 'Eigenes Mathe-Projekt frei definieren',
       cards: [
-        { id: 'c1', x: 100, y: 90, cat: 'note', title: 'Projektidee & Ziel', text: 'Hier Thema, Fragestellung und Abgabetermin festhalten.\nDoppelklick auf das Board erstellt neue Karten!', tags: ['Start'], checklist: [] },
+        { id: 'c1', x: 2875, y: 1935, cat: 'note', title: 'Projektidee & Ziel', text: 'Hier Thema, Fragestellung und Abgabetermin festhalten.\nDoppelklick auf das Board erstellt neue Karten!', tags: ['Start'], checklist: [] },
       ],
       links: [],
     },
@@ -29,11 +29,11 @@
       name: 'RSA & Kryptographie',
       topic: 'Asymmetrische Verschlüsselung mit Primzahlen & Modulo-Arithmetik',
       cards: [
-        { id: 'c1', x: 60,  y: 70,  cat: 'note',     title: '1. Projektziel: RSA verstehen', text: 'Schlüsselerzeugung, Ver- und Entschlüsselung an einem konkreten Beispiel zeigen.', tags: ['Ziel', 'Krypto'], checklist: [] },
-        { id: 'c2', x: 360, y: 60,  cat: 'formula',  title: 'Euler-Phi & Modul', text: 'n = p · q\nφ(n) = (p - 1)(q - 1)\ne · d ≡ 1 (mod φ(n))', tags: ['Modulo', 'Zahlentheorie'], checklist: [] },
-        { id: 'c3', x: 670, y: 70,  cat: 'formula',  title: 'Ver- & Entschlüsselung', text: 'c ≡ m^e (mod n)\nm ≡ c^d (mod n)\nSchnelle modulare Exponentiation (Square & Multiply)', tags: ['Algorithmus'], checklist: [] },
-        { id: 'c4', x: 200, y: 310, cat: 'source',   title: 'Vorlesung Modulo & Gruppen', text: 'Prof. Zimmer — Skript Teil Algebra, Euklidischer Algorithmus & Inverses.', tags: ['Skript'], checklist: [] },
-        { id: 'c5', x: 520, y: 310, cat: 'task',     title: 'Meilensteine Ausarbeitung', text: '', tags: ['Plan'], checklist: [
+        { id: 'c1', x: 2660, y: 1770, cat: 'note',     title: '1. Projektziel: RSA verstehen', text: 'Schlüsselerzeugung, Ver- und Entschlüsselung an einem konkreten Beispiel zeigen.', tags: ['Ziel', 'Krypto'], checklist: [] },
+        { id: 'c2', x: 2960, y: 1760, cat: 'formula',  title: 'Euler-Phi & Modul', text: 'n = p · q\nφ(n) = (p - 1)(q - 1)\ne · d ≡ 1 (mod φ(n))', tags: ['Modulo', 'Zahlentheorie'], checklist: [] },
+        { id: 'c3', x: 3270, y: 1770, cat: 'formula',  title: 'Ver- & Entschlüsselung', text: 'c ≡ m^e (mod n)\nm ≡ c^d (mod n)\nSchnelle modulare Exponentiation (Square & Multiply)', tags: ['Algorithmus'], checklist: [] },
+        { id: 'c4', x: 2800, y: 2010, cat: 'source',   title: 'Vorlesung Modulo & Gruppen', text: 'Prof. Zimmer — Skript Teil Algebra, Euklidischer Algorithmus & Inverses.', tags: ['Skript'], checklist: [] },
+        { id: 'c5', x: 3120, y: 2010, cat: 'task',     title: 'Meilensteine Ausarbeitung', text: '', tags: ['Plan'], checklist: [
           { text: 'Zwei Primzahlen p, q wählen', done: true },
           { text: 'Inverses d mit erw. Euklid berechnen', done: false },
           { text: 'Vortrag / Handout finalisieren', done: false },
@@ -50,10 +50,10 @@
       name: 'Graphentheorie & Dijkstra',
       topic: 'Kürzeste Wege, Adjazenzmatrizen & Anwendung auf Routenplanung',
       cards: [
-        { id: 'c1', x: 80,  y: 80,  cat: 'note',     title: 'Fragestellung', text: 'Wie findet Dijkstra den kürzesten Pfad in gewichteten Graphen ohne negative Kanten?', tags: ['Graphen'], checklist: [] },
-        { id: 'c2', x: 380, y: 70,  cat: 'formula',  title: 'Adjazenzmatrix A^k', text: 'Eintrag (i, j) in A^k zählt die Wege der Länge k von Knoten i nach j.', tags: ['Matrix'], checklist: [] },
-        { id: 'c3', x: 680, y: 90,  cat: 'question', title: 'Offene Frage: Negative Kanten?', text: 'Warum versagt Dijkstra bei negativen Kantengewichten? (Vergleich Bellman-Ford)', tags: ['Vergleich'], checklist: [] },
-        { id: 'c4', x: 380, y: 310, cat: 'task',     title: 'Beispielgraph durchrechnen', text: '', tags: ['Praxis'], checklist: [
+        { id: 'c1', x: 2680, y: 1780, cat: 'note',     title: 'Fragestellung', text: 'Wie findet Dijkstra den kürzesten Pfad in gewichteten Graphen ohne negative Kanten?', tags: ['Graphen'], checklist: [] },
+        { id: 'c2', x: 2980, y: 1770, cat: 'formula',  title: 'Adjazenzmatrix A^k', text: 'Eintrag (i, j) in A^k zählt die Wege der Länge k von Knoten i nach j.', tags: ['Matrix'], checklist: [] },
+        { id: 'c3', x: 3280, y: 1790, cat: 'question', title: 'Offene Frage: Negative Kanten?', text: 'Warum versagt Dijkstra bei negativen Kantengewichten? (Vergleich Bellman-Ford)', tags: ['Vergleich'], checklist: [] },
+        { id: 'c4', x: 2980, y: 2010, cat: 'task',     title: 'Beispielgraph durchrechnen', text: '', tags: ['Praxis'], checklist: [
           { text: '6-Knoten-Graph modellieren', done: true },
           { text: 'Distanz-Tabelle Schritt für Schritt', done: false },
         ] },
@@ -68,9 +68,9 @@
       name: 'Kombinatorik & Spieltheorie',
       topic: 'Zählprinzipien, Binomialkoeffizienten & Wahrscheinlichkeiten',
       cards: [
-        { id: 'c1', x: 80,  y: 80,  cat: 'formula',  title: '4 Fälle der Kombinatorik', text: 'Mit/ohne Zurücklegen × mit/ohne Reihenfolge:\nn^k, n!/(n-k)!, (n+k-1 über k), (n über k)', tags: ['Formelsammlung'], checklist: [] },
-        { id: 'c2', x: 400, y: 80,  cat: 'note',     title: 'Anwendungsbeispiel', text: 'Passwort-Komplexität oder Lotto / Kartenspiel analysieren.', tags: ['Praxis'], checklist: [] },
-        { id: 'c3', x: 240, y: 300, cat: 'source',   title: 'Übungsblatt Kombinatorik', text: 'Aufgaben zu Urnenmodellen & Schubfachprinzip.', tags: ['Übung'], checklist: [] },
+        { id: 'c1', x: 2680, y: 1780, cat: 'formula',  title: '4 Fälle der Kombinatorik', text: 'Mit/ohne Zurücklegen × mit/ohne Reihenfolge:\nn^k, n!/(n-k)!, (n+k-1 über k), (n über k)', tags: ['Formelsammlung'], checklist: [] },
+        { id: 'c2', x: 3000, y: 1780, cat: 'note',     title: 'Anwendungsbeispiel', text: 'Passwort-Komplexität oder Lotto / Kartenspiel analysieren.', tags: ['Praxis'], checklist: [] },
+        { id: 'c3', x: 2840, y: 2000, cat: 'source',   title: 'Übungsblatt Kombinatorik', text: 'Aufgaben zu Urnenmodellen & Schubfachprinzip.', tags: ['Übung'], checklist: [] },
       ],
       links: [
         { id: 'l1', from: 'c1', to: 'c2', label: 'angewendet auf' },
@@ -81,9 +81,9 @@
       name: 'Markov-Ketten & Matrizen',
       topic: 'Übergangsmatrizen, stationäre Verteilungen & Eigenvektoren',
       cards: [
-        { id: 'c1', x: 70,  y: 80,  cat: 'formula',  title: 'Übergangsmatrix P', text: 'Zeilen-/Spaltensumme = 1\nv_{n+1} = P · v_n\nStationär: P · v = v', tags: ['LinAlg'], checklist: [] },
-        { id: 'c2', x: 390, y: 80,  cat: 'note',     title: 'Praxisbeispiel: PageRank / Wetter', text: 'Zustandsübergänge als gerichteter Graph + Matrix darstellen.', tags: ['Modell'], checklist: [] },
-        { id: 'c3', x: 230, y: 300, cat: 'task',     title: 'Checkliste', text: '', tags: ['Todo'], checklist: [
+        { id: 'c1', x: 2670, y: 1780, cat: 'formula',  title: 'Übergangsmatrix P', text: 'Zeilen-/Spaltensumme = 1\nv_{n+1} = P · v_n\nStationär: P · v = v', tags: ['LinAlg'], checklist: [] },
+        { id: 'c2', x: 2990, y: 1780, cat: 'note',     title: 'Praxisbeispiel: PageRank / Wetter', text: 'Zustandsübergänge als gerichteter Graph + Matrix darstellen.', tags: ['Modell'], checklist: [] },
+        { id: 'c3', x: 2830, y: 2000, cat: 'task',     title: 'Checkliste', text: '', tags: ['Todo'], checklist: [
           { text: 'Übergangsgraph zeichnen', done: false },
           { text: 'P^2 und Fixvektor berechnen', done: false },
         ] },
@@ -100,7 +100,7 @@
       name: 'Freie Wahl (Leer)',
       topic: 'Eigenes MCI- / UX-Projekt frei definieren',
       cards: [
-        { id: 'c1', x: 100, y: 90, cat: 'note', title: 'Projektidee & Nutzungskontext', text: 'Hier UX-Fragestellung, Zielgruppe (Personas) und Projektziele festhalten.\nDoppelklick auf das Board erstellt neue Karten!', tags: ['Start', 'UX'], checklist: [] },
+        { id: 'c1', x: 2875, y: 1935, cat: 'note', title: 'Projektidee & Nutzungskontext', text: 'Hier UX-Fragestellung, Zielgruppe (Personas) und Projektziele festhalten.\nDoppelklick auf das Board erstellt neue Karten!', tags: ['Start', 'UX'], checklist: [] },
       ],
       links: [],
     },
@@ -108,11 +108,11 @@
       name: 'Usability-Evaluation & Thinking Aloud',
       topic: 'Nutzerstudie nach ISO 9241-11, Thinking Aloud (5 TN), SUS & UEQ',
       cards: [
-        { id: 'c1', x: 60,  y: 70,  cat: 'note',     title: '1. Evaluationsziel & Kontext', text: 'System, Zielgruppe und typische Nutzungsszenarien nach ISO 9241-11 (Effektivität, Effizienz, Zufriedenheit) festlegen.', tags: ['ISO 9241-11', 'Research'], checklist: [] },
-        { id: 'c2', x: 360, y: 60,  cat: 'question', title: 'Thinking-Aloud-Leitfaden', text: '3–5 realistische Aufgaben ohne Suggestivhinweise formulieren.\nModerator-Regel: „Shut up and let them do the talking“ (CTA/RTA).', tags: ['Thinking Aloud', '5 TN'], checklist: [] },
-        { id: 'c3', x: 670, y: 70,  cat: 'formula',  title: 'SUS & UEQ Auswertung', text: 'SUS-Score = (Σ(Pos−1) + Σ(5−Neg)) × 2,5\nBenchmark: Ø ≈ 68 Punkte\nUEQ: 6 Skalen (Attraktivität, Durchschaubarkeit, Effizienz, Steuerbarkeit, Stimulation, Originalität)', tags: ['Metriken', 'SUS'], checklist: [] },
-        { id: 'c4', x: 200, y: 310, cat: 'source',   title: 'Vorlesung & Übungen (Prof. Essig)', text: 'Üb 3–8: Affinity/Empathy Map, Fragebogen-Pretest (1–2 P.) & Usability-Testing (5 TN ≈ 85 % Probleme).', tags: ['Skript'], checklist: [] },
-        { id: 'c5', x: 520, y: 310, cat: 'task',     title: 'Meilensteine Evaluation', text: '', tags: ['Plan'], checklist: [
+        { id: 'c1', x: 2660, y: 1770, cat: 'note',     title: '1. Evaluationsziel & Kontext', text: 'System, Zielgruppe und typische Nutzungsszenarien nach ISO 9241-11 (Effektivität, Effizienz, Zufriedenheit) festlegen.', tags: ['ISO 9241-11', 'Research'], checklist: [] },
+        { id: 'c2', x: 2960, y: 1760, cat: 'question', title: 'Thinking-Aloud-Leitfaden', text: '3–5 realistische Aufgaben ohne Suggestivhinweise formulieren.\nModerator-Regel: „Shut up and let them do the talking“ (CTA/RTA).', tags: ['Thinking Aloud', '5 TN'], checklist: [] },
+        { id: 'c3', x: 3270, y: 1770, cat: 'formula',  title: 'SUS & UEQ Auswertung', text: 'SUS-Score = (Σ(Pos−1) + Σ(5−Neg)) × 2,5\nBenchmark: Ø ≈ 68 Punkte\nUEQ: 6 Skalen (Attraktivität, Durchschaubarkeit, Effizienz, Steuerbarkeit, Stimulation, Originalität)', tags: ['Metriken', 'SUS'], checklist: [] },
+        { id: 'c4', x: 2800, y: 2010, cat: 'source',   title: 'Vorlesung & Übungen (Prof. Essig)', text: 'Üb 3–8: Affinity/Empathy Map, Fragebogen-Pretest (1–2 P.) & Usability-Testing (5 TN ≈ 85 % Probleme).', tags: ['Skript'], checklist: [] },
+        { id: 'c5', x: 3120, y: 2010, cat: 'task',     title: 'Meilensteine Evaluation', text: '', tags: ['Plan'], checklist: [
           { text: 'Aufgaben-Leitfaden & Einverständnis erstellen', done: true },
           { text: 'Pretest mit 1–2 Personen durchführen', done: false },
           { text: '5 Thinking-Aloud-Sessions & SUS auswerten', done: false },
@@ -130,11 +130,11 @@
       name: 'Prototyping & WCAG-Audit',
       topic: 'Lo-Fi/Hi-Fi-Prototyp (Canva/Marvel/Figma), Nielsen-Heuristiken & WCAG 2.1 AA',
       cards: [
-        { id: 'c1', x: 60,  y: 70,  cat: 'note',     title: '1. Personas & Storyboard', text: 'Primär- & Sekundär-Persona (Alan Cooper) sowie Nutzungsszenario (Kontext → Handlung → Konsequenz inkl. Fehlerfälle).', tags: ['Personas', 'Storyboard'], checklist: [] },
-        { id: 'c2', x: 360, y: 60,  cat: 'file',     title: 'Lo-Fi → Hi-Fi Prototyp', text: 'Wireframes / Canva (390×844 px) → Marvel Hotspots („Hide hotspot hints“ aktivieren!) oder Figma Click-Dummy.', tags: ['Prototyping', 'Marvel'], checklist: [] },
-        { id: 'c3', x: 670, y: 70,  cat: 'formula',  title: 'WCAG 2.1 (POUR) & Heuristiken', text: 'POUR: Wahrnehmbar · Bedienbar · Verständlich · Robust\nAA-Kontrast: Text ≥ 4,5:1 | Groß ≥ 3:1\nRedundante Kodierung: Farbe + Icon + Text (8 % Männer farbfehlsichtig)', tags: ['WCAG', 'ISO 9241-110'], checklist: [] },
-        { id: 'c4', x: 200, y: 310, cat: 'question', title: 'Heuristische Prüfung (Nielsen)', text: 'Systemstatus sichtbar? Nutzerkontrolle/Undo? Konsistenz? Wiedererkennen statt Erinnern? Fehlervermeidung?', tags: ['Nielsen', 'Audit'], checklist: [] },
-        { id: 'c5', x: 520, y: 310, cat: 'task',     title: 'Checkliste Prototyp & Audit', text: '', tags: ['Todo'], checklist: [
+        { id: 'c1', x: 2660, y: 1770, cat: 'note',     title: '1. Personas & Storyboard', text: 'Primär- & Sekundär-Persona (Alan Cooper) sowie Nutzungsszenario (Kontext → Handlung → Konsequenz inkl. Fehlerfälle).', tags: ['Personas', 'Storyboard'], checklist: [] },
+        { id: 'c2', x: 2960, y: 1760, cat: 'file',     title: 'Lo-Fi → Hi-Fi Prototyp', text: 'Wireframes / Canva (390×844 px) → Marvel Hotspots („Hide hotspot hints“ aktivieren!) oder Figma Click-Dummy.', tags: ['Prototyping', 'Marvel'], checklist: [] },
+        { id: 'c3', x: 3270, y: 1770, cat: 'formula',  title: 'WCAG 2.1 (POUR) & Heuristiken', text: 'POUR: Wahrnehmbar · Bedienbar · Verständlich · Robust\nAA-Kontrast: Text ≥ 4,5:1 | Groß ≥ 3:1\nRedundante Kodierung: Farbe + Icon + Text (8 % Männer farbfehlsichtig)', tags: ['WCAG', 'ISO 9241-110'], checklist: [] },
+        { id: 'c4', x: 2800, y: 2010, cat: 'question', title: 'Heuristische Prüfung (Nielsen)', text: 'Systemstatus sichtbar? Nutzerkontrolle/Undo? Konsistenz? Wiedererkennen statt Erinnern? Fehlervermeidung?', tags: ['Nielsen', 'Audit'], checklist: [] },
+        { id: 'c5', x: 3120, y: 2010, cat: 'task',     title: 'Checkliste Prototyp & Audit', text: '', tags: ['Todo'], checklist: [
           { text: 'Screens & Klickpfade im Prototyp verknüpfen', done: false },
           { text: 'Kontrast- & Tastatur-Check (WCAG AA)', done: false },
           { text: 'Redesign-Iteration dokumentieren', done: false },
@@ -166,6 +166,10 @@
     },
   };
 
+  const STAGE_W = 6000;
+  const STAGE_H = 4000;
+  const LINK_COLORS = ['#2de2e6', '#ff4fa0', '#a78bfa', '#38ef7d', '#ffd166', '#ff9e64', '#60a5fa', '#f43f5e'];
+
   const state = {
     rootId: null,
     subjectId: 'mathe',
@@ -174,12 +178,14 @@
     activeBoardId: null,
     connectMode: false,
     connectFromId: null,
+    linking: null,
     search: '',
     filterCat: 'all',
     fullscreen: false,
     dragging: null,
     panning: null,
     editingCardId: null,
+    editingLinkId: null,
     pendingPos: null,
   };
 
@@ -228,9 +234,11 @@
     state.loadedKey = key;
     state.connectMode = false;
     state.connectFromId = null;
+    state.linking = null;
     state.dragging = null;
     state.panning = null;
     state.editingCardId = null;
+    state.editingLinkId = null;
     state.pendingPos = null;
     try {
       const raw = localStorage.getItem(key);
@@ -269,8 +277,8 @@
     }
     if (b) {
       b.zoom = b.zoom || 1;
-      b.panX = b.panX || 0;
-      b.panY = b.panY || 0;
+      if (typeof b.panX !== 'number') b.panX = null;
+      if (typeof b.panY !== 'number') b.panY = null;
       b.cards = b.cards || [];
       b.links = b.links || [];
     }
@@ -309,8 +317,9 @@
       title: customTitle || tpl.name,
       topic: tpl.topic || '',
       zoom: 1,
-      panX: 0,
-      panY: 0,
+      panX: null,
+      panY: null,
+      needsCenter: true,
       cards,
       links,
     };
@@ -379,6 +388,7 @@
             }">🔗 ${state.connectMode ? (state.connectFromId ? 'Zielkarte wählen...' : 'Startkarte wählen...') : 'Verbinden'}</button>
             <button onclick="MathePinnwand.autoLayout()" class="px-2.5 py-1.5 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white">⊞ Ordnen</button>
             <button onclick="MathePinnwand.centerView()" class="px-2.5 py-1.5 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white">⌖ Zentrieren</button>
+            <button onclick="window.GeminiBridge?.open('pinnwand')" class="px-2.5 py-1.5 rounded-xl bg-ide-purple/20 hover:bg-ide-purple/30 border border-ide-purple/45 text-xs font-bold text-ide-purple transition">✨ Gemini</button>
           </div>
 
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -411,16 +421,17 @@
         <div id="mp-canvas"
           class="relative w-full ${state.fullscreen ? 'flex-1' : 'h-[620px]'} rounded-2xl border border-ide-border overflow-hidden select-none cursor-grab active:cursor-grabbing"
           style="background-color:#0b0816; background-image: radial-gradient(rgba(159, 148, 189, 0.22) 1px, transparent 1px); background-size: 22px 22px;">
-          <div id="mp-stage" class="absolute inset-0 origin-top-left" style="transform: translate(${board.panX}px, ${board.panY}px) scale(${board.zoom}); width: 3200px; height: 2200px;">
-            <svg id="mp-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 3200 2200">
-              <defs>
-                <marker id="mp-arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <div id="mp-stage" class="absolute inset-0 origin-top-left" style="transform: translate(${board.panX || 0}px, ${board.panY || 0}px) scale(${board.zoom}); width: ${STAGE_W}px; height: ${STAGE_H}px;">
+            <svg id="mp-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 ${STAGE_W} ${STAGE_H}">
+              <defs id="mp-svg-defs">
+                <marker id="mp-arrow-default" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
                   <polygon points="0 0, 10 3.5, 0 7" fill="#2de2e6" />
                 </marker>
               </defs>
               <g id="mp-links-layer" class="pointer-events-auto"></g>
+              <path id="mp-link-preview" d="" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-dasharray="6 4" class="hidden pointer-events-none" />
             </svg>
-            <div id="mp-cards-layer" class="absolute inset-0"></div>
+            <div id="mp-cards-layer" class="absolute inset-0 pointer-events-none"></div>
           </div>
         </div>
       </div>
@@ -473,7 +484,47 @@
           </div>
         </div>
       </div>
+      <!-- Link Editor Modal -->
+      <div id="mp-link-modal" onclick="if(event.target===this) MathePinnwand.closeLinkModal();" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-ide-surface border border-ide-blue/50 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white">Verbindung bearbeiten</h3>
+            <button onclick="MathePinnwand.closeLinkModal()" class="w-8 h-8 rounded-lg bg-ide-hover text-ide-muted hover:text-white">✕</button>
+          </div>
+          <div class="text-xs">
+            <label class="block text-ide-muted mb-1">Beschriftung</label>
+            <input id="mp-l-label" type="text" placeholder="z.B. beweist, basiert auf..." class="w-full bg-ide-bg border border-ide-border rounded-xl px-3 py-2 text-white font-semibold" />
+          </div>
+          <div class="text-xs">
+            <label class="block text-ide-muted mb-1.5">Farbe</label>
+            <div class="flex items-center gap-2 flex-wrap">
+              ${LINK_COLORS.map(c => `<button type="button" data-link-swatch="${c}" onclick="MathePinnwand.selectLinkColor('${c}')" class="mp-link-swatch w-6 h-6 rounded-full border-2 border-transparent transition" style="background:${c}"></button>`).join('')}
+              <input id="mp-l-color" type="color" value="#2de2e6" oninput="MathePinnwand.selectLinkColor(this.value)" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 p-0" title="Eigene Farbe" />
+            </div>
+          </div>
+          <div class="text-xs">
+            <label class="block text-ide-muted mb-1.5">Linienstil</label>
+            <div class="flex items-center gap-2">
+              <button type="button" id="mp-l-solid" onclick="MathePinnwand.selectLinkStyle(false)" class="flex-1 py-1.5 rounded-xl border text-xs font-semibold transition">Durchgezogen</button>
+              <button type="button" id="mp-l-dashed" onclick="MathePinnwand.selectLinkStyle(true)" class="flex-1 py-1.5 rounded-xl border text-xs font-semibold transition">Gestrichelt</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            <button onclick="MathePinnwand.deleteLinkModal()" class="px-3.5 py-2 rounded-xl bg-ide-red/15 hover:bg-ide-red/25 border border-ide-red/35 text-xs font-bold text-ide-red">🗑 Löschen</button>
+            <div class="flex items-center gap-2">
+              <button onclick="MathePinnwand.closeLinkModal()" class="px-4 py-2 rounded-xl bg-ide-hover text-xs font-semibold text-white border border-ide-border">Abbrechen</button>
+              <button onclick="MathePinnwand.saveLinkModal()" class="px-4 py-2 rounded-xl bg-ide-blue text-[#0b0816] text-xs font-extrabold">Speichern</button>
+            </div>
+          </div>
+        </div>
+      </div>
     `;
+
+    if (board.panX == null || board.panY == null || board.needsCenter) {
+      centerOnCards(board);
+      delete board.needsCenter;
+      saveData();
+    }
 
     bindCanvasEvents();
     renderBoardContents();
@@ -515,10 +566,15 @@
         ? `<div class="flex flex-wrap gap-1 mt-2">${c.tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-black/35 text-[10px] font-mono text-ide-muted">#${esc(t)}</span>`).join('')}</div>`
         : '';
 
+      const portVis = state.connectMode ? 'opacity-100' : 'opacity-0 group-hover:opacity-100';
       return `
         <div data-card-id="${c.id}"
-          class="mp-card absolute w-[250px] rounded-2xl p-3.5 shadow-xl backdrop-blur-sm transition-opacity ${dimmed ? 'opacity-25' : 'opacity-100'} ${isConnectSrc ? 'ring-2 ring-ide-purple' : ''}"
+          class="mp-card pointer-events-auto group absolute w-[250px] rounded-2xl p-3.5 shadow-xl backdrop-blur-sm transition-opacity ${dimmed ? 'opacity-25' : 'opacity-100'} ${isConnectSrc ? 'ring-2 ring-ide-purple' : ''}"
           style="left:${c.x}px; top:${c.y}px; background:${cat.bg}; border:1.5px solid ${isConnectSrc ? '#ff5e9c' : cat.border}; cursor:${state.connectMode ? 'crosshair' : 'grab'};">
+          <div data-port="top" data-card-id="${c.id}" title="Ziehen zum Verbinden" class="mp-port ${portVis} transition-opacity absolute left-1/2 -top-1.5 -translate-x-1/2 w-3 h-3 rounded-full bg-ide-blue border-2 border-[#0b0816] cursor-crosshair z-10 hover:scale-125"></div>
+          <div data-port="right" data-card-id="${c.id}" title="Ziehen zum Verbinden" class="mp-port ${portVis} transition-opacity absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-ide-blue border-2 border-[#0b0816] cursor-crosshair z-10 hover:scale-125"></div>
+          <div data-port="bottom" data-card-id="${c.id}" title="Ziehen zum Verbinden" class="mp-port ${portVis} transition-opacity absolute left-1/2 -bottom-1.5 -translate-x-1/2 w-3 h-3 rounded-full bg-ide-blue border-2 border-[#0b0816] cursor-crosshair z-10 hover:scale-125"></div>
+          <div data-port="left" data-card-id="${c.id}" title="Ziehen zum Verbinden" class="mp-port ${portVis} transition-opacity absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-ide-blue border-2 border-[#0b0816] cursor-crosshair z-10 hover:scale-125"></div>
           <div class="flex items-center justify-between gap-1.5 mb-1.5">
             <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/35" style="color:${cat.color}">${cat.icon} ${cat.label}</span>
             <div class="flex items-center gap-1" onpointerdown="event.stopPropagation()">
@@ -539,34 +595,113 @@
     renderLinks();
   }
 
+  function getCardMetrics(c) {
+    const el = document.querySelector(`.mp-card[data-card-id="${c.id}"]`);
+    const w = el ? (el.offsetWidth || 256) : 256;
+    const h = el ? (el.offsetHeight || 130) : 130;
+    return {
+      cx: c.x + w / 2,
+      cy: c.y + h / 2,
+      w,
+      h,
+      ports: {
+        top:    { x: c.x + w / 2, y: c.y,         nx: 0,  ny: -1 },
+        right:  { x: c.x + w,     y: c.y + h / 2, nx: 1,  ny: 0 },
+        bottom: { x: c.x + w / 2, y: c.y + h,     nx: 0,  ny: 1 },
+        left:   { x: c.x,         y: c.y + h / 2, nx: -1, ny: 0 },
+      },
+    };
+  }
+
+  function colorMarkerId(color) {
+    return 'mp-arrow-' + String(color || '#2de2e6').replace(/[^a-zA-Z0-9]/g, '');
+  }
+
   function renderLinks() {
     const board = activeBoard();
     const layer = document.getElementById('mp-links-layer');
+    const defs = document.getElementById('mp-svg-defs');
     if (!layer || !board) return;
 
+    if (defs) {
+      const colors = new Set(['#2de2e6']);
+      board.links.forEach(l => colors.add(l.color || '#2de2e6'));
+      defs.innerHTML = Array.from(colors).map(col => `
+        <marker id="${colorMarkerId(col)}" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+          <polygon points="0 0, 10 3.5, 0 7" fill="${esc(col)}" />
+        </marker>`).join('');
+    }
+
     const cardMap = new Map(board.cards.map(c => [c.id, c]));
+    const metricsMap = new Map();
+    const metricsFor = (c) => {
+      if (!metricsMap.has(c.id)) metricsMap.set(c.id, getCardMetrics(c));
+      return metricsMap.get(c.id);
+    };
+
     layer.innerHTML = board.links.map(l => {
       const a = cardMap.get(l.from);
       const b = cardMap.get(l.to);
       if (!a || !b) return '';
-      const x1 = a.x + 125, y1 = a.y + 60;
-      const x2 = b.x + 125, y2 = b.y + 60;
-      const dx = Math.abs(x2 - x1) * 0.45 + 30;
-      const d = `M ${x1} ${y1} C ${x1 + (x2 >= x1 ? dx : -dx)} ${y1}, ${x2 - (x2 >= x1 ? dx : -dx)} ${y2}, ${x2} ${y2}`;
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const ma = metricsFor(a);
+      const mb = metricsFor(b);
+      const dx = mb.cx - ma.cx;
+      const dy = mb.cy - ma.cy;
+      let p1, p2;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        p1 = dx >= 0 ? ma.ports.right : ma.ports.left;
+        p2 = dx >= 0 ? mb.ports.left : mb.ports.right;
+      } else {
+        p1 = dy >= 0 ? ma.ports.bottom : ma.ports.top;
+        p2 = dy >= 0 ? mb.ports.top : mb.ports.bottom;
+      }
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const offset = Math.max(40, Math.min(180, dist * 0.4));
+      const cp1x = p1.x + p1.nx * offset;
+      const cp1y = p1.y + p1.ny * offset;
+      const cp2x = p2.x + p2.nx * offset;
+      const cp2y = p2.y + p2.ny * offset;
+      const d = `M ${p1.x} ${p1.y} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+      const mx = 0.125 * p1.x + 0.375 * cp1x + 0.375 * cp2x + 0.125 * p2.x;
+      const my = 0.125 * p1.y + 0.375 * cp1y + 0.375 * cp2y + 0.125 * p2.y;
+      const color = l.color || '#2de2e6';
+      const dashAttr = l.dashed ? 'stroke-dasharray="7 5"' : '';
 
       return `
-        <g class="cursor-pointer group" onclick="MathePinnwand.editLink('${l.id}')">
+        <g class="cursor-pointer group" ondblclick="event.stopPropagation(); MathePinnwand.openLinkModal('${l.id}')">
           <path d="${d}" fill="none" stroke="transparent" stroke-width="14" />
-          <path d="${d}" fill="none" stroke="#2de2e6" stroke-width="2" stroke-opacity="0.75" marker-end="url(#mp-arrow)" />
+          <path d="${d}" fill="none" stroke="${esc(color)}" stroke-width="2" stroke-opacity="0.85" ${dashAttr} marker-end="url(#${colorMarkerId(color)})" />
           ${l.label ? `
-            <rect x="${mx - l.label.length * 3.6 - 8}" y="${my - 10}" width="${l.label.length * 7.2 + 16}" height="20" rx="6" fill="#140f26" stroke="#2de2e6" stroke-opacity="0.5" />
+            <rect x="${mx - l.label.length * 3.6 - 8}" y="${my - 10}" width="${l.label.length * 7.2 + 16}" height="20" rx="6" fill="#140f26" stroke="${esc(color)}" stroke-opacity="0.6" />
             <text x="${mx}" y="${my + 4}" text-anchor="middle" fill="#f3effd" font-size="11" font-family="Inter, sans-serif">${esc(l.label)}</text>
           ` : `
-            <circle cx="${mx}" cy="${my}" r="5" fill="#140f26" stroke="#2de2e6" stroke-width="1.5" />
+            <circle cx="${mx}" cy="${my}" r="5" fill="#140f26" stroke="${esc(color)}" stroke-width="1.5" />
           `}
+          <circle class="mp-reattach-handle cursor-grab" data-reattach-link="${l.id}" data-reattach-end="from" cx="${p1.x}" cy="${p1.y}" r="5.5" fill="#140f26" stroke="${esc(color)}" stroke-width="2" />
+          <circle class="mp-reattach-handle cursor-grab" data-reattach-link="${l.id}" data-reattach-end="to" cx="${p2.x}" cy="${p2.y}" r="5.5" fill="#140f26" stroke="${esc(color)}" stroke-width="2" />
         </g>`;
     }).join('');
+  }
+
+  function clientToStage(canvas, board, clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left - board.panX) / board.zoom,
+      y: (clientY - rect.top - board.panY) / board.zoom,
+    };
+  }
+
+  function updateLinkPreview(fromCard, fromPortName, toX, toY) {
+    const preview = document.getElementById('mp-link-preview');
+    if (!preview || !fromCard) return;
+    const m = getCardMetrics(fromCard);
+    const p1 = m.ports[fromPortName] || { x: m.cx, y: m.cy, nx: 0, ny: 0 };
+    const dist = Math.hypot(toX - p1.x, toY - p1.y);
+    const offset = Math.max(40, Math.min(180, dist * 0.4));
+    const cp1x = p1.x + p1.nx * offset;
+    const cp1y = p1.y + p1.ny * offset;
+    preview.setAttribute('d', `M ${p1.x} ${p1.y} C ${cp1x} ${cp1y}, ${toX} ${toY}, ${toX} ${toY}`);
+    preview.classList.remove('hidden');
   }
 
   function bindCanvasEvents() {
@@ -574,10 +709,37 @@
     if (!canvas) return;
 
     canvas.onpointerdown = (e) => {
-      const cardEl = e.target.closest('.mp-card');
       const board = activeBoard();
       if (!board) return;
 
+      const portEl = e.target.closest('.mp-port');
+      if (portEl) {
+        e.stopPropagation();
+        const cid = portEl.dataset.cardId;
+        const port = portEl.dataset.port || 'right';
+        const pt = clientToStage(canvas, board, e.clientX, e.clientY);
+        state.linking = { mode: 'new', fromCardId: cid, fromPort: port, x: pt.x, y: pt.y };
+        canvas.setPointerCapture(e.pointerId);
+        updateLinkPreview(board.cards.find(c => c.id === cid), port, pt.x, pt.y);
+        return;
+      }
+
+      const reattachEl = e.target.closest('.mp-reattach-handle');
+      if (reattachEl) {
+        e.stopPropagation();
+        const linkId = reattachEl.dataset.reattachLink;
+        const end = reattachEl.dataset.reattachEnd;
+        const link = board.links.find(l => l.id === linkId);
+        if (!link) return;
+        const fixedCardId = end === 'from' ? link.to : link.from;
+        const pt = clientToStage(canvas, board, e.clientX, e.clientY);
+        state.linking = { mode: 'reattach', linkId, end, fixedCardId, x: pt.x, y: pt.y };
+        canvas.setPointerCapture(e.pointerId);
+        updateLinkPreview(board.cards.find(c => c.id === fixedCardId), 'right', pt.x, pt.y);
+        return;
+      }
+
+      const cardEl = e.target.closest('.mp-card');
       if (cardEl) {
         const cid = cardEl.dataset.cardId;
         if (state.connectMode) {
@@ -597,13 +759,18 @@
     canvas.onpointermove = (e) => {
       const board = activeBoard();
       if (!board) return;
-      if (state.dragging) {
+      if (state.linking) {
+        const pt = clientToStage(canvas, board, e.clientX, e.clientY);
+        const anchorId = state.linking.mode === 'new' ? state.linking.fromCardId : state.linking.fixedCardId;
+        const portName = state.linking.mode === 'new' ? state.linking.fromPort : 'right';
+        updateLinkPreview(board.cards.find(c => c.id === anchorId), portName, pt.x, pt.y);
+      } else if (state.dragging) {
         const dx = (e.clientX - state.dragging.startX) / board.zoom;
         const dy = (e.clientY - state.dragging.startY) / board.zoom;
         const card = board.cards.find(c => c.id === state.dragging.id);
         if (card) {
-          card.x = Math.max(0, Math.round(state.dragging.origX + dx));
-          card.y = Math.max(0, Math.round(state.dragging.origY + dy));
+          card.x = Math.min(5700, Math.max(40, Math.round(state.dragging.origX + dx)));
+          card.y = Math.min(3800, Math.max(40, Math.round(state.dragging.origY + dy)));
           const el = document.querySelector(`.mp-card[data-card-id="${card.id}"]`);
           if (el) { el.style.left = card.x + 'px'; el.style.top = card.y + 'px'; }
           renderLinks();
@@ -616,7 +783,28 @@
       }
     };
 
-    canvas.onpointerup = () => {
+    canvas.onpointerup = (e) => {
+      const board = activeBoard();
+      if (state.linking && board) {
+        const preview = document.getElementById('mp-link-preview');
+        if (preview) preview.classList.add('hidden');
+        const hitEl = document.elementFromPoint(e.clientX, e.clientY);
+        const targetCardEl = hitEl ? hitEl.closest('.mp-card') : null;
+        const targetId = targetCardEl ? targetCardEl.dataset.cardId : null;
+        if (state.linking.mode === 'new' && targetId && targetId !== state.linking.fromCardId) {
+          board.links.push({ id: uid('l'), from: state.linking.fromCardId, to: targetId, label: '', color: '#2de2e6', dashed: false });
+          saveData();
+          renderBoardContents();
+        } else if (state.linking.mode === 'reattach' && targetId && targetId !== state.linking.fixedCardId) {
+          const link = board.links.find(l => l.id === state.linking.linkId);
+          if (link) {
+            link[state.linking.end] = targetId;
+            saveData();
+            renderBoardContents();
+          }
+        }
+        state.linking = null;
+      }
       if (state.dragging || state.panning) {
         state.dragging = null;
         state.panning = null;
@@ -625,11 +813,11 @@
     };
 
     canvas.ondblclick = (e) => {
-      if (e.target.closest('.mp-card')) return;
-      const rect = canvas.getBoundingClientRect();
+      if (e.target.closest('.mp-card') || e.target.closest('#mp-links-layer')) return;
       const board = activeBoard();
-      const x = Math.max(20, Math.round((e.clientX - rect.left - board.panX) / board.zoom - 125));
-      const y = Math.max(20, Math.round((e.clientY - rect.top - board.panY) / board.zoom - 40));
+      const pt = clientToStage(canvas, board, e.clientX, e.clientY);
+      const x = Math.min(5700, Math.max(40, Math.round(pt.x - 125)));
+      const y = Math.min(3800, Math.max(40, Math.round(pt.y - 40)));
       state.pendingPos = { x, y };
       openCardModal(null);
     };
@@ -703,7 +891,19 @@
           if (fileObj) card.file = fileObj;
         }
       } else {
-        const pos = state.pendingPos || { x: 80 + (board.cards.length % 4) * 270, y: 80 + Math.floor(board.cards.length / 4) * 190 };
+        let pos = state.pendingPos;
+        if (!pos) {
+          const canvas = document.getElementById('mp-canvas');
+          const vw = canvas ? (canvas.clientWidth || 900) : 900;
+          const vh = canvas ? (canvas.clientHeight || 620) : 620;
+          const cx = (vw / 2 - (board.panX || 0)) / (board.zoom || 1) - 125;
+          const cy = (vh / 2 - (board.panY || 0)) / (board.zoom || 1) - 65;
+          const stagger = (board.cards.length % 5) * 24 - 48;
+          pos = {
+            x: Math.min(5700, Math.max(40, Math.round(cx + stagger))),
+            y: Math.min(3800, Math.max(40, Math.round(cy + stagger))),
+          };
+        }
         board.cards.push({
           id: uid('c'), x: pos.x, y: pos.y, cat, title, text, tags, url,
           file: fileObj || null,
@@ -726,6 +926,93 @@
     } else {
       finish(null);
     }
+  }
+
+  function centerOnCards(board) {
+    if (!board) return;
+    const canvas = document.getElementById('mp-canvas');
+    const vw = canvas ? (canvas.clientWidth || 900) : 900;
+    const vh = canvas ? (canvas.clientHeight || 620) : 620;
+    let cx = STAGE_W / 2;
+    let cy = STAGE_H / 2;
+    if (board.cards && board.cards.length) {
+      let sx = 0, sy = 0;
+      board.cards.forEach(c => {
+        sx += c.x + 125;
+        sy += c.y + 65;
+      });
+      cx = sx / board.cards.length;
+      cy = sy / board.cards.length;
+    }
+    board.zoom = board.zoom || 1;
+    board.panX = Math.round(vw / 2 - cx * board.zoom);
+    board.panY = Math.round(vh / 2 - cy * board.zoom);
+    const stage = document.getElementById('mp-stage');
+    if (stage) stage.style.transform = `translate(${board.panX}px, ${board.panY}px) scale(${board.zoom})`;
+  }
+
+  let linkModalColor = '#2de2e6';
+  let linkModalDashed = false;
+
+  function openLinkModal(linkId) {
+    const b = activeBoard();
+    const l = b && b.links.find(x => x.id === linkId);
+    if (!l) return;
+    state.editingLinkId = linkId;
+    const modal = document.getElementById('mp-link-modal');
+    if (!modal) return;
+    document.getElementById('mp-l-label').value = l.label || '';
+    selectLinkColor(l.color || '#2de2e6');
+    selectLinkStyle(Boolean(l.dashed));
+    modal.classList.remove('hidden');
+  }
+
+  function closeLinkModal() {
+    document.getElementById('mp-link-modal')?.classList.add('hidden');
+    state.editingLinkId = null;
+  }
+
+  function selectLinkColor(color) {
+    linkModalColor = color || '#2de2e6';
+    const picker = document.getElementById('mp-l-color');
+    if (picker && /^#[0-9a-f]{6}$/i.test(linkModalColor)) picker.value = linkModalColor;
+    document.querySelectorAll('.mp-link-swatch').forEach(btn => {
+      const active = btn.dataset.linkSwatch.toLowerCase() === linkModalColor.toLowerCase();
+      btn.classList.toggle('border-white', active);
+      btn.classList.toggle('scale-110', active);
+      btn.classList.toggle('border-transparent', !active);
+    });
+  }
+
+  function selectLinkStyle(dashed) {
+    linkModalDashed = Boolean(dashed);
+    const solidBtn = document.getElementById('mp-l-solid');
+    const dashedBtn = document.getElementById('mp-l-dashed');
+    if (solidBtn && dashedBtn) {
+      solidBtn.className = `flex-1 py-1.5 rounded-xl border text-xs font-semibold transition ${!linkModalDashed ? 'bg-ide-blue text-[#0b0816] border-ide-blue font-extrabold' : 'bg-ide-bg text-ide-muted border-ide-border'}`;
+      dashedBtn.className = `flex-1 py-1.5 rounded-xl border text-xs font-semibold transition ${linkModalDashed ? 'bg-ide-blue text-[#0b0816] border-ide-blue font-extrabold' : 'bg-ide-bg text-ide-muted border-ide-border'}`;
+    }
+  }
+
+  function saveLinkModal() {
+    const b = activeBoard();
+    const l = b && b.links.find(x => x.id === state.editingLinkId);
+    if (!l) return;
+    l.label = document.getElementById('mp-l-label').value.trim();
+    l.color = linkModalColor;
+    l.dashed = linkModalDashed;
+    saveData();
+    closeLinkModal();
+    renderBoardContents();
+  }
+
+  function deleteLinkModal() {
+    const b = activeBoard();
+    if (!b || !state.editingLinkId) return;
+    b.links = b.links.filter(x => x.id !== state.editingLinkId);
+    saveData();
+    closeLinkModal();
+    render();
   }
 
   global.MathePinnwand = {
@@ -790,33 +1077,34 @@
       state.connectFromId = id;
       render();
     },
+    openLinkModal,
+    closeLinkModal,
+    selectLinkColor,
+    selectLinkStyle,
+    saveLinkModal,
+    deleteLinkModal,
     editLink(linkId) {
-      const b = activeBoard();
-      const l = b.links.find(x => x.id === linkId);
-      if (!l) return;
-      const next = prompt('Verbindungs-Label bearbeiten (leer lassen = ohne Text, "DEL" = löschen):', l.label || '');
-      if (next === null) return;
-      if (next.trim().toUpperCase() === 'DEL') {
-        b.links = b.links.filter(x => x.id !== linkId);
-      } else {
-        l.label = next.trim();
-      }
-      saveData();
-      render();
+      openLinkModal(linkId);
     },
     autoLayout() {
       const b = activeBoard();
+      const cols = 3;
+      const rows = Math.ceil(b.cards.length / cols) || 1;
+      const startX = Math.round(STAGE_W / 2 - (Math.min(b.cards.length, cols) * 290) / 2);
+      const startY = Math.round(STAGE_H / 2 - (rows * 230) / 2);
       b.cards.forEach((c, i) => {
-        c.x = 60 + (i % 3) * 290;
-        c.y = 60 + Math.floor(i / 3) * 230;
+        c.x = Math.min(5700, Math.max(40, startX + (i % cols) * 290));
+        c.y = Math.min(3800, Math.max(40, startY + Math.floor(i / cols) * 230));
       });
-      b.panX = 0; b.panY = 0; b.zoom = 1;
+      b.zoom = 1;
+      centerOnCards(b);
       saveData();
       render();
     },
     centerView() {
       const b = activeBoard();
-      b.panX = 0; b.panY = 0; b.zoom = 1;
+      b.zoom = 1;
+      centerOnCards(b);
       saveData();
       render();
     },
@@ -858,6 +1146,111 @@
         }
       };
       reader.readAsText(file);
+    },
+    getBoardContext() {
+      const b = activeBoard();
+      if (!b) return null;
+      return {
+        boardId: b.id,
+        title: b.title,
+        topic: b.topic,
+        cards: b.cards.map(c => ({
+          id: c.id,
+          x: c.x,
+          y: c.y,
+          cat: c.cat,
+          title: c.title,
+          text: c.text,
+          tags: c.tags || [],
+          url: c.url || '',
+          checklist: c.checklist || [],
+          fileName: c.file ? c.file.name : null,
+        })),
+        links: b.links.map(l => ({
+          id: l.id,
+          from: l.from,
+          to: l.to,
+          label: l.label || '',
+          color: l.color || '#2de2e6',
+          dashed: Boolean(l.dashed),
+        })),
+      };
+    },
+    applyAiActions(actions) {
+      const b = activeBoard();
+      if (!b || !Array.isArray(actions)) return 0;
+      let applied = 0;
+      let shouldAutoLayout = false;
+      actions.forEach(act => {
+        if (!act || !act.type) return;
+        if (act.type === 'addCard') {
+          const stagger = (b.cards.length % 5) * 30 - 60;
+          b.cards.push({
+            id: act.id || uid('c'),
+            x: typeof act.x === 'number' ? Math.min(5700, Math.max(40, Math.round(act.x))) : Math.round(STAGE_W / 2 - 125 + stagger),
+            y: typeof act.y === 'number' ? Math.min(3800, Math.max(40, Math.round(act.y))) : Math.round(STAGE_H / 2 - 65 + stagger),
+            cat: CATEGORIES[act.cat] ? act.cat : 'note',
+            title: String(act.title || 'Neue Karte'),
+            text: String(act.text || ''),
+            tags: Array.isArray(act.tags) ? act.tags.map(String) : [],
+            url: String(act.url || ''),
+            file: null,
+            checklist: Array.isArray(act.checklist)
+              ? act.checklist.map(i => typeof i === 'string' ? { text: i, done: false } : { text: String(i.text || ''), done: Boolean(i.done) })
+              : [],
+          });
+          applied++;
+        } else if (act.type === 'updateCard' && act.id) {
+          const c = b.cards.find(x => x.id === act.id);
+          if (c) {
+            if (act.title !== undefined) c.title = String(act.title);
+            if (act.text !== undefined) c.text = String(act.text);
+            if (act.cat !== undefined && CATEGORIES[act.cat]) c.cat = act.cat;
+            if (Array.isArray(act.tags)) c.tags = act.tags.map(String);
+            if (act.url !== undefined) c.url = String(act.url);
+            if (typeof act.x === 'number') c.x = Math.min(5700, Math.max(40, Math.round(act.x)));
+            if (typeof act.y === 'number') c.y = Math.min(3800, Math.max(40, Math.round(act.y)));
+            if (Array.isArray(act.checklist)) {
+              c.checklist = act.checklist.map(i => typeof i === 'string' ? { text: i, done: false } : { text: String(i.text || ''), done: Boolean(i.done) });
+            }
+            applied++;
+          }
+        } else if (act.type === 'deleteCard' && act.id) {
+          b.cards = b.cards.filter(x => x.id !== act.id);
+          b.links = b.links.filter(l => l.from !== act.id && l.to !== act.id);
+          applied++;
+        } else if (act.type === 'addLink' && act.from && act.to) {
+          b.links.push({
+            id: uid('l'),
+            from: act.from,
+            to: act.to,
+            label: String(act.label || ''),
+            color: act.color || '#2de2e6',
+            dashed: Boolean(act.dashed),
+          });
+          applied++;
+        } else if (act.type === 'updateLink' && act.id) {
+          const l = b.links.find(x => x.id === act.id);
+          if (l) {
+            if (act.label !== undefined) l.label = String(act.label);
+            if (act.color !== undefined) l.color = String(act.color);
+            if (act.dashed !== undefined) l.dashed = Boolean(act.dashed);
+            if (act.from !== undefined) l.from = act.from;
+            if (act.to !== undefined) l.to = act.to;
+            applied++;
+          }
+        } else if (act.type === 'autoLayout') {
+          shouldAutoLayout = true;
+          applied++;
+        }
+      });
+      if (shouldAutoLayout) {
+        this.autoLayout();
+      } else if (applied > 0) {
+        saveData();
+        render();
+      }
+      return applied;
     },
   };
 })(window);

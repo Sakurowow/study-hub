@@ -1581,19 +1581,19 @@ SubjectRegistry.register({
   getCheatsheetCards: () => EGOV_CARDS,
   getExercises: () => EGOV_EXERCISES,
   getExerciseSections: () => [
-    'Studium & Grundlagen',
-    'Staat & Verfassung',
-    'Föderalismus & Kommunen',
-    'VwVfG, EGovG & Postfächer',
-    'OZG, OZG 2.0 & NOOTS',
-    'Prozessmanagement & BPMN',
-    'eGov MONITOR & Praxis'
+    { id: 'all', label: 'Alle (200)', icon: '📚' },
+    { id: 'Studium & Grundlagen', label: 'Studium & Grundlagen', icon: '🎓' },
+    { id: 'Staat & Verfassung', label: 'Staat & Verfassung', icon: '🏛️' },
+    { id: 'Föderalismus & Kommunen', label: 'Föderalismus & Kommunen', icon: '🗺️' },
+    { id: 'VwVfG, EGovG & Postfächer', label: 'VwVfG, EGovG & Postfächer', icon: '⚖️' },
+    { id: 'OZG, OZG 2.0 & NOOTS', label: 'OZG, OZG 2.0 & NOOTS', icon: '🌐' },
+    { id: 'Prozessmanagement & BPMN', label: 'Prozessmanagement & BPMN', icon: '📊' },
+    { id: 'eGov MONITOR & Praxis', label: 'eGov MONITOR & Praxis', icon: '📱' }
   ],
   getExamGroups: () => [
-    { id: 'egov-checks', title: 'E-Gov-Checks (25 Min)', subtitle: '12 kompakte Themen-Checks mit je 5–6 Aufgaben' }
+    { id: 'egov-checks', number: 1, icon: '🏛️', title: 'E-Gov-Checks (25 Min)', subtitle: '12 kompakte Themen-Checks mit je 5–6 Aufgaben' }
   ],
-  getExamsByGroup: () => ({
-    'egov-checks': [
+  getExamsByGroup: (gid) => (gid === 'egov-checks' ? [
       { id: 'egov-chk-01', title: 'Check 01: How to Study & Grundlagen', subtitle: 'Workload, Prüfungsamt, KI & Verwaltungswissenschaft', timeMinutes: 25, tasks: ['egov-001', 'egov-002', 'egov-003', 'egov-004', 'egov-007', 'egov-008'].map(egovById) },
       { id: 'egov-chk-02', title: 'Check 02: Grundgesetz & Art. 20 GG', subtitle: 'Ewigkeitsgarantie, Grundrechte & 5 Prinzipien', timeMinutes: 25, tasks: ['egov-021', 'egov-022', 'egov-023', 'egov-024', 'egov-025', 'egov-027'].map(egovById) },
       { id: 'egov-chk-03', title: 'Check 03: Demokratie, PAS & Bundesorgane', subtitle: 'Easton, Legitimationskette, Bundesrat & Verbände', timeMinutes: 25, tasks: ['egov-031', 'egov-032', 'egov-034', 'egov-035', 'egov-036', 'egov-039'].map(egovById) },
@@ -1606,8 +1606,7 @@ SubjectRegistry.register({
       { id: 'egov-chk-10', title: 'Check 10: BPMN 2.0 & Kennzahlen', subtitle: 'Ereignisse, Gateways, Pools/Lanes & DLZ', timeMinutes: 25, tasks: ['egov-150', 'egov-151', 'egov-152', 'egov-153', 'egov-154', 'egov-155'].map(egovById) },
       { id: 'egov-chk-11', title: 'Check 11: CIO, DMS, GoBD & E-Akte', subtitle: '4 CIO-Hüte, Aktenplan, Piesold & Revisionssicherheit', timeMinutes: 25, tasks: ['egov-159', 'egov-161', 'egov-162', 'egov-163', 'egov-164', 'egov-165'].map(egovById) },
       { id: 'egov-chk-12', title: 'Check 12: D21 MONITOR 2025 & Praxis', subtitle: 'Vertrauen, Nutzungslücke, Digital Only & Digihausen', timeMinutes: 25, tasks: ['egov-176', 'egov-177', 'egov-180', 'egov-185', 'egov-191', 'egov-192'].map(egovById) }
-    ]
-  }),
+  ].map((c, idx) => ({ ...c, number: idx + 1, difficulty: 'Mittel', diffColor: 'yellow', description: c.subtitle })) : []),
   getKlausuren: () => [
     { id: 'egov-kl-01', title: 'Probeklausur 1: Staat, Verfassung & Föderalismus', subtitle: '60 Min · 8 gemischte Klausuraufgaben', timeMinutes: 60, tasks: ['egov-022', 'egov-023', 'egov-024', 'egov-032', 'egov-036', 'egov-054', 'egov-056', 'egov-066'].map(egovById) },
     { id: 'egov-kl-02', title: 'Probeklausur 2: Rechtsgrundlagen & E-Rechtsverkehr', subtitle: '60 Min · 8 gemischte Klausuraufgaben', timeMinutes: 60, tasks: ['egov-082', 'egov-083', 'egov-086', 'egov-087', 'egov-092', 'egov-096', 'egov-097', 'egov-100'].map(egovById) },
@@ -1617,13 +1616,13 @@ SubjectRegistry.register({
     { id: 'egov-kl-06', title: 'Probeklausur 6: Gesamtsimulation (Altklausur-Mix)', subtitle: '60 Min · 8 Aufgaben quer durch alle Themen', timeMinutes: 60, tasks: ['egov-012', 'egov-024', 'egov-057', 'egov-086', 'egov-118', 'egov-128', 'egov-165', 'egov-200'].map(egovById) }
   ],
   getSheets: () => [
-    { id: 'egov-ub-01', title: 'Übungsblatt 01: Grundbegriffe, D21 & Estland', subtitle: 'Passend zu EGoV_Ü_GrBVerw.pdf', tasks: ['egov-008', 'egov-010', 'egov-068', 'egov-079', 'egov-175', 'egov-180'].map(egovById) },
-    { id: 'egov-ub-02', title: 'Übungsblatt 02: Digitale Kommune (Stadt N)', subtitle: 'Passend zu Staat, Gesellschaft & Verwaltungshandeln (1)_Ü', tasks: ['egov-047', 'egov-053', 'egov-054', 'egov-056', 'egov-057', 'egov-193'].map(egovById) },
-    { id: 'egov-ub-03', title: 'Übungsblatt 03: Digitale Verwaltung (Digihausen & Föderalismus)', subtitle: 'Passend zu Staat (2)_Ü & Gruppe 3 Föderalismus', tasks: ['egov-034', 'egov-065', 'egov-066', 'egov-075', 'egov-192', 'egov-200'].map(egovById) },
-    { id: 'egov-ub-04', title: 'Übungsblatt 04: Rechtsgrundlagen 1 (EGovG, BundID & Digital Only)', subtitle: 'Passend zu Rechtsgrundlagen_Digi_1.pdf', tasks: ['egov-084', 'egov-089', 'egov-090', 'egov-092', 'egov-097', 'egov-185'].map(egovById) },
-    { id: 'egov-ub-05', title: 'Übungsblatt 05: Rechtsgrundlagen 2 (OZG 2.0, RegMoG & NOOTS)', subtitle: 'Passend zu Rechtsgrundl_Digi_2.pdf & NOOTS', tasks: ['egov-115', 'egov-118', 'egov-123', 'egov-125', 'egov-128', 'egov-142'].map(egovById) },
-    { id: 'egov-ub-06', title: 'Übungsblatt 06: Prozessmanagement & BPMN 2.0', subtitle: 'Passend zu VL 07 & BPMN 2.0 Poster', tasks: ['egov-145', 'egov-146', 'egov-148', 'egov-151', 'egov-152', 'egov-153'].map(egovById) },
-    { id: 'egov-ub-07', title: 'Übungsblatt 07: E-Akte, DMS, CIO & Altklausur-Training', subtitle: 'Passend zu PM_02.pdf & EGov.pdf', tasks: ['egov-012', 'egov-015', 'egov-159', 'egov-161', 'egov-164', 'egov-165'].map(egovById) }
+    { id: 'egov-ub-01', tabLabel: 'Üb 01', title: 'Übungsblatt 01: Grundbegriffe, D21 & Estland', summary: 'Passend zu EGoV_Ü_GrBVerw.pdf', subtitle: 'Passend zu EGoV_Ü_GrBVerw.pdf', tasks: ['egov-008', 'egov-010', 'egov-068', 'egov-079', 'egov-175', 'egov-180'].map(egovById) },
+    { id: 'egov-ub-02', tabLabel: 'Üb 02', title: 'Übungsblatt 02: Digitale Kommune (Stadt N)', summary: 'Passend zu Staat, Gesellschaft & Verwaltungshandeln (1)_Ü', subtitle: 'Passend zu Staat, Gesellschaft & Verwaltungshandeln (1)_Ü', tasks: ['egov-047', 'egov-053', 'egov-054', 'egov-056', 'egov-057', 'egov-193'].map(egovById) },
+    { id: 'egov-ub-03', tabLabel: 'Üb 03', title: 'Übungsblatt 03: Digitale Verwaltung (Digihausen & Föderalismus)', summary: 'Passend zu Staat (2)_Ü & Gruppe 3 Föderalismus', subtitle: 'Passend zu Staat (2)_Ü & Gruppe 3 Föderalismus', tasks: ['egov-034', 'egov-065', 'egov-066', 'egov-075', 'egov-192', 'egov-200'].map(egovById) },
+    { id: 'egov-ub-04', tabLabel: 'Üb 04', title: 'Übungsblatt 04: Rechtsgrundlagen 1 (EGovG, BundID & Digital Only)', summary: 'Passend zu Rechtsgrundlagen_Digi_1.pdf', subtitle: 'Passend zu Rechtsgrundlagen_Digi_1.pdf', tasks: ['egov-084', 'egov-089', 'egov-090', 'egov-092', 'egov-097', 'egov-185'].map(egovById) },
+    { id: 'egov-ub-05', tabLabel: 'Üb 05', title: 'Übungsblatt 05: Rechtsgrundlagen 2 (OZG 2.0, RegMoG & NOOTS)', summary: 'Passend zu Rechtsgrundl_Digi_2.pdf & NOOTS', subtitle: 'Passend zu Rechtsgrundl_Digi_2.pdf & NOOTS', tasks: ['egov-115', 'egov-118', 'egov-123', 'egov-125', 'egov-128', 'egov-142'].map(egovById) },
+    { id: 'egov-ub-06', tabLabel: 'Üb 06', title: 'Übungsblatt 06: Prozessmanagement & BPMN 2.0', summary: 'Passend zu VL 07 & BPMN 2.0 Poster', subtitle: 'Passend zu VL 07 & BPMN 2.0 Poster', tasks: ['egov-145', 'egov-146', 'egov-148', 'egov-151', 'egov-152', 'egov-153'].map(egovById) },
+    { id: 'egov-ub-07', tabLabel: 'Üb 07', title: 'Übungsblatt 07: E-Akte, DMS, CIO & Altklausur-Training', summary: 'Passend zu PM_02.pdf & EGov.pdf', subtitle: 'Passend zu PM_02.pdf & EGov.pdf', tasks: ['egov-012', 'egov-015', 'egov-159', 'egov-161', 'egov-164', 'egov-165'].map(egovById) }
   ],
   getProjects: () => [
     { id: 'egov-foc-01', title: 'Klausur-Fokus 1: Verfassungs- & Verwaltungsrecht', subtitle: 'Art. 20, Art. 28, Art. 91c GG, VwVfG & EGovG', tasks: ['egov-023', 'egov-024', 'egov-054', 'egov-066', 'egov-082', 'egov-086', 'egov-092'].map(egovById) },
