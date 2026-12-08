@@ -179,20 +179,26 @@
 
     var gridCells = '';
     for (var i = 0; i < startOffset; i++) {
-      gridCells += '<div class="min-h-[72px] rounded-xl bg-ide-bg/20 border border-ide-border/30"></div>';
+      gridCells += '<div class="min-h-[48px] sm:min-h-[72px] min-w-0 overflow-hidden rounded-xl bg-ide-bg/20 border border-ide-border/30"></div>';
     }
     for (var d = 1; d <= daysInMonth; d++) {
       var iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
       var dayEvents = eventsByDate[iso] || [];
       var isToday = iso === today;
       gridCells +=
-        '<div data-cs-day="' + iso + '" class="min-h-[72px] p-1.5 rounded-xl border cursor-pointer transition flex flex-col justify-between ' +
+        '<div data-cs-day="' + iso + '" class="min-h-[48px] sm:min-h-[72px] min-w-0 overflow-hidden p-1 sm:p-1.5 rounded-xl border cursor-pointer transition flex flex-col justify-between ' +
           (isToday ? 'border-ide-blue bg-ide-blue/10' : 'border-ide-border bg-ide-bg/40 hover:bg-ide-bg/80') + '">' +
           '<div class="flex items-center justify-between">' +
             '<span class="text-xs font-semibold ' + (isToday ? 'text-ide-blue' : 'text-ide-text') + '">' + d + '</span>' +
             (dayEvents.length > 0 ? '<span class="text-[10px] text-ide-muted">' + dayEvents.length + '</span>' : '') +
           '</div>' +
-          '<div class="space-y-0.5 mt-1 overflow-hidden">' +
+          '<div class="sm:hidden flex flex-wrap gap-0.5 mt-1">' +
+            dayEvents.slice(0, 4).map(function (ev) {
+              var st = EVENT_TYPES[ev.type] || EVENT_TYPES.Lernblock;
+              return '<span class="w-1.5 h-1.5 rounded-full ' + st.badge + '"></span>';
+            }).join('') +
+          '</div>' +
+          '<div class="hidden sm:block space-y-0.5 mt-1 overflow-hidden">' +
             dayEvents.slice(0, 2).map(function (ev) {
               var st = EVENT_TYPES[ev.type] || EVENT_TYPES.Lernblock;
               return '<div class="text-[10px] px-1 py-0.5 rounded truncate ' + st.badge + '">' + escHtml(ev.title) + '</div>';
@@ -250,21 +256,21 @@
             '<button type="button" id="cs-form-close" class="text-ide-muted hover:text-ide-text text-sm">✕</button>' +
           '</div>' +
           '<form id="cs-event-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
-            '<input id="cs-ev-title" type="text" required value="' + escHtml(fTitle) + '" placeholder="Titel (z.B. GDI Testat 1)" class="sm:col-span-2 px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
-            '<select id="cs-ev-type" class="px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text">' +
+            '<input id="cs-ev-title" type="text" required value="' + escHtml(fTitle) + '" placeholder="Titel (z.B. GDI Testat 1)" class="sm:col-span-2 min-w-0 w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
+            '<select id="cs-ev-type" class="min-w-0 w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text">' +
               Object.keys(EVENT_TYPES).map(function (t) {
                 return '<option value="' + t + '"' + (fType === t ? ' selected' : '') + '>' + t + '</option>';
               }).join('') +
             '</select>' +
-            '<select id="cs-ev-subj" class="px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text">' +
+            '<select id="cs-ev-subj" class="min-w-0 w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text">' +
               '<option value="">Allgemein</option>' +
               subjects.map(function (s) {
                 return '<option value="' + escHtml(s.id) + '"' + (fSubj === s.id ? ' selected' : '') + '>' + escHtml(s.name || s.id) + '</option>';
               }).join('') +
             '</select>' +
-            '<input id="cs-ev-date" type="date" required value="' + escHtml(fDate) + '" class="px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
-            '<input id="cs-ev-time" type="time" value="' + escHtml(fTime) + '" class="px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
-            '<input id="cs-ev-note" type="text" value="' + escHtml(fNote) + '" placeholder="Raum / Notiz (optional)" class="sm:col-span-2 px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
+            '<input id="cs-ev-date" type="date" required value="' + escHtml(fDate) + '" class="min-w-0 w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
+            '<input id="cs-ev-time" type="time" value="' + escHtml(fTime) + '" class="min-w-0 w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
+            '<input id="cs-ev-note" type="text" value="' + escHtml(fNote) + '" placeholder="Raum / Notiz (optional)" class="sm:col-span-2 min-w-0 w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
             '<div class="sm:col-span-2 flex justify-end gap-2">' +
               '<button type="button" id="cs-form-cancel" class="px-4 py-2 rounded-xl bg-ide-bg text-xs font-semibold text-ide-muted hover:text-ide-text">Abbrechen</button>' +
               '<button type="submit" class="px-4 py-2 rounded-xl bg-ide-blue hover:bg-blue-600 text-xs font-semibold text-white">Speichern</button>' +
@@ -287,11 +293,11 @@
         '</div>' +
         formHtml +
         '<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">' +
-          '<div class="lg:col-span-2 bg-ide-surface border border-ide-border rounded-2xl p-4">' +
+          '<div class="lg:col-span-2 bg-ide-surface border border-ide-border rounded-2xl p-3 sm:p-4">' +
             '<div class="flex items-center justify-between mb-4">' +
               '<div class="flex items-center gap-2">' +
                 '<button type="button" id="cs-prev-m" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-sm text-ide-text">◀</button>' +
-                '<span class="text-base font-bold text-ide-text min-w-[150px] text-center">' + MONTHS_DE[m] + ' ' + y + '</span>' +
+                '<span class="min-w-[110px] sm:min-w-[150px] text-sm sm:text-base font-bold text-ide-text text-center">' + MONTHS_DE[m] + ' ' + y + '</span>' +
                 '<button type="button" id="cs-next-m" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-sm text-ide-text">▶</button>' +
               '</div>' +
               '<button type="button" id="cs-today-btn" class="px-3 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-xs font-semibold text-ide-text">Heute</button>' +
@@ -301,7 +307,7 @@
             '</div>' +
             '<div class="grid grid-cols-7 gap-1.5">' + gridCells + '</div>' +
           '</div>' +
-          '<div class="bg-ide-surface border border-ide-border rounded-2xl p-4">' +
+          '<div class="bg-ide-surface border border-ide-border rounded-2xl p-3 sm:p-4">' +
             '<h3 class="text-sm font-bold text-ide-text mb-3">⏳ Nächste Termine</h3>' +
             '<div class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">' + upcomingHtml + '</div>' +
           '</div>' +

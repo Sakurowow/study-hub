@@ -166,8 +166,6 @@
     },
   };
 
-  const STAGE_W = 6000;
-  const STAGE_H = 4000;
   const LINK_COLORS = ['#2de2e6', '#ff4fa0', '#a78bfa', '#38ef7d', '#ffd166', '#ff9e64', '#60a5fa', '#f43f5e'];
 
   const state = {
@@ -391,9 +389,9 @@
             <button onclick="window.GeminiBridge?.open('pinnwand')" class="px-2.5 py-1.5 rounded-xl bg-ide-purple/20 hover:bg-ide-purple/30 border border-ide-purple/45 text-xs font-bold text-ide-purple transition">✨ Gemini</button>
           </div>
 
-          <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap min-w-0 w-full sm:w-auto">
             <input type="text" value="${esc(state.search)}" oninput="MathePinnwand.setSearch(this.value)" placeholder="🔍 Suchen..."
-              class="w-36 sm:w-44 bg-ide-bg border border-ide-border rounded-xl px-2.5 py-1 text-xs text-white focus:outline-none focus:border-ide-blue" />
+              class="min-w-0 w-full sm:w-44 bg-ide-bg border border-ide-border rounded-xl px-2.5 py-1 text-xs text-white focus:outline-none focus:border-ide-blue" />
             <div class="flex items-center gap-1 bg-ide-bg border border-ide-border rounded-xl px-1.5 py-1 text-xs font-mono">
               <button onclick="MathePinnwand.zoomBy(-0.1)" class="px-1.5 hover:text-ide-blue">−</button>
               <span id="mp-zoom-label" class="w-10 text-center text-[11px]">${Math.round(board.zoom * 100)}%</span>
@@ -419,10 +417,10 @@
 
         <!-- Interactive Board Canvas -->
         <div id="mp-canvas"
-          class="relative w-full ${state.fullscreen ? 'flex-1' : 'h-[620px]'} rounded-2xl border border-ide-border overflow-hidden select-none cursor-grab active:cursor-grabbing"
-          style="background-color:#0b0816; background-image: radial-gradient(rgba(159, 148, 189, 0.22) 1px, transparent 1px); background-size: 22px 22px;">
-          <div id="mp-stage" class="absolute inset-0 origin-top-left" style="transform: translate(${board.panX || 0}px, ${board.panY || 0}px) scale(${board.zoom}); width: ${STAGE_W}px; height: ${STAGE_H}px;">
-            <svg id="mp-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 ${STAGE_W} ${STAGE_H}">
+          class="relative w-full ${state.fullscreen ? 'flex-1' : 'h-[460px] sm:h-[620px]'} rounded-2xl border border-ide-border overflow-hidden select-none cursor-grab active:cursor-grabbing"
+          style="touch-action: none; background-color:#0b0816; background-image: radial-gradient(rgba(159, 148, 189, 0.22) 1px, transparent 1px); background-size: ${22 * (board.zoom || 1)}px ${22 * (board.zoom || 1)}px; background-position: ${board.panX || 0}px ${board.panY || 0}px;">
+          <div id="mp-stage" class="absolute left-0 top-0 origin-top-left overflow-visible" style="width: 0; height: 0; transform: translate(${board.panX || 0}px, ${board.panY || 0}px) scale(${board.zoom || 1});">
+            <svg id="mp-svg" style="position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none;">
               <defs id="mp-svg-defs">
                 <marker id="mp-arrow-default" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
                   <polygon points="0 0, 10 3.5, 0 7" fill="#2de2e6" />
@@ -520,10 +518,13 @@
       </div>
     `;
 
-    if (board.panX == null || board.panY == null || board.needsCenter) {
+    if (board.panX == null || board.panY == null || board.needsCenter || board.viewVersion !== 2) {
       centerOnCards(board);
+      board.viewVersion = 2;
       delete board.needsCenter;
       saveData();
+    } else {
+      applyStageTransform(board);
     }
 
     bindCanvasEvents();
@@ -668,14 +669,15 @@
       const dashAttr = l.dashed ? 'stroke-dasharray="7 5"' : '';
 
       return `
-        <g class="cursor-pointer group" ondblclick="event.stopPropagation(); MathePinnwand.openLinkModal('${l.id}')">
-          <path d="${d}" fill="none" stroke="transparent" stroke-width="14" />
-          <path d="${d}" fill="none" stroke="${esc(color)}" stroke-width="2" stroke-opacity="0.85" ${dashAttr} marker-end="url(#${colorMarkerId(color)})" />
+        <g class="mp-link-group cursor-pointer" data-link-id="${l.id}">
+          <title>Doppelklick zum Bearbeiten (Text, Farbe, Stil)</title>
+          <path d="${d}" fill="none" stroke="rgba(0,0,0,0)" stroke-width="24" style="pointer-events:stroke" />
+          <path d="${d}" fill="none" stroke="${esc(color)}" stroke-width="2" stroke-opacity="0.85" ${dashAttr} marker-end="url(#${colorMarkerId(color)})" style="pointer-events:stroke" />
           ${l.label ? `
-            <rect x="${mx - l.label.length * 3.6 - 8}" y="${my - 10}" width="${l.label.length * 7.2 + 16}" height="20" rx="6" fill="#140f26" stroke="${esc(color)}" stroke-opacity="0.6" />
-            <text x="${mx}" y="${my + 4}" text-anchor="middle" fill="#f3effd" font-size="11" font-family="Inter, sans-serif">${esc(l.label)}</text>
+            <rect x="${mx - l.label.length * 3.6 - 8}" y="${my - 10}" width="${l.label.length * 7.2 + 16}" height="20" rx="6" fill="#140f26" stroke="${esc(color)}" stroke-opacity="0.6" style="pointer-events:all" />
+            <text x="${mx}" y="${my + 4}" text-anchor="middle" fill="#f3effd" font-size="11" font-family="Inter, sans-serif" style="pointer-events:all">${esc(l.label)}</text>
           ` : `
-            <circle cx="${mx}" cy="${my}" r="5" fill="#140f26" stroke="${esc(color)}" stroke-width="1.5" />
+            <circle cx="${mx}" cy="${my}" r="5" fill="#140f26" stroke="${esc(color)}" stroke-width="1.5" style="pointer-events:all" />
           `}
           <circle class="mp-reattach-handle cursor-grab" data-reattach-link="${l.id}" data-reattach-end="from" cx="${p1.x}" cy="${p1.y}" r="5.5" fill="#140f26" stroke="${esc(color)}" stroke-width="2" />
           <circle class="mp-reattach-handle cursor-grab" data-reattach-link="${l.id}" data-reattach-end="to" cx="${p2.x}" cy="${p2.y}" r="5.5" fill="#140f26" stroke="${esc(color)}" stroke-width="2" />
@@ -703,6 +705,39 @@
     preview.setAttribute('d', `M ${p1.x} ${p1.y} C ${cp1x} ${cp1y}, ${toX} ${toY}, ${toX} ${toY}`);
     preview.classList.remove('hidden');
   }
+
+  function applyStageTransform(board) {
+    if (!board) return;
+    const stage = document.getElementById('mp-stage');
+    if (stage) {
+      stage.style.transform = `translate(${board.panX || 0}px, ${board.panY || 0}px) scale(${board.zoom || 1})`;
+    }
+    const canvas = document.getElementById('mp-canvas');
+    if (canvas) {
+      const z = board.zoom || 1;
+      canvas.style.backgroundPosition = `${board.panX || 0}px ${board.panY || 0}px`;
+      canvas.style.backgroundSize = `${22 * z}px ${22 * z}px`;
+    }
+  }
+
+  function closestPortName(card, ptX, ptY) {
+    if (!card) return 'right';
+    const m = getCardMetrics(card);
+    let best = 'right';
+    let bestDist = Infinity;
+    for (const name of ['top', 'right', 'bottom', 'left']) {
+      const p = m.ports[name];
+      const d = Math.hypot(ptX - p.x, ptY - p.y);
+      if (d < bestDist) {
+        bestDist = d;
+        best = name;
+      }
+    }
+    return best;
+  }
+
+  let lastLinkClickId = null;
+  let lastLinkClickTime = 0;
 
   function bindCanvasEvents() {
     const canvas = document.getElementById('mp-canvas');
@@ -732,10 +767,26 @@
         const link = board.links.find(l => l.id === linkId);
         if (!link) return;
         const fixedCardId = end === 'from' ? link.to : link.from;
+        const fixedCard = board.cards.find(c => c.id === fixedCardId);
         const pt = clientToStage(canvas, board, e.clientX, e.clientY);
         state.linking = { mode: 'reattach', linkId, end, fixedCardId, x: pt.x, y: pt.y };
         canvas.setPointerCapture(e.pointerId);
-        updateLinkPreview(board.cards.find(c => c.id === fixedCardId), 'right', pt.x, pt.y);
+        updateLinkPreview(fixedCard, closestPortName(fixedCard, pt.x, pt.y), pt.x, pt.y);
+        return;
+      }
+
+      const linkGroup = e.target.closest('[data-link-id]');
+      if (linkGroup) {
+        const linkId = linkGroup.getAttribute('data-link-id');
+        const now = Date.now();
+        if (lastLinkClickId === linkId && now - lastLinkClickTime < 400) {
+          lastLinkClickId = null;
+          lastLinkClickTime = 0;
+          openLinkModal(linkId);
+        } else {
+          lastLinkClickId = linkId;
+          lastLinkClickTime = now;
+        }
         return;
       }
 
@@ -762,15 +813,16 @@
       if (state.linking) {
         const pt = clientToStage(canvas, board, e.clientX, e.clientY);
         const anchorId = state.linking.mode === 'new' ? state.linking.fromCardId : state.linking.fixedCardId;
-        const portName = state.linking.mode === 'new' ? state.linking.fromPort : 'right';
-        updateLinkPreview(board.cards.find(c => c.id === anchorId), portName, pt.x, pt.y);
+        const anchorCard = board.cards.find(c => c.id === anchorId);
+        const portName = state.linking.mode === 'new' ? state.linking.fromPort : closestPortName(anchorCard, pt.x, pt.y);
+        updateLinkPreview(anchorCard, portName, pt.x, pt.y);
       } else if (state.dragging) {
         const dx = (e.clientX - state.dragging.startX) / board.zoom;
         const dy = (e.clientY - state.dragging.startY) / board.zoom;
         const card = board.cards.find(c => c.id === state.dragging.id);
         if (card) {
-          card.x = Math.min(5700, Math.max(40, Math.round(state.dragging.origX + dx)));
-          card.y = Math.min(3800, Math.max(40, Math.round(state.dragging.origY + dy)));
+          card.x = Math.round(state.dragging.origX + dx);
+          card.y = Math.round(state.dragging.origY + dy);
           const el = document.querySelector(`.mp-card[data-card-id="${card.id}"]`);
           if (el) { el.style.left = card.x + 'px'; el.style.top = card.y + 'px'; }
           renderLinks();
@@ -778,8 +830,7 @@
       } else if (state.panning) {
         board.panX = Math.round(state.panning.origPanX + (e.clientX - state.panning.startX));
         board.panY = Math.round(state.panning.origPanY + (e.clientY - state.panning.startY));
-        const stage = document.getElementById('mp-stage');
-        if (stage) stage.style.transform = `translate(${board.panX}px, ${board.panY}px) scale(${board.zoom})`;
+        applyStageTransform(board);
       }
     };
 
@@ -812,12 +863,28 @@
       }
     };
 
+    canvas.onpointercancel = () => {
+      if (state.linking) {
+        const preview = document.getElementById('mp-link-preview');
+        if (preview) preview.classList.add('hidden');
+        state.linking = null;
+      }
+      state.dragging = null;
+      state.panning = null;
+    };
+
     canvas.ondblclick = (e) => {
+      const linkGroup = e.target.closest('[data-link-id]');
+      if (linkGroup) {
+        e.stopPropagation();
+        openLinkModal(linkGroup.getAttribute('data-link-id'));
+        return;
+      }
       if (e.target.closest('.mp-card') || e.target.closest('#mp-links-layer')) return;
       const board = activeBoard();
       const pt = clientToStage(canvas, board, e.clientX, e.clientY);
-      const x = Math.min(5700, Math.max(40, Math.round(pt.x - 125)));
-      const y = Math.min(3800, Math.max(40, Math.round(pt.y - 40)));
+      const x = Math.round(pt.x - 125);
+      const y = Math.round(pt.y - 40);
       state.pendingPos = { x, y };
       openCardModal(null);
     };
@@ -900,8 +967,8 @@
           const cy = (vh / 2 - (board.panY || 0)) / (board.zoom || 1) - 65;
           const stagger = (board.cards.length % 5) * 24 - 48;
           pos = {
-            x: Math.min(5700, Math.max(40, Math.round(cx + stagger))),
-            y: Math.min(3800, Math.max(40, Math.round(cy + stagger))),
+            x: Math.round(cx + stagger),
+            y: Math.round(cy + stagger),
           };
         }
         board.cards.push({
@@ -933,8 +1000,8 @@
     const canvas = document.getElementById('mp-canvas');
     const vw = canvas ? (canvas.clientWidth || 900) : 900;
     const vh = canvas ? (canvas.clientHeight || 620) : 620;
-    let cx = STAGE_W / 2;
-    let cy = STAGE_H / 2;
+    let cx = 0;
+    let cy = 0;
     if (board.cards && board.cards.length) {
       let sx = 0, sy = 0;
       board.cards.forEach(c => {
@@ -947,8 +1014,7 @@
     board.zoom = board.zoom || 1;
     board.panX = Math.round(vw / 2 - cx * board.zoom);
     board.panY = Math.round(vh / 2 - cy * board.zoom);
-    const stage = document.getElementById('mp-stage');
-    if (stage) stage.style.transform = `translate(${board.panX}px, ${board.panY}px) scale(${board.zoom})`;
+    applyStageTransform(board);
   }
 
   let linkModalColor = '#2de2e6';
@@ -1090,11 +1156,11 @@
       const b = activeBoard();
       const cols = 3;
       const rows = Math.ceil(b.cards.length / cols) || 1;
-      const startX = Math.round(STAGE_W / 2 - (Math.min(b.cards.length, cols) * 290) / 2);
-      const startY = Math.round(STAGE_H / 2 - (rows * 230) / 2);
+      const startX = Math.round(-(Math.min(b.cards.length, cols) * 290) / 2);
+      const startY = Math.round(-(rows * 230) / 2);
       b.cards.forEach((c, i) => {
-        c.x = Math.min(5700, Math.max(40, startX + (i % cols) * 290));
-        c.y = Math.min(3800, Math.max(40, startY + Math.floor(i / cols) * 230));
+        c.x = startX + (i % cols) * 290;
+        c.y = startY + Math.floor(i / cols) * 230;
       });
       b.zoom = 1;
       centerOnCards(b);
@@ -1110,10 +1176,20 @@
     },
     zoomBy(delta) {
       const b = activeBoard();
-      b.zoom = Math.min(1.5, Math.max(0.5, Math.round((b.zoom + delta) * 10) / 10));
+      const oldZoom = b.zoom || 1;
+      const newZoom = Math.min(1.5, Math.max(0.5, Math.round((oldZoom + delta) * 10) / 10));
+      if (newZoom !== oldZoom) {
+        const canvas = document.getElementById('mp-canvas');
+        const vw = canvas ? (canvas.clientWidth || 900) : 900;
+        const vh = canvas ? (canvas.clientHeight || 620) : 620;
+        const cx = (vw / 2 - (b.panX || 0)) / oldZoom;
+        const cy = (vh / 2 - (b.panY || 0)) / oldZoom;
+        b.zoom = newZoom;
+        b.panX = Math.round(vw / 2 - cx * newZoom);
+        b.panY = Math.round(vh / 2 - cy * newZoom);
+      }
       saveData();
-      const stage = document.getElementById('mp-stage');
-      if (stage) stage.style.transform = `translate(${b.panX}px, ${b.panY}px) scale(${b.zoom})`;
+      applyStageTransform(b);
       const lbl = document.getElementById('mp-zoom-label');
       if (lbl) lbl.textContent = `${Math.round(b.zoom * 100)}%`;
     },
@@ -1187,8 +1263,8 @@
           const stagger = (b.cards.length % 5) * 30 - 60;
           b.cards.push({
             id: act.id || uid('c'),
-            x: typeof act.x === 'number' ? Math.min(5700, Math.max(40, Math.round(act.x))) : Math.round(STAGE_W / 2 - 125 + stagger),
-            y: typeof act.y === 'number' ? Math.min(3800, Math.max(40, Math.round(act.y))) : Math.round(STAGE_H / 2 - 65 + stagger),
+            x: typeof act.x === 'number' ? Math.round(act.x) : Math.round(-125 + stagger),
+            y: typeof act.y === 'number' ? Math.round(act.y) : Math.round(-65 + stagger),
             cat: CATEGORIES[act.cat] ? act.cat : 'note',
             title: String(act.title || 'Neue Karte'),
             text: String(act.text || ''),
@@ -1208,8 +1284,8 @@
             if (act.cat !== undefined && CATEGORIES[act.cat]) c.cat = act.cat;
             if (Array.isArray(act.tags)) c.tags = act.tags.map(String);
             if (act.url !== undefined) c.url = String(act.url);
-            if (typeof act.x === 'number') c.x = Math.min(5700, Math.max(40, Math.round(act.x)));
-            if (typeof act.y === 'number') c.y = Math.min(3800, Math.max(40, Math.round(act.y)));
+            if (typeof act.x === 'number') c.x = Math.round(act.x);
+            if (typeof act.y === 'number') c.y = Math.round(act.y);
             if (Array.isArray(act.checklist)) {
               c.checklist = act.checklist.map(i => typeof i === 'string' ? { text: i, done: false } : { text: String(i.text || ''), done: Boolean(i.done) });
             }

@@ -857,6 +857,7 @@ function switchMainView(view) {
     ['mnav-ueben', activeSection === 'ueben'],
     ['mnav-pruefen', activeSection === 'pruefen'],
     ['mnav-calendar', navHighlightView === 'calendar'],
+    ['mnav-stats', navHighlightView === 'stats'],
     ['mnav-lectures', navHighlightView === 'lectures'],
     ['mnav-exercises', navHighlightView === 'exercises'],
     ['mnav-flashcards', navHighlightView === 'flashcards'],
@@ -3160,7 +3161,6 @@ function updateHeaderNextEvent() {
   const summary = CalendarStats.getNextEventSummary();
   if (summary && summary.label) {
     txt.textContent = summary.label;
-    btn.classList.remove('hidden');
   } else {
     txt.textContent = 'Kalender';
   }

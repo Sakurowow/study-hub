@@ -623,3 +623,28 @@ h1, h2, h3 {
   border: none;
   border-radius: 0.35rem;
 }
+
+/* ==========================================================================
+   Mobile Layout, Anti-Auto-Zoom & Safe-Area Bottom Nav Anchoring
+   ========================================================================== */
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  body {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+#mobile-bottom-nav {
+  min-height: calc(4rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

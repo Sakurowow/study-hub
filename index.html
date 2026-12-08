@@ -2,7 +2,7 @@
 <html lang="de" class="dark" data-theme="miami">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Study Hub v12 — 1. Semester (SOOP · GdI · Mathe · BWL · E-Gov · MCI)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -263,12 +263,12 @@
       border-right: 1px solid var(--border) !important;
     }
   </style>
-  <link rel="stylesheet" href="core/themes.css?v=38" />
+  <link rel="stylesheet" href="core/themes.css?v=39" />
 </head>
 <body class="text-ide-text font-sans antialiased min-h-screen flex flex-col selection:bg-ide-purple/35 selection:text-white pb-16 md:pb-0">
 
   <!-- ==================== SLEEK TOP HEADER ==================== -->
-  <header class="sticky top-0 z-40 bg-ide-surface/95 backdrop-blur-md border-b border-ide-border">
+  <header class="sticky top-0 z-40 w-full overflow-x-clip bg-ide-surface/95 backdrop-blur-md border-b border-ide-border">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
         <!-- Drawer Toggle (< xl) -->
@@ -299,11 +299,11 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <button id="header-next-event" onclick="switchMainView('calendar')" title="Nächster Prüfungstermin im Kalender"
-          class="hidden lg:flex px-3 py-1.5 rounded-xl text-xs font-medium bg-ide-elevated hover:bg-ide-hover text-ide-text border border-ide-border transition items-center gap-2 shrink-0">
+          class="hidden lg:inline-flex px-3 py-1.5 rounded-xl text-xs font-medium bg-ide-elevated hover:bg-ide-hover text-ide-text border border-ide-border transition items-center gap-2 shrink-0 max-w-[260px] xl:max-w-[320px]">
           <svg class="w-[16px] h-[16px] text-ide-yellow shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>
           </svg>
-          <span id="header-next-event-text">Kalender</span>
+          <span id="header-next-event-text" class="truncate">Kalender</span>
         </button>
         <button id="btn-explain-mode" onclick="GlossaryEngine.toggleExplainMode()" title="Fachbegriffe im Text erklären (oder einfach Strg halten)"
           class="hidden px-3 py-1.5 rounded-xl text-xs font-medium border transition items-center gap-1.5 bg-ide-bg text-ide-muted border-ide-border hover:text-ide-text shrink-0">
@@ -925,7 +925,7 @@
   </div>
 
   <!-- MOBILE BOTTOM NAVIGATION BAR (md:hidden) -->
-  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ide-surface/95 backdrop-blur-md border-t border-ide-border grid grid-cols-4 h-16 px-1">
+  <nav id="mobile-bottom-nav" class="fixed bottom-0 left-0 right-0 z-40 w-full md:hidden bg-ide-surface/95 backdrop-blur-md border-t border-ide-border grid grid-cols-5 px-1">
     <button id="mnav-home" onclick="switchMainView('home')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
       <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9 21v-6h6v6"/></svg>
       <span>Start</span>
@@ -941,6 +941,10 @@
     <button id="mnav-calendar" onclick="switchMainView('calendar')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
       <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
       <span>Kalender</span>
+    </button>
+    <button id="mnav-stats" onclick="switchMainView('stats')" class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-ide-muted hover:text-ide-text">
+      <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+      <span>Statistik</span>
     </button>
   </nav>
 
@@ -1248,8 +1252,8 @@
   <script src="core/avatars.js?v=16"></script>
   <script src="core/cloud-sync.js?v=29"></script>
   <script src="core/profile-engine.js?v=29"></script>
-  <script src="core/calendar-stats.js?v=35"></script>
-  <script src="core/mathe-pinnwand.js?v=37"></script>
+  <script src="core/calendar-stats.js?v=36"></script>
+  <script src="core/mathe-pinnwand.js?v=39"></script>
   <script src="core/java-console.js?v=23"></script>
   <script src="core/cheatsheet-enhancer.js?v=17"></script>
   <script src="core/alt-solutions.js?v=17"></script>
@@ -1264,6 +1268,6 @@
   <script src="core/smart-assistant.js?v=37"></script>
   <script src="core/mci-figma-studio.js?v=37"></script>
   <script src="core/gemini-bridge.js?v=37"></script>
-  <script src="core/app.js?v=37"></script>
+  <script src="core/app.js?v=38"></script>
 </body>
 </html>
