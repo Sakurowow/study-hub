@@ -95,7 +95,7 @@ const GlossaryEngine = (function () {
     const entry = findById(id);
     if (!entry) return;
     hideTooltip();
-    const subjNames = { 'soop-java': 'SOOP (Java)', gdi: 'Grundlagen der Informatik', mathe: 'Mathematik', bwl: 'BWL' };
+    const subjNames = { 'soop-java': 'SOOP (Java)', gdi: 'Grundlagen der Informatik', mathe: 'Mathematik', bwl: 'BWL', egov: 'E-Government', mci: 'MCI & Usability' };
     document.getElementById('gloss-modal-term').textContent = entry.term;
     document.getElementById('gloss-modal-meta').textContent = `${subjNames[entry.subjectId] || entry.subjectId} · ${entry.category}`;
     document.getElementById('gloss-modal-short').textContent = entry.short;
@@ -104,6 +104,30 @@ const GlossaryEngine = (function () {
     const aliasesEl = document.getElementById('gloss-modal-aliases');
     aliasesEl.innerHTML = (entry.aliases || []).map(a => `<span class="px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-[11px] font-mono text-ide-muted">${escapeHtml(a)}</span>`).join('');
     document.getElementById('glossary-modal').classList.remove('hidden');
+  }
+
+  function jumpToTerm(id) {
+    const entry = findById(id);
+    if (!entry) return;
+    if (typeof switchMainView === 'function') {
+      switchMainView('glossary');
+    } else if (typeof state !== 'undefined') {
+      state.mainView = 'glossary';
+    }
+    const searchInput = document.getElementById('gloss-search');
+    if (searchInput && searchInput.value) {
+      searchInput.value = '';
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    setTimeout(() => {
+      const card = document.querySelector(`[data-gloss-card="${id}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('ring-2', 'ring-ide-cyan');
+        setTimeout(() => card.classList.remove('ring-2', 'ring-ide-cyan'), 1600);
+      }
+      openDetailModal(id);
+    }, 60);
   }
 
   function closeDetailModal() {
@@ -153,5 +177,5 @@ const GlossaryEngine = (function () {
     });
   }
 
-  return { init, rebuildIndex: buildIndex, toggleExplainMode, annotateText, openDetailModal, closeDetailModal, isExplainActive };
+  return { init, rebuildIndex: buildIndex, toggleExplainMode, annotateText, openDetailModal, closeDetailModal, jumpToTerm, isExplainActive };
 })();

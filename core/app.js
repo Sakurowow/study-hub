@@ -190,7 +190,7 @@ function uiIcon(name, cls = 'w-[18px] h-[18px] shrink-0') {
   return '';
 }
 
-const RESUMABLE_VIEWS = new Set(['lectures', 'cheatsheet', 'glossary', 'pinnwand', 'exercises', 'sheets', 'projects', 'exams', 'klausuren']);
+const RESUMABLE_VIEWS = new Set(['lectures', 'cheatsheet', 'glossary', 'pinnwand', 'studio', 'exercises', 'sheets', 'projects', 'exams', 'klausuren']);
 
 function saveLastVisited(subjectId, view) {
   if (!subjectId || !RESUMABLE_VIEWS.has(view)) return;
@@ -303,6 +303,9 @@ function getSubjectMenuItems(subj) {
 
   if (subj.id === 'mathe' || subj.id === 'mci' || subj.hasPinnwand) {
     items.push({ view: 'pinnwand', label: 'Projektarbeit (Pinnwand)' });
+  }
+  if (subj.id === 'mci') {
+    items.push({ view: 'studio', label: 'Design Studio (FigCraft)' });
   }
 
   items.push({ view: 'glossary', label: 'Glossar' });
@@ -622,12 +625,13 @@ function onSubjectChange(id) {
     ? 'lectures'
     : (state.mainView === 'info' && subj.mode !== 'code-java' ? 'lectures' : state.mainView);
   switchMainView(nextView);
+  if (typeof SmartAssistant !== 'undefined') SmartAssistant.syncSubject();
   showToast(`Fach gewechselt: ${subj.shortName || subj.name}`, 'info');
 }
 
 function getSidebarSectionForView(view) {
   if (view === 'home' || view === 'stats') return 'home';
-  if (['lectures', 'cheatsheet', 'glossary', 'pinnwand'].includes(view)) return 'verstehen';
+  if (['lectures', 'cheatsheet', 'glossary', 'pinnwand', 'studio'].includes(view)) return 'verstehen';
   if (['exercises', 'sheets', 'flashcards', 'projects'].includes(view)) return 'ueben';
   if (['exams', 'klausuren'].includes(view)) return 'pruefen';
   if (view === 'calendar') return 'calendar';
@@ -658,6 +662,9 @@ function renderSectionSubtabs() {
     ];
     if (subj && (subj.id === 'mathe' || subj.id === 'mci' || subj.hasPinnwand)) {
       tabs.push({ id: 'pinnwand', label: 'Projektarbeit' });
+    }
+    if (subj && subj.id === 'mci') {
+      tabs.push({ id: 'studio', label: 'Design Studio' });
     }
   } else if (section === 'ueben') {
     if (allowExercises) {
@@ -821,7 +828,7 @@ function switchMainView(view) {
   }
   document.getElementById('global-back-bar')?.classList.add('hidden');
 
-  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'calendar', 'stats', 'workspace'].forEach(v => {
+  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'studio', 'calendar', 'stats', 'workspace'].forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle('hidden', v !== view);
   });
@@ -879,6 +886,7 @@ function switchMainView(view) {
   if (view === 'sheets') renderSheetsView();
   if (view === 'projects') renderProjectsView();
   if (view === 'pinnwand' && typeof MathePinnwand !== 'undefined') MathePinnwand.render('mathe-pinnwand-root', curSubj ? curSubj.id : 'mathe');
+  if (view === 'studio' && typeof MciFigmaStudio !== 'undefined') MciFigmaStudio.render('mci-studio-root');
   if (view === 'workspace' && typeof JavaConsole !== 'undefined') JavaConsole.mount('panel-terminal');
   if (view === 'calendar' && typeof CalendarStats !== 'undefined') CalendarStats.renderCalendarView('calendar-root');
   if (view === 'stats' && typeof CalendarStats !== 'undefined') CalendarStats.renderStatsView('stats-root');
@@ -1731,7 +1739,21 @@ function renderTheoryQuizPanel(task, key) {
   const fbBox = document.getElementById('quiz-feedback-box');
   fbBox.classList.add('hidden');
 
-  if (task.qType === 'mc') {
+  if (typeof SubjectWorkspaces !== 'undefined') {
+    optsBox.classList.remove('hidden');
+    textBox.classList.add('hidden');
+    SubjectWorkspaces.render(activeSubject()?.id, task, key, ans, {
+      container: optsBox,
+      onAnswerChange: (patch) => {
+        state.quizAnswers[key] = { ...(state.quizAnswers[key] || {}), ...patch };
+        if (state.workspaceMode === 'timed' && !state.timedSubmitted) {
+          state.timedStatuses[state.activeTimedTaskIdx] = 'ran';
+          renderTimedTaskTabs();
+        }
+      },
+      onSelectOption: (origIdx) => selectQuizOption(origIdx),
+    });
+  } else if (task.qType === 'mc') {
     optsBox.classList.remove('hidden');
     textBox.classList.add('hidden');
     const shuf = typeof AssessmentEngine !== 'undefined'
@@ -3115,7 +3137,7 @@ function renderGlossaryView() {
   }
 
   grid.innerHTML = items.map(g => `
-    <div onclick="GlossaryEngine.openDetailModal('${g.id}')" class="cursor-pointer rounded-2xl bg-ide-surface border border-ide-border hover:border-ide-cyan/60 transition p-4 flex flex-col justify-between gap-3">
+    <div data-gloss-card="${g.id}" onclick="GlossaryEngine.openDetailModal('${g.id}')" class="cursor-pointer rounded-2xl bg-ide-surface border border-ide-border hover:border-ide-cyan/60 transition p-4 flex flex-col justify-between gap-3">
       <div class="space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-ide-cyan/15 text-ide-cyan border border-ide-cyan/30">${escapeHtml(g.category)}</span>
@@ -3195,6 +3217,7 @@ function renderHomeView() {
     cheatsheet: 'Spickzettel',
     glossary: 'Glossar',
     pinnwand: 'Projektarbeit (Pinnwand)',
+    studio: 'Design Studio (FigCraft)',
     exercises: 'Aufgaben',
     sheets: 'Übungsblätter',
     projects: 'Schwerpunkte',
@@ -3505,6 +3528,7 @@ window.addEventListener('DOMContentLoaded', () => {
   updateHeaderNextEvent();
   switchBottomTab('terminal');
   JavaAutocomplete.init(codeEditorEl, document.getElementById('autocomplete-popup'), document.getElementById('autocomplete-list'));
+  if (typeof SmartAssistant !== 'undefined') SmartAssistant.init();
   switchMainView('home');
 
   setInterval(() => {

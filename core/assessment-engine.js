@@ -344,6 +344,11 @@ const AssessmentEngine = (function () {
      UNIFIED THEORY TASK EVALUATION (MC + FREE-TEXT)
      ----------------------------------------------------------------------- */
   function evaluateTheoryTask(task, key, ansObj, opts = {}) {
+    if (typeof SubjectCheckers !== 'undefined' && typeof SubjectCheckers.evaluate === 'function') {
+      const subjId = typeof activeSubject === 'function' ? (activeSubject()?.id || '') : '';
+      return SubjectCheckers.evaluate(subjId, task, key, ansObj, opts);
+    }
+
     const ans = ansObj || { selectedIdx: null, text: '' };
     const allowSelfOverride = Boolean(opts.allowSelfOverride);
 

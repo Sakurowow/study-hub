@@ -271,6 +271,59 @@ const GDI_EXERCISES = [
   mkGdiQ('gdi-198', 'EvaExam-Original', 'Mittel', 'text', 'EvaExam 30.11.2026 (Aufg. 1.3): Berechne alle 5 UPN-Ausdrücke: (1) 2 3 4 * + 1 -  |  (2) 6 3 / 2 +  |  (3) 5 7 2 - * 3 +  |  (4) 3 4 + 2 *  |  (5) 3 4 +', [], null, '(1) 13  |  (2) 4  |  (3) 28  |  (4) 14  |  (5) 7', '(1) 2 + (3*4) - 1 = 13; (2) (6/3) + 2 = 4; (3) 5*(7-2) + 3 = 28; (4) (3+4)*2 = 14; (5) 3+4 = 7.', 'Arbeite von links nach rechts mit einem kleinen Rechenstack.', ['13', '4', '28', '14', '7']),
   mkGdiQ('gdi-199', 'EvaExam-Original', 'Schwer', 'mc', 'EvaExam 30.11.2026 (Aufg. 1.6): Welche der Assembler-Sequenzen (mit magicNumber: DB 0x2a) führen am Ende zum Wert 42 in Register A?\n(I) MOV B,[magicNumber]; PUSH B; POP A; HLT\n(II) MOV A,10011b; MUL 2; ADD A,255; ADD A,5\n(III) MOV A,[magicNumber]; MOV B,A; CMP A,B; JE reset; HLT; reset: SUB A,42; HLT\n(IV) MOV B,[magicNumber]; HLT', ['Sowohl (I) als auch (II) ergeben A = 42!', 'Nur (I) ergibt A = 42.', 'Nur (I) und (III) ergeben A = 42.', 'Nur (II) und (IV) ergeben A = 42.'], 0, '0x2a = 42 -> (I) kopiert über Stack 42 nach A. Geniale Falle in (II): 10011b = 19, *2 = 38, +255 = 293 mod 256 = 37 (8-Bit-Überlauf ≡ -1!), +5 = 42! (III) springt zu reset -> A=0; (IV) lädt nur B.', 'Rechne (II) im 8-Bit-Register modulo 256 durch: 38 + 255 = 293 ≡ 37 (mod 256)!'),
   mkGdiQ('gdi-200', 'EvaExam-Original', 'Mittel', 'text', 'EvaExam 30.11.2026 (Aufg. 1.8 & 2.1): (a) Im Assembler-RAM ab Adresse 232 (Output) stehen die Dezimalwerte: 72 101 108 108 111 32 87 111 114 108 100 33 (Hinweis: \'A\'=65, \'a\'=97). Was steht im Output? (b) Welche der Operationen {Peek, Pop, Enqueue, IsEmpty?} ist auf einem Stack NICHT sinnvoll?', [], null, '(a) Hello World!  |  (b) Enqueue (gehört zur Queue, nicht zum Stack)', '72=H, 101=e, 108=l, 108=l, 111=o, 32=Space, 87=W, 111=o, 114=r, 108=l, 100=d, 33=! -> „Hello World!“. Stack-Operationen sind Push, Pop, Peek, IsEmpty (Enqueue = Queue).', 'Zähle ab A=65 und a=97 ab: 72 = 65+7 = H, 101 = 97+4 = e!', ['hello', 'world', 'enqueue']),
+  {
+    id: 'gdi-201',
+    section: 'EvaExam-Original',
+    category: 'EvaExam-Original',
+    kind: 'theory',
+    className: 'GdI',
+    difficulty: 'Mittel',
+    qType: 'kprim',
+    title: 'EvaExam: Grammatik-Ableitung (Kprim)',
+    description: 'Gegeben ist die Grammatik G mit Startsymbol S und den Produktionen: S → aS | bA, A → aA | bB, B → aB | ε. Entscheide für jedes Wort, ob es in L(G) liegt ([+]) oder nicht ([-]).',
+    statements: [
+      { text: 'ababa', correct: '+' },
+      { text: 'ababab', correct: '-' },
+      { text: 'aaaababaaaa', correct: '+' },
+      { text: 'bbaaaaab', correct: '-' },
+    ],
+    sampleAnswer: 'ababa: [+], ababab: [-], aaaababaaaa: [+], bbaaaaab: [-]',
+    explanation: 'L(G) beschreibt alle Wörter über {a, b} mit genau zwei b\'s (also a* b a* b a*).',
+  },
+  {
+    id: 'gdi-202',
+    section: 'EvaExam-Original',
+    category: 'EvaExam-Original',
+    kind: 'theory',
+    className: 'GdI',
+    difficulty: 'Mittel',
+    qType: 'matrix',
+    title: 'EvaExam: UPN-Ausdrücke auswerten (Matrix)',
+    description: 'Ordne jeden Ausdruck in umgekehrter polnischer Notation (UPN / Postfix) seinem korrekten Ergebniswert zu.',
+    rows: ['2 3 4 * + 1 -', '6 3 / 2 +', '5 7 2 - * 3 +', '3 4 + 2 *', '3 4 +'],
+    cols: ['4', '7', '13', '14', '28'],
+    correctCols: [2, 0, 4, 3, 1],
+    sampleAnswer: '2 3 4 * + 1 - → 13 | 6 3 / 2 + → 4 | 5 7 2 - * 3 + → 28 | 3 4 + 2 * → 14 | 3 4 + → 7',
+    explanation: 'UPN arbeitet mit einem Stack: Operanden pushen, bei einem Operator die obersten beiden Werte poppen und das Ergebnis wieder pushen.',
+  },
+  {
+    id: 'gdi-203',
+    section: 'EvaExam-Original',
+    category: 'EvaExam-Original',
+    kind: 'theory',
+    className: 'GdI',
+    difficulty: 'Mittel',
+    qType: 'blanks',
+    title: 'EvaExam: DEA für (a|b)*abb (Lückentext)',
+    description: 'Vervollständige die Übergänge des minimalen DEA für die Sprache (a|b)*abb mit den Zuständen s0 (Start), s1 (endet auf a), s2 (endet auf ab) und s3 (endet auf abb, akzeptierend).',
+    blanks: [
+      { label: 'l1: δ(s2, b)', answer: 's3' },
+      { label: 'l2: δ(s1, b) = s2, δ(s2, a) = s1, δ(s0, b)', answer: 's0' },
+      { label: 'l3: δ(s3, ?) = s1', answer: 'a' },
+    ],
+    sampleAnswer: 'l1 = s3 | l2 = s0 | l3 = a',
+    explanation: 'Bei s2 ("...ab") führt ein b in den akzeptierenden Zustand s3 ("...abb"). Bei s0 führt b zurück nach s0. Von s3 führt a wieder nach s1 ("...a").',
+  },
 ];
 
 function computeGdiTags(q) {
@@ -350,7 +403,7 @@ const GDI_SHEETS = [
   { id: 'gdi-u8', tabLabel: 'Üb 08', title: 'Übungsblatt 08: Assembler, Bitarithmetik, Stack & TM-Vollständigkeit', summary: 'Oktal-Ausgabe, x OR 1001, Java HexOut, Fibonacci-Stack, UPN & Turing-Vollständigkeit (xkcd #505).', tasks: ['gdi-102', 'gdi-69', 'gdi-103', 'gdi-40', 'gdi-104', 'gdi-48'].map(gdiById) },
   { id: 'gdi-ubash', tabLabel: 'Bash/CLI', title: 'Walkthrough: Einführung in Bash/CLI (Fabian Lennartz)', summary: 'pwd, cd -, absolute/relative Pfade, mkdir -p, > vs. >>, cp -r, rm -r vs. rmdir, Wildcards & Pipe | grep.', tasks: ['gdi-106', 'gdi-107', 'gdi-108', 'gdi-109', 'gdi-110', 'gdi-111', 'gdi-112', 'gdi-113', 'gdi-114', 'gdi-115'].map(gdiById) },
   { id: 'gdi-uvl1114', tabLabel: 'VL 11–14', title: 'Vorlesungsübungen: KI/LLMs & Computernetze', summary: '3D-Tensor & Backprop, 1 TiB @ 100 Mbit/s, Satellit 240 ms, Ethernet D5, Switch-Abhören, /27-Subnetz & Fragmentierung.', tasks: ['gdi-118', 'gdi-127', 'gdi-129', 'gdi-139', 'gdi-140', 'gdi-150', 'gdi-158', 'gdi-163', 'gdi-165', 'gdi-169'].map(gdiById) },
-  { id: 'gdi-ueva', tabLabel: 'EvaExam', title: 'EvaExam-Sammlung (Echte Tests Okt–Nov 2026)', summary: 'Alle Originalaufgaben aus den vier EvaExam-Übungen vom 19.10., 02.11., 23.11. und 30.11.2026.', tasks: ['gdi-176', 'gdi-177', 'gdi-178', 'gdi-180', 'gdi-181', 'gdi-182', 'gdi-185', 'gdi-187', 'gdi-190', 'gdi-191', 'gdi-193', 'gdi-196', 'gdi-198', 'gdi-199', 'gdi-200'].map(gdiById) },
+  { id: 'gdi-ueva', tabLabel: 'EvaExam', title: 'EvaExam-Sammlung (Echte Tests Okt–Nov 2026)', summary: 'Alle Originalaufgaben aus den vier EvaExam-Übungen vom 19.10., 02.11., 23.11. und 30.11.2026.', tasks: ['gdi-176', 'gdi-177', 'gdi-178', 'gdi-180', 'gdi-181', 'gdi-182', 'gdi-185', 'gdi-187', 'gdi-190', 'gdi-191', 'gdi-193', 'gdi-196', 'gdi-198', 'gdi-199', 'gdi-200', 'gdi-201', 'gdi-202', 'gdi-203'].map(gdiById) },
 ];
 
 const GDI_PROJECTS = [
