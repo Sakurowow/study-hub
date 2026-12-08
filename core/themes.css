@@ -1,0 +1,625 @@
+/* ==========================================================================
+   Study Hub v9 — Theme System (8 Themes + Shared Hooks + Focus Protection)
+   ========================================================================== */
+
+:root {
+  --card-radius: 0.875rem;
+  --btn-radius: 0.625rem;
+  --cta-text: #ffffff;
+  --heading-font: 'Outfit', 'Inter', system-ui, sans-serif;
+  --heading-tracking: normal;
+  --heading-transform: none;
+}
+
+/* Shared Theme Hooks */
+h1, h2, h3 {
+  font-family: var(--heading-font);
+  letter-spacing: var(--heading-tracking);
+  text-transform: var(--heading-transform);
+}
+
+.btn-cta {
+  color: var(--cta-text);
+  border-radius: var(--btn-radius);
+}
+
+.sunset-card {
+  border-radius: var(--card-radius);
+}
+
+/* ==========================================================================
+   1. Standard — Calm Neutral Dark Slate
+   ========================================================================== */
+[data-theme="standard"] {
+  --bg-main: #0f1115;
+  --bg-surface: #161920;
+  --bg-elevated: #1e222b;
+  --bg-hover: #262b36;
+  --border: rgba(255, 255, 255, 0.08);
+  --hover-border: rgba(99, 102, 241, 0.4);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --accent: #6366f1;
+  --accent-secondary: #818cf8;
+  --cta-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  --cta-text: #ffffff;
+  --card-radius: 0.875rem;
+  --btn-radius: 0.625rem;
+  --heading-font: 'Outfit', 'Inter', system-ui, sans-serif;
+  --heading-tracking: normal;
+  --heading-transform: none;
+
+  --ide-bg-rgb: 15 17 21;
+  --ide-surface-rgb: 22 25 32;
+  --ide-elevated-rgb: 30 34 43;
+  --ide-hover-rgb: 38 43 54;
+  --ide-text-rgb: 241 245 249;
+  --ide-muted-rgb: 148 163 184;
+  --ide-accent-rgb: 99 102 241;
+  --ide-accent-secondary-rgb: 129 140 248;
+  --ide-purple-rgb: 168 85 247;
+
+  --scrollbar-thumb: rgba(148, 163, 184, 0.22);
+  --scrollbar-thumb-hover: rgba(148, 163, 184, 0.4);
+}
+
+[data-theme="standard"] body {
+  background-color: var(--bg-main);
+  background-image: none;
+}
+
+/* ==========================================================================
+   2. Custom — Dynamic ThemeEngine Variables + Optional Ambient Glow
+   ========================================================================== */
+[data-theme="custom"] {
+  --bg-main: #0f1115;
+  --bg-surface: #161920;
+  --bg-elevated: #1e222b;
+  --bg-hover: #262b36;
+  --border: rgba(255, 255, 255, 0.08);
+  --hover-border: rgba(99, 102, 241, 0.4);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --accent: #6366f1;
+  --accent-secondary: #818cf8;
+  --cta-gradient: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
+  --cta-text: #ffffff;
+  --card-radius: 0.875rem;
+  --btn-radius: 0.625rem;
+
+  --ide-bg-rgb: 15 17 21;
+  --ide-surface-rgb: 22 25 32;
+  --ide-elevated-rgb: 30 34 43;
+  --ide-hover-rgb: 38 43 54;
+  --ide-text-rgb: 241 245 249;
+  --ide-muted-rgb: 148 163 184;
+  --ide-accent-rgb: 99 102 241;
+  --ide-accent-secondary-rgb: 129 140 248;
+  --ide-purple-rgb: 168 85 247;
+
+  --scrollbar-thumb: rgba(148, 163, 184, 0.25);
+  --scrollbar-thumb-hover: rgba(148, 163, 184, 0.45);
+}
+
+[data-theme="custom"][data-custom-glow="subtle"] body {
+  background-color: var(--bg-main);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgb(var(--ide-accent-rgb) / 0.06) 0%, transparent 45%),
+    radial-gradient(circle at 88% 90%, rgb(var(--ide-accent-secondary-rgb) / 0.05) 0%, transparent 45%);
+  background-attachment: fixed;
+}
+
+[data-theme="custom"][data-custom-glow="vivid"] body {
+  background-color: var(--bg-main);
+  background-image:
+    radial-gradient(circle at 10% 8%, rgb(var(--ide-accent-rgb) / 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 90% 88%, rgb(var(--ide-accent-secondary-rgb) / 0.12) 0%, transparent 48%);
+  background-attachment: fixed;
+}
+
+/* ==========================================================================
+   3. Miami — Midnight Violet, Sunset Pink & Ocean Teal
+   ========================================================================== */
+[data-theme="miami"] {
+  --bg-main: #0B0914;
+  --bg-surface: #141024;
+  --bg-elevated: #1c1733;
+  --bg-hover: #251f42;
+  --border: rgba(255, 79, 160, 0.14);
+  --hover-border: rgba(255, 79, 160, 0.45);
+  --text-primary: #f8f5ff;
+  --text-secondary: #a99ec9;
+  --accent: #FF4FA0;
+  --accent-secondary: #19C3C0;
+  --cta-gradient: linear-gradient(135deg, #ff6b6b 0%, #FF4FA0 50%, #9b5de5 100%);
+  --cta-text: #ffffff;
+  --card-radius: 1rem;
+  --btn-radius: 0.625rem;
+  --heading-font: 'Outfit', 'Inter', system-ui, sans-serif;
+  --heading-tracking: normal;
+  --heading-transform: none;
+
+  --ide-bg-rgb: 11 9 20;
+  --ide-surface-rgb: 20 16 36;
+  --ide-elevated-rgb: 28 23 51;
+  --ide-hover-rgb: 37 31 66;
+  --ide-text-rgb: 248 245 255;
+  --ide-muted-rgb: 169 158 201;
+  --ide-accent-rgb: 255 79 160;
+  --ide-accent-secondary-rgb: 25 195 192;
+  --ide-purple-rgb: 155 93 229;
+
+  --scrollbar-thumb: rgba(255, 79, 160, 0.25);
+  --scrollbar-thumb-hover: rgba(255, 79, 160, 0.45);
+}
+
+[data-theme="miami"] body {
+  background-color: var(--bg-main);
+  background-image:
+    radial-gradient(circle at 0% 0%, rgba(255, 79, 160, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(25, 195, 192, 0.07) 0%, transparent 45%);
+  background-attachment: fixed;
+}
+
+[data-theme="miami"] header {
+  position: relative;
+}
+
+[data-theme="miami"] header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 79, 160, 0.65) 0%, rgba(25, 195, 192, 0.65) 100%);
+  pointer-events: none;
+}
+
+[data-theme="miami"] .sunset-card {
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="miami"] .sunset-card:hover {
+  border-color: var(--hover-border);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 8px 24px -8px rgba(255, 79, 160, 0.22);
+}
+
+[data-theme="miami"] .nav-btn.active,
+[data-theme="miami"] .nav-btn[aria-current="page"] {
+  border-left: 3px solid #19C3C0;
+  box-shadow: -4px 0 12px -2px rgba(25, 195, 192, 0.45);
+}
+
+/* ==========================================================================
+   4. Wilderness — Deep Forest Twilight, Antique Gold & Ancient Cyan
+   ========================================================================== */
+[data-theme="wilderness"] {
+  --bg-main: #0a120f;
+  --bg-surface: #111d18;
+  --bg-elevated: #182922;
+  --bg-hover: #21362d;
+  --border: rgba(216, 179, 82, 0.16);
+  --hover-border: rgba(216, 179, 82, 0.5);
+  --text-primary: #f3efe2;
+  --text-secondary: #9fb0a6;
+  --accent: #d8b352;
+  --accent-secondary: #38d9c4;
+  --cta-gradient: linear-gradient(135deg, #e5c468 0%, #c69a36 100%);
+  --cta-text: #0a120f;
+  --card-radius: 0.75rem;
+  --btn-radius: 0.5rem;
+  --heading-font: 'Cinzel', Georgia, serif;
+  --heading-tracking: 0.03em;
+  --heading-transform: none;
+
+  --ide-bg-rgb: 10 18 15;
+  --ide-surface-rgb: 17 29 24;
+  --ide-elevated-rgb: 24 41 34;
+  --ide-hover-rgb: 33 54 45;
+  --ide-text-rgb: 243 239 226;
+  --ide-muted-rgb: 159 176 166;
+  --ide-accent-rgb: 216 179 82;
+  --ide-accent-secondary-rgb: 56 217 196;
+  --ide-purple-rgb: 139 92 246;
+
+  --scrollbar-thumb: rgba(216, 179, 82, 0.25);
+  --scrollbar-thumb-hover: rgba(216, 179, 82, 0.45);
+}
+
+[data-theme="wilderness"] body {
+  background-color: var(--bg-main);
+  background-image:
+    radial-gradient(circle at 22% 8%, rgba(216, 179, 82, 0.07) 0%, transparent 45%),
+    radial-gradient(circle at 82% 88%, rgba(56, 217, 196, 0.06) 0%, transparent 45%);
+  background-attachment: fixed;
+}
+
+[data-theme="wilderness"] header {
+  box-shadow: 0 1px 0 0 rgba(216, 179, 82, 0.22);
+}
+
+[data-theme="wilderness"] .sunset-card {
+  box-shadow: inset 0 0 0 1px rgba(216, 179, 82, 0.12);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="wilderness"] .sunset-card:hover {
+  border-color: var(--hover-border);
+  box-shadow:
+    inset 0 0 0 1px rgba(216, 179, 82, 0.28),
+    0 6px 20px -6px rgba(216, 179, 82, 0.15);
+}
+
+/* ==========================================================================
+   5. Metropolis — Pitch Obsidian, Signal Yellow & Neon Cyan
+   ========================================================================== */
+[data-theme="metropolis"] {
+  --bg-main: #09090e;
+  --bg-surface: #12121c;
+  --bg-elevated: #1a1a28;
+  --bg-hover: #242438;
+  --border: rgba(0, 229, 255, 0.14);
+  --hover-border: rgba(0, 229, 255, 0.55);
+  --text-primary: #f4f6fb;
+  --text-secondary: #94a0b8;
+  --accent: #f5e625;
+  --accent-secondary: #00e5ff;
+  --cta-gradient: linear-gradient(135deg, #f5e625 0%, #ffc400 100%);
+  --cta-text: #09090e;
+  --card-radius: 0.25rem;
+  --btn-radius: 0.2rem;
+  --heading-font: 'Rajdhani', 'Outfit', sans-serif;
+  --heading-tracking: 0.06em;
+  --heading-transform: uppercase;
+
+  --ide-bg-rgb: 9 9 14;
+  --ide-surface-rgb: 18 18 28;
+  --ide-elevated-rgb: 26 26 40;
+  --ide-hover-rgb: 36 36 56;
+  --ide-text-rgb: 244 246 251;
+  --ide-muted-rgb: 148 160 184;
+  --ide-accent-rgb: 245 230 37;
+  --ide-accent-secondary-rgb: 0 229 255;
+  --ide-purple-rgb: 255 42 109;
+
+  --scrollbar-thumb: rgba(0, 229, 255, 0.24);
+  --scrollbar-thumb-hover: rgba(0, 229, 255, 0.45);
+}
+
+[data-theme="metropolis"] body {
+  background-color: var(--bg-main);
+  background-image:
+    radial-gradient(circle at 92% 8%, rgba(255, 42, 109, 0.07) 0%, transparent 40%),
+    radial-gradient(circle at 75% 18%, rgba(245, 230, 37, 0.04) 0%, transparent 35%),
+    linear-gradient(to right, rgba(0, 229, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 229, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  background-attachment: fixed;
+}
+
+[data-theme="metropolis"] header {
+  position: relative;
+}
+
+[data-theme="metropolis"] header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #f5e625 0%, #00e5ff 100%);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+[data-theme="metropolis"] .sunset-card {
+  position: relative;
+  border-radius: var(--card-radius);
+  box-shadow: inset 2px 0 0 0 #f5e625;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="metropolis"] .sunset-card:hover {
+  border-color: #00e5ff;
+  box-shadow:
+    inset 2px 0 0 0 #f5e625,
+    0 0 18px -6px rgba(0, 229, 255, 0.35);
+}
+
+/* ==========================================================================
+   6. Ashen — Deep Charcoal-Umber, Tarnished Gold & Ember Bronze
+   ========================================================================== */
+[data-theme="ashen"] {
+  --bg-main: #0c0a09;
+  --bg-surface: #161210;
+  --bg-elevated: #211b17;
+  --bg-hover: #2c241f;
+  --border: rgba(200, 162, 88, 0.16);
+  --hover-border: rgba(200, 162, 88, 0.45);
+  --text-primary: #ede6d9;
+  --text-secondary: #9e9285;
+  --accent: #c8a258;
+  --accent-secondary: #c96a3a;
+  --cta-gradient: linear-gradient(135deg, #d7b269 0%, #a57b37 100%);
+  --cta-text: #0c0a09;
+  --card-radius: 0.5rem;
+  --btn-radius: 0.4rem;
+  --heading-font: 'Cinzel', Georgia, serif;
+  --heading-tracking: 0.04em;
+  --heading-transform: none;
+
+  --ide-bg-rgb: 12 10 9;
+  --ide-surface-rgb: 22 18 16;
+  --ide-elevated-rgb: 33 27 23;
+  --ide-hover-rgb: 44 36 31;
+  --ide-text-rgb: 237 230 217;
+  --ide-muted-rgb: 158 146 133;
+  --ide-accent-rgb: 200 162 88;
+  --ide-accent-secondary-rgb: 201 106 58;
+  --ide-purple-rgb: 168 85 247;
+
+  --scrollbar-thumb: rgba(200, 162, 88, 0.24);
+  --scrollbar-thumb-hover: rgba(200, 162, 88, 0.44);
+}
+
+[data-theme="ashen"] body {
+  background-color: var(--bg-main);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(200, 162, 88, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 90% 92%, rgba(201, 106, 58, 0.06) 0%, transparent 42%);
+  background-attachment: fixed;
+}
+
+[data-theme="ashen"] .sunset-card {
+  box-shadow:
+    inset 0 1px 0 0 rgba(237, 230, 217, 0.07),
+    inset 0 0 0 1px rgba(200, 162, 88, 0.1);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="ashen"] .sunset-card:hover {
+  border-color: var(--hover-border);
+  box-shadow:
+    inset 0 1px 0 0 rgba(237, 230, 217, 0.12),
+    inset 0 0 0 1px rgba(200, 162, 88, 0.25);
+}
+
+/* ==========================================================================
+   7. Lab — Clean Dark Graphite, Test-Chamber Blue & Portal Orange
+   ========================================================================== */
+[data-theme="lab"] {
+  --bg-main: #0d1117;
+  --bg-surface: #141b24;
+  --bg-elevated: #1c2532;
+  --bg-hover: #253142;
+  --border: rgba(139, 156, 179, 0.18);
+  --hover-border: rgba(0, 168, 255, 0.5);
+  --text-primary: #eef4fa;
+  --text-secondary: #8b9cb3;
+  --accent: #00a8ff;
+  --accent-secondary: #ff7b00;
+  --cta-gradient: linear-gradient(135deg, #0088ee 0%, #00a8ff 100%);
+  --cta-text: #ffffff;
+  --card-radius: 0.5rem;
+  --btn-radius: 0.375rem;
+  --heading-font: 'Rajdhani', 'Inter', sans-serif;
+  --heading-tracking: 0.03em;
+  --heading-transform: none;
+
+  --ide-bg-rgb: 13 17 23;
+  --ide-surface-rgb: 20 27 36;
+  --ide-elevated-rgb: 28 37 50;
+  --ide-hover-rgb: 37 49 66;
+  --ide-text-rgb: 238 244 250;
+  --ide-muted-rgb: 139 156 179;
+  --ide-accent-rgb: 0 168 255;
+  --ide-accent-secondary-rgb: 255 123 0;
+  --ide-purple-rgb: 139 92 246;
+
+  --scrollbar-thumb: rgba(0, 168, 255, 0.24);
+  --scrollbar-thumb-hover: rgba(0, 168, 255, 0.45);
+}
+
+[data-theme="lab"] body {
+  background-color: var(--bg-main);
+  background-image: radial-gradient(rgba(0, 168, 255, 0.09) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-attachment: fixed;
+}
+
+[data-theme="lab"] header {
+  position: relative;
+}
+
+[data-theme="lab"] header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, #00a8ff 0%, rgba(139, 156, 179, 0.2) 50%, #ff7b00 100%);
+  pointer-events: none;
+}
+
+[data-theme="lab"] .sunset-card {
+  border-left: 3px solid #00a8ff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="lab"] .sunset-card:hover {
+  border-color: var(--hover-border);
+  border-left-color: #00a8ff;
+}
+
+/* ==========================================================================
+   8. Terminal — Deep Phosphor Dark, Phosphor Green & Vintage Amber
+   ========================================================================== */
+[data-theme="terminal"] {
+  --bg-main: #070f0a;
+  --bg-surface: #0c1710;
+  --bg-elevated: #122319;
+  --bg-hover: #193123;
+  --border: rgba(52, 211, 153, 0.16);
+  --hover-border: rgba(52, 211, 153, 0.5);
+  --text-primary: #e6f7ee;
+  --text-secondary: #7ba38d;
+  --accent: #34d399;
+  --accent-secondary: #f5b041;
+  --cta-gradient: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+  --cta-text: #05120a;
+  --card-radius: 0.25rem;
+  --btn-radius: 0.2rem;
+  --heading-font: 'JetBrains Mono', Consolas, monospace;
+  --heading-tracking: 0.02em;
+  --heading-transform: none;
+
+  --ide-bg-rgb: 7 15 10;
+  --ide-surface-rgb: 12 23 16;
+  --ide-elevated-rgb: 18 35 25;
+  --ide-hover-rgb: 25 49 35;
+  --ide-text-rgb: 230 247 238;
+  --ide-muted-rgb: 123 163 141;
+  --ide-accent-rgb: 52 211 153;
+  --ide-accent-secondary-rgb: 245 176 65;
+  --ide-purple-rgb: 168 85 247;
+
+  --scrollbar-thumb: rgba(52, 211, 153, 0.24);
+  --scrollbar-thumb-hover: rgba(52, 211, 153, 0.45);
+}
+
+[data-theme="terminal"] body {
+  background-color: var(--bg-main);
+  background-image: radial-gradient(circle at 50% 45%, rgba(52, 211, 153, 0.06) 0%, transparent 70%);
+  background-attachment: fixed;
+}
+
+[data-theme="terminal"] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(52, 211, 153, 0.025) 0px,
+    rgba(52, 211, 153, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+[data-theme="terminal"] .sunset-card {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="terminal"] .sunset-card:hover {
+  border-color: var(--hover-border);
+  box-shadow: 0 0 16px -4px rgba(52, 211, 153, 0.22);
+}
+
+/* ==========================================================================
+   Strict Focus Protection Across ALL Themes
+   ========================================================================== */
+#view-workspace .CodeMirror,
+#panel-terminal,
+#lecture-detail,
+#lecture-detail .sunset-card,
+#lecture-detail .bg-ide-surface,
+#lecture-detail .bg-ide-bg {
+  background-image: none !important;
+}
+
+#view-workspace .CodeMirror,
+#panel-terminal {
+  background-color: var(--bg-main) !important;
+}
+
+#lecture-detail {
+  background-color: var(--bg-main) !important;
+}
+
+#lecture-detail .sunset-card,
+#lecture-detail .bg-ide-surface {
+  background-color: var(--bg-surface) !important;
+  box-shadow: none !important;
+}
+
+#lecture-detail .bg-ide-bg {
+  background-color: var(--bg-main) !important;
+}
+
+#lecture-detail p,
+#lecture-detail li {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+/* ==========================================================================
+   Theme Studio Modal (#theme-studio-modal)
+   ========================================================================== */
+#theme-studio-modal {
+  scroll-behavior: smooth;
+}
+
+#theme-studio-modal .theme-studio-scroll {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+#theme-studio-modal .theme-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+#theme-studio-modal .theme-preset-card {
+  border-radius: var(--card-radius);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+#theme-studio-modal .theme-preset-card:hover {
+  border-color: var(--hover-border);
+  transform: translateY(-1px);
+}
+
+#theme-studio-modal .theme-preset-card.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+#theme-studio-modal input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: transparent;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+#theme-studio-modal input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+#theme-studio-modal input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 0.35rem;
+}
+
+#theme-studio-modal input[type="color"]::-moz-color-swatch {
+  border: none;
+  border-radius: 0.35rem;
+}

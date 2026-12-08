@@ -14,7 +14,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -263,6 +263,7 @@
       border-right: 1px solid var(--border) !important;
     }
   </style>
+  <link rel="stylesheet" href="core/themes.css?v=38" />
 </head>
 <body class="text-ide-text font-sans antialiased min-h-screen flex flex-col selection:bg-ide-purple/35 selection:text-white pb-16 md:pb-0">
 
@@ -311,7 +312,7 @@
           </svg>
           <span class="hidden lg:inline">Erklärmodus (Strg)</span>
         </button>
-        <button id="btn-theme-toggle" type="button" onclick="ThemeEngine.toggle()" title="Theme: Miami Sunset (Klick für Standard Dark)" aria-label="Farbschema wechseln"
+        <button id="btn-theme-toggle" type="button" onclick="ThemeEngine.openPicker()" title="Theme & Farben anpassen" aria-label="Farbschema wechseln"
           class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-ide-elevated hover:bg-ide-hover text-ide-text border border-ide-border transition inline-flex items-center gap-1.5 shrink-0">
           <span data-theme-dot class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #FF7A59 0%, #FF4FA0 55%, #8A4FFF 100%);"></span>
           <span data-theme-label class="hidden sm:inline">Miami</span>
@@ -1255,7 +1256,7 @@
   <script src="core/editor-bridge.js?v=19"></script>
   <script src="core/jack2-pipeline.js?v=22"></script>
   <script src="core/ai-slides.js?v=26"></script>
-  <script src="core/theme-engine.js?v=30"></script>
+  <script src="core/theme-engine.js?v=38"></script>
   <script src="core/group-notes.js?v=30"></script>
   <script src="core/learning-path.js?v=30"></script>
   <script src="core/subject-checkers.js?v=37"></script>
