@@ -263,7 +263,7 @@
       border-right: 1px solid var(--border) !important;
     }
   </style>
-  <link rel="stylesheet" href="core/themes.css?v=39" />
+  <link rel="stylesheet" href="core/themes.css?v=40" />
 </head>
 <body class="text-ide-text font-sans antialiased min-h-screen flex flex-col selection:bg-ide-purple/35 selection:text-white pb-16 md:pb-0">
 
@@ -370,6 +370,12 @@
               <path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/>
             </svg>
             <span>Statistik</span>
+          </button>
+          <button id="nav-evaexam" onclick="switchMainView('evaexam')" class="nav-btn">
+            <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>
+            </svg>
+            <span>EvaExam</span>
           </button>
         </nav>
       </div>
@@ -713,6 +719,10 @@
 
       <!-- VIEW 7: WORKSPACE (CODE IDE + EVA EXAM / THEORY QUIZ — MOBILE/SPLIT-SCREEN READY) -->
       <section id="view-workspace" class="hidden space-y-4">
+      </section>
+      <section id="view-evaexam" class="hidden space-y-5">
+        <div id="evaexam-root"></div>
+      </section>
         <div class="rounded-2xl bg-ide-surface border border-ide-border p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <button onclick="exitWorkspace()" class="px-3 py-1.5 rounded-xl bg-ide-hover hover:bg-ide-border text-xs font-semibold text-ide-text border border-ide-border transition shrink-0">← Zurück</button>
@@ -1216,7 +1226,7 @@
   <!-- SUBJECTS (6 Fächer) -->
   <script src="subjects/soop/cheatsheet.js?v=28"></script>
   <script src="subjects/soop/exercises.js"></script>
-  <script src="subjects/soop/probe-testate.js?v=32"></script>
+  <script src="subjects/soop/probe-testate.js?v=40"></script>
   <script src="subjects/soop/probeklausuren.js"></script>
   <script src="subjects/soop/soop-uebungen.js"></script>
   <script src="subjects/soop/miniprojekte.js"></script>
@@ -1260,14 +1270,15 @@
   <script src="core/editor-bridge.js?v=19"></script>
   <script src="core/jack2-pipeline.js?v=22"></script>
   <script src="core/ai-slides.js?v=26"></script>
-  <script src="core/theme-engine.js?v=38"></script>
+  <script src="core/theme-engine.js?v=40"></script>
   <script src="core/group-notes.js?v=30"></script>
   <script src="core/learning-path.js?v=30"></script>
   <script src="core/subject-checkers.js?v=37"></script>
   <script src="core/subject-workspaces.js?v=37"></script>
   <script src="core/smart-assistant.js?v=37"></script>
-  <script src="core/mci-figma-studio.js?v=37"></script>
+  <script src="core/mci-figma-studio.js?v=40"></script>
   <script src="core/gemini-bridge.js?v=37"></script>
-  <script src="core/app.js?v=38"></script>
+  <script src="core/evaexam-page.js?v=40"></script>
+  <script src="core/app.js?v=40"></script>
 </body>
 </html>

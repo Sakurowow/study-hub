@@ -1006,5 +1006,825 @@ const GLOSSARY_TERMS = [
     "short": "Persona ist ein fiktiver, datenbasierter Archetyp der Zielgruppe; Empathy Map erfasst Denken, Fühlen, Sagen, Tun.",
     "detail": "Hilft Entwicklerteams im Human-Centered Design, Empathie für reale Nutzerbedürfnisse und Schmerzpunkte zu entwickeln, statt für sich selbst zu designen.",
     "example": "'Anna, 24, Erstsemester-Studentin, nutzt Lern-App mobil in der Bahn'."
+  },
+  {
+    "id": "gl-soop-exp-1",
+    "subjectId": "soop-java",
+    "term": "char vs. String",
+    "aliases": ["Zeichentyp", "Zeichenkette", "Primitive vs. Objekt"],
+    "category": "Datentypen",
+    "short": "char ist ein primitiver 16-Bit-Unicode-Typ ('A'); String ist eine unveränderliche (immutable) Objektklasse (\"A\").",
+    "detail": "char belegt 2 Bytes und wird mit einfachen Anführungszeichen notiert; Vergleiche erfolgen mit ==. String ist eine Referenzklasse mit doppelten Anführungszeichen; inhaltliche Vergleiche erfordern .equals(), da == nur Referenzen prüft.",
+    "example": "char c = 'x'; String s = \"x\"; // s.equals(\"x\") ist true"
+  },
+  {
+    "id": "gl-soop-exp-2",
+    "subjectId": "soop-java",
+    "term": "StringBuilder",
+    "aliases": ["Mutable String", "append", "Konkatenation"],
+    "category": "Zeichenketten",
+    "short": "Veränderliche Zeichenketten-Klasse für effiziente String-Manipulation in Schleifen.",
+    "detail": "Da String-Objekte immutable sind, erzeugt + in Schleifen jedes Mal neue Objekte (O(n²)). StringBuilder modifiziert ein internes char-Array in-place (O(n)) und liefert am Ende per .toString() einen String.",
+    "example": "StringBuilder sb = new StringBuilder(); for(int i=0;i<5;i++) sb.append(i);"
+  },
+  {
+    "id": "gl-soop-exp-3",
+    "subjectId": "soop-java",
+    "term": "Modulo & Ganzzahldivision",
+    "aliases": ["%", "/", "Restoperator", "Integer Division"],
+    "category": "Operatoren",
+    "short": "Ganzzahldivision (/) schneidet Nachkommastellen ab; Modulo (%) liefert den Divisionsrest.",
+    "detail": "Bei zwei int-Operanden führt / in Java eine Ganzzahldivision durch (7 / 2 == 3). Für Gleitkommaergebnisse muss mindestens ein Operand double/float sein. Modulo (%) ist zentral für Teilbarkeit, Zyklen und Ziffernextraktion.",
+    "example": "17 / 5 == 3; 17 % 5 == 2; n % 10 liefert die letzte Ziffer."
+  },
+  {
+    "id": "gl-soop-exp-4",
+    "subjectId": "soop-java",
+    "term": "Trailing Spaces & Zeilenumbruch (\\n)",
+    "aliases": ["Whitespace", "trim", "println", "Ausgabeformatierung"],
+    "category": "Ein-/Ausgabe",
+    "short": "Überflüssige Leerzeichen am Zeilenende (Trailing Spaces) und fehlende/falsche \\n führen in automatischen Tests (JACK) oft zu Punktabzug.",
+    "detail": "Viele Testsysteme vergleichen Konsolenausgaben zeichenweise. System.out.println() hängt automatisch einen Zeilenumbruch an, System.out.print() nicht. Bei Listenausgaben sollte kein Leerzeichen nach dem letzten Element stehen.",
+    "example": "if (i > 0) System.out.print(\" \"); System.out.print(arr[i]);"
+  },
+  {
+    "id": "gl-soop-exp-5",
+    "subjectId": "soop-java",
+    "term": "Methodenüberladung (Overloading)",
+    "aliases": ["Overloading", "Signatur", "Parameterliste"],
+    "category": "Methoden",
+    "short": "Mehrere Methoden desselben Namens in einer Klasse mit unterschiedlicher Parameterliste (Anzahl oder Typen).",
+    "detail": "Der Compiler wählt anhand der Argumente beim Aufruf die passende Methode (statische Bindung). Der Rückgabetyp allein reicht zur Unterscheidung nicht aus.",
+    "example": "int add(int a, int b) und double add(double a, double b)."
+  },
+  {
+    "id": "gl-soop-exp-6",
+    "subjectId": "soop-java",
+    "term": "Rekursion & Basisfall",
+    "aliases": ["Rekursiver Aufruf", "Abbruchbedingung", "StackOverflowError"],
+    "category": "Algorithmen",
+    "short": "Eine Methode ruft sich selbst auf, bis ein Basisfall (Abbruchbedingung) ohne weiteren Selbstaufruf erreicht wird.",
+    "detail": "Jeder rekursive Aufruf legt einen neuen Call-Frame auf dem Stack ab. Fehlt der Basisfall oder nähert sich der Parameter ihm nicht an, entsteht ein StackOverflowError.",
+    "example": "int fak(int n) { return (n <= 1) ? 1 : n * fak(n - 1); }"
+  },
+  {
+    "id": "gl-soop-exp-7",
+    "subjectId": "soop-java",
+    "term": "Call-by-Value vs. Referenz",
+    "aliases": ["Wertübergabe", "Referenzübergabe", "Objektreferenz"],
+    "category": "Speichermodell",
+    "short": "Java nutzt immer Call-by-Value: Bei Primitiven wird der Wert kopiert, bei Objekten der Wert der Referenz.",
+    "detail": "Änderungen an einem primitiven Parameter bleiben lokal. Bei Objekten zeigt die kopierte Referenz auf dasselbe Heap-Objekt – dessen Attribute lassen sich ändern, ein Neuzuweisen des Parameters (p = new ...) wirkt jedoch nicht nach außen.",
+    "example": "void f(int[] a) { a[0] = 99; } ändert das Original-Array; a = new int[2] nicht."
+  },
+  {
+    "id": "gl-soop-exp-8",
+    "subjectId": "soop-java",
+    "term": "Konstruktor & this",
+    "aliases": ["Initialisierung", "Standardkonstruktor", "this-Referenz"],
+    "category": "OOP-Grundlagen",
+    "short": "Spezielle Methode ohne Rückgabetyp zur Objektinitialisierung; this referenziert das aktuelle Objekt.",
+    "detail": "this.feld unterscheidet Instanzvariablen von gleichnamigen Parametern. Mit this(...) kann ein Konstruktor einen anderen Konstruktor derselben Klasse aufrufen (muss die erste Anweisung sein).",
+    "example": "public Punkt(int x) { this(x, 0); } // delegiert an Punkt(int, int)"
+  },
+  {
+    "id": "gl-soop-exp-9",
+    "subjectId": "soop-java",
+    "term": "Vererbung (extends & super)",
+    "aliases": ["Subklasse", "Superklasse", "Überschreiben"],
+    "category": "OOP-Konzepte",
+    "short": "Unterklassen erben Attribute und Methoden der Oberklasse via extends; super greift auf die Oberklasse zu.",
+    "detail": "Java unterstützt nur Einfachvererbung bei Klassen. super(...) ruft den Konstruktor der Elternklasse auf; super.methode() ruft eine überschriebene Methode der Elternklasse auf.",
+    "example": "class Hund extends Tier { Hund(String n) { super(n); } }"
+  },
+  {
+    "id": "gl-soop-exp-10",
+    "subjectId": "soop-java",
+    "term": "Polymorphie & späte Bindung",
+    "aliases": ["Dynamic Dispatch", "Override", "Statischer vs. dynamischer Typ"],
+    "category": "OOP-Konzepte",
+    "short": "Eine Variable vom Obertyp kann Objekte verschiedener Untertypen halten; zur Laufzeit entscheidet der dynamische Typ.",
+    "detail": "Bei überschriebenen Methoden (@Override) wählt die JVM zur Laufzeit die Implementierung des tatsächlichen Objekts (späte/dynamische Bindung), nicht die des deklarierten Variablentyps.",
+    "example": "Tier t = new Hund(); t.laut(); // ruft Hund.laut() auf"
+  },
+  {
+    "id": "gl-soop-exp-11",
+    "subjectId": "soop-java",
+    "term": "Abstrakte Klasse vs. Interface",
+    "aliases": ["abstract", "implements", "Mehrfachvererbung"],
+    "category": "OOP-Konzepte",
+    "short": "Abstrakte Klassen können Zustand und Teilimplementierungen halten; Interfaces definieren reine Verträge (mehrfach implementierbar).",
+    "detail": "Eine Klasse kann nur eine (abstrakte) Klasse erweitern (extends), aber beliebig viele Interfaces implementieren (implements). Seit Java 8 dürfen Interfaces auch default- und static-Methoden enthalten.",
+    "example": "interface Druckbar { void drucken(); } class Rechnung implements Druckbar { ... }"
+  },
+  {
+    "id": "gl-soop-exp-12",
+    "subjectId": "soop-java",
+    "term": "Exceptions (try-catch-finally)",
+    "aliases": ["Checked vs. Unchecked", "throw", "throws", "Fehlerbehandlung"],
+    "category": "Fehlerbehandlung",
+    "short": "Strukturierte Ausnahmebehandlung: try überwacht Code, catch fängt Fehler, finally läuft immer.",
+    "detail": "Checked Exceptions (z.B. IOException) müssen abgefangen oder mit throws deklariert werden. Unchecked Exceptions (RuntimeException, z.B. NullPointerException) nicht. finally eignet sich zum Schließen von Ressourcen.",
+    "example": "try { int x = 1/0; } catch (ArithmeticException e) { System.out.println(\"Fehler\"); }"
+  },
+  {
+    "id": "gl-gdi-exp-1",
+    "subjectId": "gdi",
+    "term": "UPN (Umgekehrte Polnische Notation)",
+    "aliases": ["Postfixnotation", "RPN", "Kellerautomat"],
+    "category": "Rechnerarchitektur",
+    "short": "Klammerfreie Postfix-Schreibweise für Ausdrücke, bei der Operatoren hinter ihren Operanden stehen.",
+    "detail": "Auswertung erfolgt linear mit einem Stack: Operanden werden gepusht, Operatoren poppen die benötigten Operanden, rechnen und pushen das Ergebnis zurück. Ideal für Compiler und Stack-Maschinen.",
+    "example": "(3 + 4) * 5 -> UPN: 3 4 + 5 * -> Ergebnis: 35."
+  },
+  {
+    "id": "gl-gdi-exp-2",
+    "subjectId": "gdi",
+    "term": "8-Bit-Assembler & Überlauf",
+    "aliases": ["Akkumulator", "Carry-Flag", "Overflow", "Maschinensprache"],
+    "category": "Rechnerarchitektur",
+    "short": "Hardwarenahe Programmierung mit Registern (z.B. ACC) und Statusflags wie Carry (C) und Overflow (V).",
+    "detail": "Ein Überlauf (Overflow) tritt im Zweierkomplement auf, wenn das Ergebnis den darstellbaren Bereich [-128, 127] verlässt (z.B. 100 + 50 = -106). Das Carry-Flag zeigt einen Übertrag bei vorzeichenlosen Zahlen an.",
+    "example": "LDA #100; ADD #50 -> Ergebnis im 8-Bit-Zweierkomplement fehlerhaft (V=1)."
+  },
+  {
+    "id": "gl-gdi-exp-3",
+    "subjectId": "gdi",
+    "term": "Von-Neumann-Architektur",
+    "aliases": ["Von-Neumann-Flaschenhals", "Fetch-Decode-Execute", "Steuerwerk"],
+    "category": "Rechnerarchitektur",
+    "short": "Rechnermodell mit gemeinsamem Speicher für Daten und Programme sowie Rechenwerk, Steuerwerk und I/O.",
+    "detail": "Befehle werden zyklisch im Fetch-Decode-Execute-Zyklus abgearbeitet. Da Daten und Befehle denselben Bus nutzen, entsteht der Von-Neumann-Flaschenhals.",
+    "example": "PC (Program Counter) zeigt auf den nächsten Befehl im Hauptspeicher."
+  },
+  {
+    "id": "gl-gdi-exp-4",
+    "subjectId": "gdi",
+    "term": "Stack & Call-Frame",
+    "aliases": ["Aufrufstapel", "Stackpointer", "LIFO"],
+    "category": "Speicherorganisation",
+    "short": "LIFO-Speicherbereich für Funktionsaufrufe, Rücksprungadressen, Parameter und lokale Variablen.",
+    "detail": "Bei jedem Funktionsaufruf wird ein neuer Call-Frame (Aktivierungsdatensatz) auf den Stack gelegt; bei return wird er wieder freigegeben.",
+    "example": "Tiefe Rekursion ohne Abbruch führt zum Stack Overflow."
+  },
+  {
+    "id": "gl-gdi-exp-5",
+    "subjectId": "gdi",
+    "term": "Kontextfreie Grammatik (Typ 2)",
+    "aliases": ["CFG", "Chomsky-Hierarchie", "Ableitungsbaum", "BNF"],
+    "category": "Formale Sprachen",
+    "short": "Grammatik mit Produktionsregeln der Form A -> α (links genau ein Nichtterminal).",
+    "detail": "Typ-2-Sprachen werden von Kellerautomaten (PDA) akzeptiert und beschreiben die Syntax fast aller Programmiersprachen (z.B. geklammerte Ausdrücke, a^n b^n).",
+    "example": "S -> aSb | ε erzeugt {a^n b^n | n ≥ 0}."
+  },
+  {
+    "id": "gl-gdi-exp-6",
+    "subjectId": "gdi",
+    "term": "Pumping-Lemma",
+    "aliases": ["Schleifensatz", "Nicht-Regularität"],
+    "category": "Formale Sprachen",
+    "short": "Notwendige Bedingung für reguläre (bzw. kontextfreie) Sprachen, um per Widerspruch Nicht-Regularität zu beweisen.",
+    "detail": "Jedes hinreichend lange Wort z einer regulären Sprache lässt sich in uvw zerlegen (|uv| ≤ n, |v| ≥ 1), sodass uv^i w für alle i ≥ 0 ebenfalls in der Sprache liegt.",
+    "example": "Beweis, dass L = {a^n b^n} nicht regulär ist, da Aufpumpen von v das Gleichgewicht zerstört."
+  },
+  {
+    "id": "gl-gdi-exp-7",
+    "subjectId": "gdi",
+    "term": "Turing-Vollständigkeit & Halteproblem",
+    "aliases": ["Turing-Maschine", "Unentscheidbarkeit", "Berechenbarkeit"],
+    "category": "Berechenbarkeit",
+    "short": "Ein System ist Turing-vollständig, wenn es jede berechenbare Funktion ausführen kann; das Halteproblem ist prinzipiell unentscheidbar.",
+    "detail": "Es gibt keinen Algorithmus (Turing-Maschine), der für jedes beliebige Programm und jede Eingabe entscheiden kann, ob das Programm terminiert oder endlos läuft (Diagonalisierungsbeweis nach Turing).",
+    "example": "Java, Python und C sind Turing-vollständig; reguläre Ausdrücke nicht."
+  },
+  {
+    "id": "gl-gdi-exp-8",
+    "subjectId": "gdi",
+    "term": "BPE-Tokenisierung & Transformer",
+    "aliases": ["Byte-Pair Encoding", "Self-Attention", "LLM"],
+    "category": "KI & Sprachmodelle",
+    "short": "BPE zerlegt Text in häufige Subword-Tokens; Transformer verarbeiten Token-Sequenzen parallel mittels Self-Attention.",
+    "detail": "Byte-Pair Encoding verschmilzt iterativ die häufigsten Zeichenpaare zu neuen Tokens. Transformer nutzen Attention-Gewichte, um Kontextbeziehungen zwischen allen Tokens einer Sequenz gleichzeitig zu berechnen.",
+    "example": "'Unabhängigkeit' -> ['Un', 'abhängig', 'keit']."
+  },
+  {
+    "id": "gl-gdi-exp-9",
+    "subjectId": "gdi",
+    "term": "Ethernet-Frame & CSMA/CD",
+    "aliases": ["MAC-Adresse", "Kollisionserkennung", "Layer 2"],
+    "category": "Rechnernetze",
+    "short": "Datenpaket auf Sicherungsschicht (Layer 2) mit 48-Bit-MAC-Adressen; CSMA/CD regelt den Medienzugriff.",
+    "detail": "Carrier Sense Multiple Access with Collision Detection: Sender horcht auf Leitung, sendet bei freiem Medium und bricht bei Kollision mit zufälliger Wartezeit (Backoff) ab. In modernen geswitchten Netzen (Vollduplex) kaum noch nötig.",
+    "example": "MAC-Adresse: 00:1A:2B:3C:4D:5E."
+  },
+  {
+    "id": "gl-gdi-exp-10",
+    "subjectId": "gdi",
+    "term": "TCP-Handshake & UDP",
+    "aliases": ["3-Wege-Handshake", "SYN-ACK", "Verbindungsorientiert vs. Verbindungslos"],
+    "category": "Rechnernetze",
+    "short": "TCP baut über SYN, SYN-ACK, ACK eine zuverlässige Verbindung auf; UDP sendet verbindungslos ohne Garantie.",
+    "detail": "TCP garantiert Reihenfolge, Vollständigkeit und Flusskontrolle (z.B. HTTP, SSH). UDP hat minimalen Overhead und eignet sich für Echtzeitdaten wie Video-Streaming, VoIP oder DNS.",
+    "example": "Client -> SYN -> Server -> SYN-ACK -> Client -> ACK."
+  },
+  {
+    "id": "gl-mathe-exp-1",
+    "subjectId": "mathe",
+    "term": "Periodische Dezimalbrüche -> Bruch",
+    "aliases": ["Rationale Zahlen", "Periode", "Zehnerpotenz-Trick"],
+    "category": "Zahlentheorie",
+    "short": "Umwandlung periodischer Dezimalzahlen in gekürzte Brüche durch Multiplikation mit 10^k und Subtraktion.",
+    "detail": "Man setzt x gleich der Zahl, multipliziert mit 10^p (p = Periodenlänge) und subtrahiert x, sodass sich der periodische Teil wegkürzt.",
+    "example": "x = 0,3636... -> 100x - x = 36 -> 99x = 36 -> x = 36/99 = 4/11."
+  },
+  {
+    "id": "gl-mathe-exp-2",
+    "subjectId": "mathe",
+    "term": "Vollständige Induktion",
+    "aliases": ["Induktionsanfang", "Induktionsschritt", "Induktionsvoraussetzung"],
+    "category": "Beweistechnik",
+    "short": "Beweisverfahren für Aussagen über alle natürlichen Zahlen n ≥ n0 in zwei Schritten: Induktionsanfang (IA) und Induktionsschritt (IS).",
+    "detail": "Im IA zeigt man die Aussage für n0. Im IS nimmt man die Gültigkeit für ein beliebiges n an (IV) und folgert daraus die Gültigkeit für n + 1.",
+    "example": "Gaußsche Summenformel: Σ_{i=1}^n i = n(n+1)/2."
+  },
+  {
+    "id": "gl-mathe-exp-3",
+    "subjectId": "mathe",
+    "term": "Äquivalenzrelation (R, S, T)",
+    "aliases": ["Reflexiv", "Symmetrisch", "Transitiv", "Äquivalenzklasse"],
+    "category": "Relationen",
+    "short": "Relation, die reflexiv, symmetrisch und transitiv ist; sie zerlegt eine Menge in disjunkte Äquivalenzklassen.",
+    "detail": "Reflexiv: (a,a) ∈ R. Symmetrisch: (a,b) ∈ R => (b,a) ∈ R. Transitiv: (a,b),(b,c) ∈ R => (a,c) ∈ R.",
+    "example": "Kongruenz modulo m: a ≡ b (mod m)."
+  },
+  {
+    "id": "gl-mathe-exp-4",
+    "subjectId": "mathe",
+    "term": "Ordnungsrelation",
+    "aliases": ["Halbordnung", "Totalordnung", "Antisymmetrisch", "Hasse-Diagramm"],
+    "category": "Relationen",
+    "short": "Relation, die reflexiv, antisymmetrisch und transitiv ist (Halbordnung).",
+    "detail": "Antisymmetrisch: (a,b) ∈ R und (b,a) ∈ R => a = b. Gilt zusätzlich für alle a,b entweder (a,b) oder (b,a), heißt sie Totalordnung.",
+    "example": "Teilbarkeit (|) auf ℕ ist eine Halbordnung; (≤) auf ℝ ist eine Totalordnung."
+  },
+  {
+    "id": "gl-mathe-exp-5",
+    "subjectId": "mathe",
+    "term": "Injektiv / Surjektiv / Bijektiv",
+    "aliases": ["Abbildungen", "Umkehrfunktion", "Eineindeutig"],
+    "category": "Funktionen",
+    "short": "Injektiv: höchstens ein Urbild; Surjektiv: mindestens ein Urbild; Bijektiv: genau ein Urbild (invertierbar).",
+    "detail": "Eine Funktion f: A -> B ist bijektiv genau dann, wenn sie sowohl injektiv als auch surjektiv ist. Nur bijektive Funktionen besitzen eine Umkehrfunktion f^-1.",
+    "example": "f: ℝ -> ℝ, f(x) = x³ ist bijektiv; f(x) = x² ist weder injektiv noch surjektiv."
+  },
+  {
+    "id": "gl-mathe-exp-6",
+    "subjectId": "mathe",
+    "term": "Chinesischer Restsatz",
+    "aliases": ["CRT", "Simultane Kongruenzen", "Teilerfremd"],
+    "category": "Zahlentheorie",
+    "short": "System simultaner Kongruenzen x ≡ a_i (mod m_i) hat für paarweise teilerfremde Moduli m_i eine eindeutige Lösung modulo M = Π m_i.",
+    "detail": "Man bestimmt M_i = M / m_i und jeweils das modulare Inverse y_i = M_i^-1 mod m_i. Die Lösung ist x ≡ Σ a_i · M_i · y_i (mod M).",
+    "example": "x ≡ 2 (mod 3), x ≡ 3 (mod 5) -> x ≡ 8 (mod 15)."
+  },
+  {
+    "id": "gl-mathe-exp-7",
+    "subjectId": "mathe",
+    "term": "Erweiterter Euklidischer Algorithmus",
+    "aliases": ["EEA", "ggT", "Modulares Inverses", "Linearkombination"],
+    "category": "Zahlentheorie",
+    "short": "Berechnet neben ggT(a, b) auch ganze Zahlen s, t mit ggT(a, b) = s·a + t·b.",
+    "detail": "Ist ggT(a, m) = 1, liefert der EEA direkt das modulare Inverse a^-1 ≡ s (mod m), was für RSA-Schlüsselgenerierung und den Chinesischen Restsatz zentral ist.",
+    "example": "ggT(17, 5) = 1 = (-2)·17 + 7·5."
+  },
+  {
+    "id": "gl-mathe-exp-8",
+    "subjectId": "mathe",
+    "term": "Kleiner Satz von Fermat & Euler",
+    "aliases": ["Euler-Phi", "Modulare Exponentiation", "Fermat"],
+    "category": "Zahlentheorie",
+    "short": "Für prime p und ggT(a, p)=1 gilt a^(p-1) ≡ 1 (mod p); verallgemeinert nach Euler: a^φ(n) ≡ 1 (mod n).",
+    "detail": "Erlaubt die starke Reduktion großer Exponenten modulo p bzw. n. φ(n) zählt die zu n teilerfremden Zahlen in {1,...,n}.",
+    "example": "2^100 mod 7: 2^6 ≡ 1 (mod 7) -> 2^(6·16+4) ≡ 2^4 = 16 ≡ 2 (mod 7)."
+  },
+  {
+    "id": "gl-mathe-exp-9",
+    "subjectId": "mathe",
+    "term": "Binomialkoeffizient & Urnenmodell",
+    "aliases": ["n über k", "Kombinatorik", "Permutation", "Kombination"],
+    "category": "Kombinatorik",
+    "short": "(n über k) = n! / (k!(n-k)!) zählt k-elementige Teilmengen ohne Zurücklegen und ohne Reihenfolge.",
+    "detail": "Urnenmodell unterscheidet 4 Fälle (mit/ohne Zurücklegen, mit/ohne Reihenfolge): n^k, n!/(n-k)!, (n+k-1 über k), (n über k).",
+    "example": "Lotto 6 aus 49: (49 über 6) = 13.983.816 Möglichkeiten."
+  },
+  {
+    "id": "gl-mathe-exp-10",
+    "subjectId": "mathe",
+    "term": "Schubfachprinzip",
+    "aliases": ["Pigeonhole Principle", "Dirichletsches Prinzip"],
+    "category": "Kombinatorik",
+    "short": "Verteilt man n+1 Objekte auf n Fächer, enthält mindestens ein Fach mindestens zwei Objekte.",
+    "detail": "Verallgemeinert: Bei m Objekten in n Fächern enthält mindestens ein Fach ⌈m/n⌉ Objekte.",
+    "example": "Unter 13 Personen haben mindestens 2 im selben Monat Geburtstag."
+  },
+  {
+    "id": "gl-mathe-exp-11",
+    "subjectId": "mathe",
+    "term": "Euler- & Hamiltonkreis",
+    "aliases": ["Graphentheorie", "Kantengrad", "Rundreise"],
+    "category": "Graphentheorie",
+    "short": "Eulerkreis besucht jede Kante genau einmal; Hamiltonkreis besucht jeden Knoten genau einmal.",
+    "detail": "Ein zusammenhängender Graph hat genau dann einen Eulerkreis, wenn alle Knoten geraden Grad besitzen. Für Hamiltonkreise existiert kein einfaches notwendiges und hinreichendes Kriterium (NP-vollständig).",
+    "example": "Haus vom Nikolaus hat einen Eulerweg (2 Knoten mit ungeradem Grad), aber keinen Eulerkreis."
+  },
+  {
+    "id": "gl-mathe-exp-12",
+    "subjectId": "mathe",
+    "term": "Ableitungsregeln & Extremwerte",
+    "aliases": ["Produktregel", "Kettenregel", "Quotientenregel", "Wendepunkt"],
+    "category": "Analysis",
+    "short": "Notwendige Bedingung für Extremstellen: f'(x) = 0; hinreichend: f''(x) < 0 (Maximum) bzw. f''(x) > 0 (Minimum).",
+    "detail": "Wichtige Regeln: Produktregel (uv)' = u'v + uv', Kettenregel (f(g(x)))' = f'(g(x))·g'(x). Wendepunkte erfordern f''(x) = 0 und f'''(x) ≠ 0.",
+    "example": "f(x) = x² - 4x -> f'(x) = 2x - 4 = 0 -> x = 2 (Minimum, da f''(2) = 2 > 0)."
+  },
+  {
+    "id": "gl-bwl-exp-1",
+    "subjectId": "bwl",
+    "term": "Ökonomisches Prinzip",
+    "aliases": ["Minimalprinzip", "Maximalprinzip", "Wirtschaftlichkeit"],
+    "category": "Grundlagen",
+    "short": "Rationales Handeln bei knappen Gütern als Maximalprinzip (fixer Input, max. Output) oder Minimalprinzip (fixer Output, min. Input).",
+    "detail": "Ein 'Extremumprinzip' (max. Output bei min. Input) ist logisch unmöglich, da zwei Größen nicht gleichzeitig optimiert werden können.",
+    "example": "Minimalprinzip: Mit möglichst wenig Benzin 500 km weit fahren."
+  },
+  {
+    "id": "gl-bwl-exp-2",
+    "subjectId": "bwl",
+    "term": "Rechtsformen (GmbH, AG, OHG, KG)",
+    "aliases": ["Personengesellschaft", "Kapitalgesellschaft", "Haftung"],
+    "category": "Unternehmensführung",
+    "short": "Personengesellschaften (OHG, KG) haften i.d.R. persönlich; Kapitalgesellschaften (GmbH, AG) haften auf das Gesellschaftsvermögen.",
+    "detail": "GmbH: min. 25.000 € Stammkapital. AG: min. 50.000 € Grundkapital. KG: Komplementär (Vollhafter) + Kommanditist (Teilhafter bis Einlage).",
+    "example": "GmbH & Co. KG kombiniert Haftungsbeschränkung der GmbH mit Steuervorteilen der KG."
+  },
+  {
+    "id": "gl-bwl-exp-3",
+    "subjectId": "bwl",
+    "term": "Bilanz (Aktiva & Passiva)",
+    "aliases": ["Bilanzsumme", "Eigenkapital", "Fremdkapital", "Mittelverwendung"],
+    "category": "Rechnungswesen",
+    "short": "Stichtagsbezogene Gegenüberstellung von Vermögen (Aktiva = Mittelverwendung) und Kapital (Passiva = Mittelherkunft).",
+    "detail": "Es gilt stets Aktiva = Passiva. Aktiva gliedern sich in Anlage- und Umlaufvermögen; Passiva in Eigenkapital und Fremdkapital (Rückstellungen, Verbindlichkeiten).",
+    "example": "Barkauf einer Maschine (Aktivtausch): Kasse sinkt, Sachanlagen steigen."
+  },
+  {
+    "id": "gl-bwl-exp-4",
+    "subjectId": "bwl",
+    "term": "GuV (Gewinn- und Verlustrechnung)",
+    "aliases": ["Erträge", "Aufwendungen", "Jahresüberschuss"],
+    "category": "Rechnungswesen",
+    "short": "Zeitraumbezogene Gegenüberstellung aller Erträge und Aufwendungen eines Geschäftsjahres zur Ermittlung des Erfolgs.",
+    "detail": "Im Gegensatz zur Bilanz (Stichtag) betrachtet die GuV einen Zeitraum. Erträge > Aufwendungen ergibt einen Jahresüberschuss (Gewinn), umgekehrt einen Jahresfehlbetrag.",
+    "example": "Umsatzerlöse - Materialaufwand - Personalaufwand - Abschreibungen = Betriebsergebnis (EBIT)."
+  },
+  {
+    "id": "gl-bwl-exp-5",
+    "subjectId": "bwl",
+    "term": "Cashflow & Liquiditätsgrade",
+    "aliases": ["Zahlungsfähigkeit", "Liquidität 1./2./3. Grades", "Innenfinanzierung"],
+    "category": "Finanzierung",
+    "short": "Cashflow misst den tatsächlichen Zahlungsmittelzufluss; Liquiditätsgrade prüfen die kurzfristige Zahlungsfähigkeit.",
+    "detail": "Cashflow (indirekt) ≈ Jahresüberschuss + Abschreibungen + ΔRückstellungen. Liquidität 1. Grades = Flüssige Mittel / kurzfr. Verbindlichkeiten.",
+    "example": "Abschreibungen mindern den Gewinn, sind aber nicht zahlungswirksam (erhöhen Cashflow relativ zum Gewinn)."
+  },
+  {
+    "id": "gl-bwl-exp-6",
+    "subjectId": "bwl",
+    "term": "Deckungsbeitrag & Break-Even",
+    "aliases": ["db", "DB", "Gewinnschwelle", "Fixkosten"],
+    "category": "Kostenrechnung",
+    "short": "Stückdeckungsbeitrag db = Preis - variable Stückkosten; Break-Even-Menge = Fixkosten / db.",
+    "detail": "Der Deckungsbeitrag zeigt, wie viel ein Produkt zur Deckung der Fixkosten beiträgt. Ab der Break-Even-Menge wird Gewinn erzielt.",
+    "example": "p=50 €, kv=30 €, Kf=10.000 € -> db=20 € -> Break-Even bei 500 Stück."
+  },
+  {
+    "id": "gl-bwl-exp-7",
+    "subjectId": "bwl",
+    "term": "Kapitalwertmethode (NPV)",
+    "aliases": ["Net Present Value", "Abzinsung", "Dynamische Investitionsrechnung"],
+    "category": "Investition",
+    "short": "Dynamisches Verfahren, das alle zukünftigen Ein- und Auszahlungen mit dem Kalkulationszinssatz i auf t=0 abzinst.",
+    "detail": "NPV = -I_0 + Σ CF_t / (1+i)^t. Eine Investition ist vorteilhaft, wenn NPV ≥ 0 (sie verzinst sich mindestens zum Kalkulationszins).",
+    "example": "I_0 = 1000, CF_1 = 1210, i = 10% -> NPV = -1000 + 1210/1,1 = +100 €."
+  },
+  {
+    "id": "gl-bwl-exp-8",
+    "subjectId": "bwl",
+    "term": "Amortisationsrechnung",
+    "aliases": ["Payback Period", "Kapitalrückflusszeit"],
+    "category": "Investition",
+    "short": "Ermittelt die Zeitdauer, bis die Anschaffungsauszahlung durch Rückflüsse (Gewinn + Abschreibungen) zurückgeflossen ist.",
+    "detail": "Statische Amortisationszeit = Anschaffungskosten / durchschnittlicher jährlicher Rückfluss. Dient primär als Risikomaß (je kürzer, desto geringer das Risiko).",
+    "example": "Anschaffung 100.000 €, Rückfluss 25.000 €/Jahr -> Amortisation nach 4 Jahren."
+  },
+  {
+    "id": "gl-bwl-exp-9",
+    "subjectId": "bwl",
+    "term": "ABC- & XYZ-Analyse",
+    "aliases": ["Materialwirtschaft", "Pareto", "Verbrauchsschwankung"],
+    "category": "Materialwirtschaft",
+    "short": "ABC klassifiziert Güter nach Wertanteil (A = hoher Wert, geringe Menge); XYZ nach Vorhersagegenauigkeit des Bedarfs.",
+    "detail": "AX-Güter (hoher Wert, konstanter Bedarf) eignen sich für Just-in-Time-Beschaffung. CZ-Güter werden eher unregelmäßig oder auf Vorrat bestellt.",
+    "example": "80% des Einkaufsvolumens entfallen oft auf nur 20% der Artikel (A-Teile)."
+  },
+  {
+    "id": "gl-bwl-exp-10",
+    "subjectId": "bwl",
+    "term": "Porter's Five Forces",
+    "aliases": ["Branchenstrukturanalyse", "Wettbewerbskräfte"],
+    "category": "Strategie",
+    "short": "Modell zur Bewertung der Branchenattraktivität anhand von 5 Wettbewerbskräften.",
+    "detail": "1. Rivalität unter bestehenden Wettbewerbern, 2. Bedrohung durch neue Anbieter, 3. Ersatzprodukte (Substitute), 4. Verhandlungsmacht der Lieferanten, 5. Verhandlungsmacht der Kunden.",
+    "example": "Hohe Eintrittsbarrieren senken die Bedrohung durch neue Anbieter."
+  },
+  {
+    "id": "gl-bwl-exp-11",
+    "subjectId": "bwl",
+    "term": "Marketing-Mix (4P / 7P)",
+    "aliases": ["Product", "Price", "Place", "Promotion"],
+    "category": "Marketing",
+    "short": "Operative Marketinginstrumente: Product, Price, Place, Promotion (bei Dienstleistungen + People, Process, Physical Evidence).",
+    "detail": "Alle 4P müssen konsistent auf die Zielgruppe abgestimmt sein (z.B. Premium-Produkt mit hohem Preis und selektivem Vertrieb).",
+    "example": "Rabattaktion fällt unter Price; Social-Media-Kampagne unter Promotion."
+  },
+  {
+    "id": "gl-bwl-exp-12",
+    "subjectId": "bwl",
+    "term": "Ansoff- & BCG-Matrix",
+    "aliases": ["Produkt-Markt-Matrix", "Portfolioanalyse", "Cash Cows", "Stars"],
+    "category": "Strategie",
+    "short": "Ansoff plant Wachstumsstrategien (Marktdurchdringung bis Diversifikation); BCG bewertet Geschäftsfelder nach Marktwachstum & Marktanteil.",
+    "detail": "BCG-Quadranten: Question Marks (niedriger Anteil, hohes Wachstum), Stars (hoch/hoch), Cash Cows (hoch/niedrig), Poor Dogs (niedrig/niedrig).",
+    "example": "Cash Cows finanzieren die Investitionen in Question Marks und Stars."
+  },
+  {
+    "id": "gl-egov-exp-1",
+    "subjectId": "egov",
+    "term": "OZG",
+    "aliases": ["Onlinezugangsgesetz", "OZG 2.0", "Verwaltungsportal"],
+    "category": "Rechtsgrundlagen",
+    "short": "Verpflichtet Bund, Länder und Kommunen, ihre Verwaltungsleistungen auch elektronisch über Verwaltungsportale anzubieten.",
+    "detail": "Mit dem OZG-Änderungsgesetz (OZG 2.0) wurden u.a. das Once-Only-Prinzip, die BundID als zentrales Nutzerkonto und der Rechtsanspruch auf digitalen Zugang gestärkt.",
+    "example": "Online-Beantragung von Wohngeld oder Elterngeld."
+  },
+  {
+    "id": "gl-egov-exp-2",
+    "subjectId": "egov",
+    "term": "EGovG",
+    "aliases": ["E-Government-Gesetz", "Elektronische Akte", "E-Akte"],
+    "category": "Rechtsgrundlagen",
+    "short": "Gesetz zur Förderung der elektronischen Verwaltung (Bund und entsprechende Landesgesetze).",
+    "detail": "Regelt u.a. die Pflicht zur elektronischen Aktenführung (E-Akte), elektronische Bezahlmöglichkeiten (ePayment), De-Mail-Zugangseröffnung und Open-Data-Pflichten.",
+    "example": "Behörden müssen einen elektronischen Zugang für Bürger eröffnen."
+  },
+  {
+    "id": "gl-egov-exp-3",
+    "subjectId": "egov",
+    "term": "Reifegradmodelle",
+    "aliases": ["Layne & Lee", "4-Stufen-Modell", "OZG-Reifegrad"],
+    "category": "Grundlagen",
+    "short": "Modelle zur Einordnung der Digitalisierungsstufe von Verwaltungsleistungen (Information -> Kommunikation -> Transaktion -> Integration).",
+    "detail": "Im OZG-Kontext reichen Reifegrade von 0 (nicht online) über 1 (Info), 2 (Formular-Download), 3 (Online-Antrag) bis 4 (Ende-zu-Ende-digital ohne Medienbruch).",
+    "example": "PDF zum Ausdrucken und Einsenden entspricht nur Reifegrad 2."
+  },
+  {
+    "id": "gl-egov-exp-4",
+    "subjectId": "egov",
+    "term": "Once-Only-Prinzip",
+    "aliases": ["Einmal-Prinzip", "Nachweisabruf"],
+    "category": "Prinzipien",
+    "short": "Bürger und Unternehmen müssen der Verwaltung Daten und Nachweise nur einmal mitteilen; Behörden tauschen sie (mit Einwilligung) untereinander aus.",
+    "detail": "Reduziert Bürokratie und Medienbrüche. Technische Grundlage in Deutschland ist die Registermodernisierung über das NOOTS-Netz.",
+    "example": "Abruf der Geburtsurkunde direkt vom Standesamt bei der Elterngeld-Beantragung."
+  },
+  {
+    "id": "gl-egov-exp-5",
+    "subjectId": "egov",
+    "term": "Registermodernisierung (RegMoG)",
+    "aliases": ["Steuer-ID", "Identifikationsnummer", "NOOTS"],
+    "category": "Infrastruktur",
+    "short": "Verknüpfung von ca. 50 Basisregistern über die Steuer-ID als einheitliches Ordnungsmerkmal zur Umsetzung von Once-Only.",
+    "detail": "Statt Daten zentral zu speichern, werden Register föderiert über das National Once-Only Technical System (NOOTS) und ein Datenschutzcockpit verbunden.",
+    "example": "Melderegister, Personenstandsregister und Führerscheinregister werden verknüpfbar."
+  },
+  {
+    "id": "gl-egov-exp-6",
+    "subjectId": "egov",
+    "term": "BundID",
+    "aliases": ["Nutzerkonto Bund", "Single Sign-On", "Postfach"],
+    "category": "Infrastruktur",
+    "short": "Zentrales Nutzerkonto für Bürgerinnen und Bürger zur Identifizierung bei Online-Verwaltungsleistungen in Deutschland.",
+    "detail": "Unterstützt verschiedene Vertrauensniveaus (z.B. Basisregistrierung, ELSTER-Zertifikat, Online-Ausweis/eID) und bietet ein sicheres Postfach für Bescheide.",
+    "example": "Anmeldung mit eID an der BundID für den BAföG-Antrag."
+  },
+  {
+    "id": "gl-egov-exp-7",
+    "subjectId": "egov",
+    "term": "eID / Online-Ausweis",
+    "aliases": ["nPA", "Personalausweis", "AusweisApp"],
+    "category": "Identifizierung",
+    "short": "Elektronischer Identitätsnachweis über den Chip des deutschen Personalausweises, eID-Karte oder elektronischen Aufenthaltstitel.",
+    "detail": "Ermöglicht sichere Authentifizierung auf dem höchsten Vertrauensniveau ('hoch' nach eIDAS) mittels NFC-Smartphone/Kartenleser und 6-stelliger PIN.",
+    "example": "Kfz-Zulassung online (i-Kfz) mit der AusweisApp."
+  },
+  {
+    "id": "gl-egov-exp-8",
+    "subjectId": "egov",
+    "term": "eIDAS-Verordnung",
+    "aliases": ["Vertrauensdienste", "EUDI-Wallet", "Vertrauensniveaus"],
+    "category": "Rechtsgrundlagen",
+    "short": "EU-Verordnung über elektronische Identifizierung und Vertrauensdienste für grenzüberschreitende digitale Transaktionen.",
+    "detail": "Definiert drei Vertrauensniveaus (niedrig, substanziell, hoch) sowie elektronische Signaturen, Siegel und Zeitstempel. eIDAS 2.0 führt die EU Digital Identity Wallet ein.",
+    "example": "Gegenseitige Anerkennung nationaler eIDs in allen EU-Mitgliedstaaten."
+  },
+  {
+    "id": "gl-egov-exp-9",
+    "subjectId": "egov",
+    "term": "FIM",
+    "aliases": ["Föderales Informationsmanagement", "Leistungen", "Datenfelder", "Prozesse"],
+    "category": "Standardisierung",
+    "short": "Standardisierter Baukasten für Verwaltungsleistungen in Deutschland mit den drei Bausteinen Leistungen, Datenfelder und Prozesse.",
+    "detail": "FIM verhindert Doppelarbeit, indem rechtliche Vorgaben einmalig in verständliche Leistungsbeschreibungen (LeiKa), einheitliche Formular-Datenfelder und Referenzprozesse übersetzt werden.",
+    "example": "Einheitlicher FIM-Stammdatensatz für die Gewerbeanmeldung."
+  },
+  {
+    "id": "gl-egov-exp-10",
+    "subjectId": "egov",
+    "term": "XÖV-Standards",
+    "aliases": ["XML", "XMeld", "XRechnung", "KoSIT"],
+    "category": "Standardisierung",
+    "short": "XML-basierte Datenaustauschstandards für die öffentliche Verwaltung (betreut durch die KoSIT).",
+    "detail": "Sorgen für semantische und syntaktische Interoperabilität zwischen verschiedenen Fachverfahren und Behörden.",
+    "example": "XMeld (Meldewesen), XRechnung (elektronische Rechnungsstellung), XAusländer."
+  },
+  {
+    "id": "gl-egov-exp-11",
+    "subjectId": "egov",
+    "term": "EfA-Prinzip",
+    "aliases": ["Einer für Alle", "Nachnutzung", "Marktplatz"],
+    "category": "Umsetzungsstrategie",
+    "short": "Umsetzungsprinzip des OZG: Ein Bundesland entwickelt einen Onlinedienst zentral und stellt ihn allen anderen Ländern/Kommunen zur Nachnutzung bereit.",
+    "detail": "Vermeidet 16-fache Parallelentwicklung. Technische Umsetzung oft über zentrale Cloud-Plattformen und föderale FIT-Connect-Schnittstellen.",
+    "example": "Hamburg entwickelt den EfA-Dienst 'Wohngeld', andere Länder binden ihn an."
+  },
+  {
+    "id": "gl-egov-exp-12",
+    "subjectId": "egov",
+    "term": "Open Government & Open Data",
+    "aliases": ["Transparenz", "Partizipation", "GovData", "Maschinenlesbarkeit"],
+    "category": "Prinzipien",
+    "short": "Offenes Regierungshandeln durch Transparenz, Bürgerbeteiligung und Bereitstellung maschinenlesbarer Verwaltungsdaten unter offenen Lizenzen.",
+    "detail": "Open Data erfordert offene Formate (CSV, JSON statt PDF), freie Lizenzen (z.B. dl-de/by-2-0) und Auffindbarkeit über Portale wie GovData.de. Personenbezogene Daten sind ausgeschlossen.",
+    "example": "Bereitstellung von Echtzeit-Fahrplandaten (GTFS) durch Verkehrsverbünde."
+  },
+  {
+    "id": "gl-egov-exp-13",
+    "subjectId": "egov",
+    "term": "Medienbruch",
+    "aliases": ["Ende-zu-Ende-Digitalisierung", "Prozesskette"],
+    "category": "Prozessmanagement",
+    "short": "Wechsel des Informationsmediums innerhalb eines Geschäftsprozesses (z.B. digitales Formular ausdrucken und scannen).",
+    "detail": "Medienbrüche verursachen Fehler, Zeitverlust und manuelle Nacharbeit. Ziel der Ende-zu-Ende-Digitalisierung ist eine vollständig medienbruchfreie Verarbeitung.",
+    "example": "Online-Antrag geht als PDF per E-Mail ein und muss von Sachbearbeitern abgetippt werden."
+  },
+  {
+    "id": "gl-egov-exp-14",
+    "subjectId": "egov",
+    "term": "Schriftformerfordernis (§ 126a BGB)",
+    "aliases": ["Schriftform", "Textform", "Elektronische Form"],
+    "category": "Rechtsgrundlagen",
+    "short": "Gesetzliche Pflicht zur eigenhändigen Unterschrift; kann nach § 126a BGB durch eine qualifizierte elektronische Signatur (QES) ersetzt werden.",
+    "detail": "Viele ältere Gesetze verlangen Schriftform ('schriftlich'), was eine einfache E-Mail nicht erfüllt. Abhilfe schaffen QES-Ersatz oder der Abbau von Schriftformerfordernissen hin zur Textform.",
+    "example": "Kündigung eines Arbeitsvertrags erfordert Schriftform; eine E-Mail reicht nicht."
+  },
+  {
+    "id": "gl-egov-exp-15",
+    "subjectId": "egov",
+    "term": "De-Mail & QES",
+    "aliases": ["Qualifizierte elektronische Signatur", "Schriftformersatz", "Vertrauensdienst"],
+    "category": "Identifizierung",
+    "short": "QES ist die rechtlich der handschriftlichen Unterschrift gleichgestellte Signatur; De-Mail war ein staatlich akkreditierter sicherer E-Mail-Dienst.",
+    "detail": "QES erfordert ein qualifiziertes Zertifikat und eine sichere Signaturerstellungseinheit (z.B. Fernsignatur). De-Mail verliert zunehmend an Bedeutung zugunsten von BundID-Postfach und eIDAS.",
+    "example": "Signieren eines Bauantrags per QES statt Ausdruck und Unterschrift."
+  },
+  {
+    "id": "gl-egov-exp-16",
+    "subjectId": "egov",
+    "term": "DSGVO-Grundsätze",
+    "aliases": ["Datenschutz", "Zweckbindung", "Datenminimierung", "Art. 5 DSGVO"],
+    "category": "Datenschutz",
+    "short": "Grundprinzipien der Datenverarbeitung nach Art. 5 DSGVO: Rechtmäßigkeit, Zweckbindung, Datenminimierung, Richtigkeit, Speicherbegrenzung, Integrität.",
+    "detail": "Im E-Government besonders relevant für Registerabfragen (Zweckbindung) und Privacy by Design / Default (datenschutzfreundliche Voreinstellungen).",
+    "example": "Nur Daten abfragen, die für den konkreten Antrag wirklich erforderlich sind."
+  },
+  {
+    "id": "gl-egov-exp-17",
+    "subjectId": "egov",
+    "term": "BITV 2.0",
+    "aliases": ["Barrierefreie-Informationstechnik-Verordnung", "BGG", "Barrierefreiheit"],
+    "category": "Barrierefreiheit",
+    "short": "Verpflichtet öffentliche Stellen des Bundes zur barrierefreien Gestaltung von Websites, mobilen Apps und Dokumenten (orientiert an WCAG 2.1 AA).",
+    "detail": "Umfasst u.a. Erklärung zur Barrierefreiheit, Feedback-Mechanismus und Erläuterungen in Deutscher Gebärdensprache sowie Leichter Sprache auf der Startseite.",
+    "example": "PDF-Bescheide müssen getaggt und für Screenreader vorlesbar sein."
+  },
+  {
+    "id": "gl-egov-exp-18",
+    "subjectId": "egov",
+    "term": "Smart City & GovTech",
+    "aliases": ["Vernetzte Stadt", "IoT", "Verwaltungsinnovation"],
+    "category": "Trends",
+    "short": "Smart City nutzt digitale Technologien/IoT für nachhaltige Stadtentwicklung; GovTech bezeichnet innovative Startups/Technologien für den öffentlichen Sektor.",
+    "detail": "Beispiele sind intelligente Straßenbeleuchtung, Umweltsensorik, digitale Bürgerbeteiligung und agile Softwareentwicklung in der Verwaltung.",
+    "example": "LoRaWAN-Sensoren zur Messung der Bodenfeuchte in Stadtparks."
+  },
+  {
+    "id": "gl-mci-exp-1",
+    "subjectId": "mci",
+    "term": "ISO 9241-11",
+    "aliases": ["Usability", "Gebrauchstauglichkeit", "Effektivität", "Effizienz", "Zufriedenstellung"],
+    "category": "Normen",
+    "short": "Definiert Usability als Ausmaß, in dem ein System durch bestimmte Nutzer in einem bestimmten Nutzungskontext effektiv, effizient und zufriedenstellend genutzt werden kann.",
+    "detail": "Drei Kernkriterien: Effektivität (Genauigkeit/Vollständigkeit der Zielerreichung), Effizienz (eingesetzter Aufwand im Verhältnis zum Ergebnis), Zufriedenstellung (subjektives Wohlbefinden).",
+    "example": "Ticketkauf am Automaten: Ziel erreicht (effektiv), in 30 Sek. (effizient), ohne Frust (zufriedenstellend)."
+  },
+  {
+    "id": "gl-mci-exp-2",
+    "subjectId": "mci",
+    "term": "ISO 9241-110",
+    "aliases": ["Interaktionsprinzipien", "Dialogprinzipien"],
+    "category": "Normen",
+    "short": "7 Grundsätze der Dialoggestaltung: Aufgabenangemessenheit, Selbstbeschreibungsfähigkeit, Erwartungskonformität, Lernförderlichkeit, Steuerbarkeit, Robustheit gegen Fehler, Nutzerbindung.",
+    "detail": "Die Norm (2020 aktualisiert) bietet Kriterien für die Gestaltung und Evaluation interaktiver Systeme.",
+    "example": "Strg+S zum Speichern entspricht der Erwartungskonformität."
+  },
+  {
+    "id": "gl-mci-exp-3",
+    "subjectId": "mci",
+    "term": "ISO 9241-210 (HCD)",
+    "aliases": ["Human-Centered Design", "Menschzentrierte Gestaltung", "Iterativer Prozess"],
+    "category": "Normen",
+    "short": "Beschreibt den iterativen Prozess der menschzentrierten Gestaltung in 4 Phasen.",
+    "detail": "1. Nutzungskontext verstehen & festlegen, 2. Nutzungsanforderungen spezifizieren, 3. Gestaltungslösungen entwerfen, 4. Gestaltungslösungen evaluieren (iterativ bis Anforderungen erfüllt).",
+    "example": "Nach dem Usability-Test eines Prototyps wird zurück zu Phase 2 oder 3 gesprungen."
+  },
+  {
+    "id": "gl-mci-exp-4",
+    "subjectId": "mci",
+    "term": "10 Nielsen-Heuristiken",
+    "aliases": ["Jakob Nielsen", "Usability-Heuristiken"],
+    "category": "Design-Prinzipien",
+    "short": "10 allgemeine Faustregeln für gutes UI-Design nach Jakob Nielsen (z.B. Sichtbarkeit des Systemstatus, Fehlervermeidung, Wiedererkennen statt Erinnern).",
+    "detail": "Weitere Heuristiken: Übereinstimmung System/reale Welt, Nutzerkontrolle & Freiheit (Undo), Konsistenz & Standards, Flexibilität & Effizienz, ästhetisches/minimalistisches Design, Hilfe bei Fehlern, Hilfe & Dokumentation.",
+    "example": "Ladebalken zeigt Systemstatus; Papierkorb/Undo ermöglicht Nutzerkontrolle."
+  },
+  {
+    "id": "gl-mci-exp-5",
+    "subjectId": "mci",
+    "term": "WCAG 2.1 (POUR & Kontrast 4,5:1)",
+    "aliases": ["Accessibility", "Konformitätsstufen A/AA/AAA", "Barrierefreiheit"],
+    "category": "Barrierefreiheit",
+    "short": "Internationale Richtlinien für barrierefreie Webinhalte auf Basis der 4 Prinzipien Perceivable, Operable, Understandable, Robust.",
+    "detail": "Für Konformitätsstufe AA (Standard) muss normaler Text ein Kontrastverhältnis von mindestens 4,5:1 zum Hintergrund haben (großer Text ab 18pt/14pt fett: 3:1).",
+    "example": "Hellgraue Schrift auf weißem Hintergrund verletzt das 4,5:1-Kriterium."
+  },
+  {
+    "id": "gl-mci-exp-6",
+    "subjectId": "mci",
+    "term": "Thinking Aloud (CTA/RTA)",
+    "aliases": ["Lautes Denken", "Concurrent Thinking Aloud", "Retrospective Thinking Aloud"],
+    "category": "Evaluation",
+    "short": "Usability-Testmethode, bei der Testpersonen während (CTA) oder nach (RTA) der Aufgabenbearbeitung ihre Gedanken laut aussprechen.",
+    "detail": "Macht mentale Modelle und Verständnisprobleme direkt sichtbar. CTA kann Aufgabenzeiten verfälschen; RTA nutzt oft Video-/Eye-Tracking-Aufzeichnungen zur nachträglichen Kommentierung.",
+    "example": "'Ich suche gerade den Weiter-Button, aber ich sehe nur Abbrechen...'"
+  },
+  {
+    "id": "gl-mci-exp-7",
+    "subjectId": "mci",
+    "term": "SUS (System Usability Scale)",
+    "aliases": ["Fragebogen", "Usability-Score"],
+    "category": "Evaluation",
+    "short": "Standardisierter, schneller 10-Item-Fragebogen zur Messung der wahrgenommenen Usability auf einer Skala von 0 bis 100.",
+    "detail": "Abwechselnd positiv und negativ formulierte Aussagen (5er-Likert-Skala). Ein SUS-Score über 68 gilt als überdurchschnittlich, über 80 als sehr gut.",
+    "example": "Wird direkt nach einem Usability-Test von den Teilnehmenden ausgefüllt."
+  },
+  {
+    "id": "gl-mci-exp-8",
+    "subjectId": "mci",
+    "term": "UEQ",
+    "aliases": ["User Experience Questionnaire", "Pragmatische Qualität", "Hedonische Qualität"],
+    "category": "Evaluation",
+    "short": "Fragebogen zur Messung der gesamten User Experience anhand von 6 Skalen (Attraktivität, Durchschaubarkeit, Effizienz, Steuerbarkeit, Stimulation, Originalität).",
+    "detail": "Misst sowohl pragmatische Qualität (Usability/Aufgabenerledigung) als auch hedonische Qualität (Spaß, Innovation) mittels 26 semantischer Differentiale (z.B. langweilig - spannend).",
+    "example": "Benchmark-Vergleich zeigt, ob das Produkt 'excellent' oder 'below average' ist."
+  },
+  {
+    "id": "gl-mci-exp-9",
+    "subjectId": "mci",
+    "term": "Persona (Alan Cooper)",
+    "aliases": ["Zielgruppe", "Nutzerarchetyp", "Goal-Directed Design"],
+    "category": "HCD-Prozess",
+    "short": "Fiktive, aber auf realen Nutzerdaten basierende Beschreibung einer typischen Zielperson mit Zielen, Fähigkeiten und Frustrationen.",
+    "detail": "Verhindert das Design für den 'elastischen Nutzer' (der sich immer gerade so verhält, wie es dem Entwickler passt). Fokus liegt auf Primär-Personas.",
+    "example": "'Max, 42, Außendienstler, nutzt App oft einhändig bei schlechtem Netz'."
+  },
+  {
+    "id": "gl-mci-exp-10",
+    "subjectId": "mci",
+    "term": "Szenario & Storyboard",
+    "aliases": ["Nutzungsszenario", "Kontextbeschreibung", "Comic-Skizze"],
+    "category": "HCD-Prozess",
+    "short": "Szenario beschreibt eine konkrete Nutzungssituation als Geschichte; Storyboard visualisiert diese Abfolge als gezeichnete Bildfolge.",
+    "detail": "Hilft im frühen Designprozess, den Nutzungskontext, Auslöser und Interaktionsschritte ohne fertigen Code zu diskutieren.",
+    "example": "4-Panel-Storyboard: Nutzer steht am Bahnhof -> Scannt QR-Code -> Sieht Gleis -> Steigt ein."
+  },
+  {
+    "id": "gl-mci-exp-11",
+    "subjectId": "mci",
+    "term": "Lo-Fi vs. Hi-Fi Prototyp",
+    "aliases": ["Paper Prototyping", "Wireframe", "Click-Dummy"],
+    "category": "Prototyping",
+    "short": "Lo-Fi (z.B. Papierskizzen) ist schnell, billig und ideal für frühes Feedback; Hi-Fi wirkt fast wie das fertige Produkt.",
+    "detail": "Lo-Fi-Prototypen ermutigen Nutzer zu ehrlicher Kritik an der Struktur, während Hi-Fi-Prototypen oft zu Diskussionen über Farben oder Schriftarten führen.",
+    "example": "Papier-Wireframes am Tag 1; interaktiver Figma-Prototyp in Woche 3."
+  },
+  {
+    "id": "gl-mci-exp-12",
+    "subjectId": "mci",
+    "term": "Fitts's Law",
+    "aliases": ["Zeigebewegung", "Zielgröße", "Klickzeit"],
+    "category": "Gesetze & Modelle",
+    "short": "Die Zeit zum Erreichen eines Ziels hängt vom Abstand D und der Zielgröße W ab: T = a + b · log2(2D/W).",
+    "detail": "Je größer und näher ein Button, desto schneller und fehlerfreier ist er anklickbar. Bildschirmränder und -ecken haben effektiv unendliche Größe.",
+    "example": "Wichtige Aktionsbuttons groß gestalten und nah am aktuellen Fokus platzieren."
+  },
+  {
+    "id": "gl-mci-exp-13",
+    "subjectId": "mci",
+    "term": "Hick's Law",
+    "aliases": ["Hick-Hyman-Gesetz", "Entscheidungszeit", "Auswahlmöglichkeiten"],
+    "category": "Gesetze & Modelle",
+    "short": "Die Entscheidungszeit steigt logarithmisch mit der Anzahl der verfügbaren Alternativen: T = b · log2(n + 1).",
+    "detail": "Zu viele Menüpunkte oder Optionen überfordern Nutzer. Durch Gruppierung, Kategorisierung und schrittweise Offenlegung (Progressive Disclosure) sinkt die kognitive Last.",
+    "example": "Ein 3-Schritte-Wizard statt eines Formulars mit 40 Feldern auf einmal."
+  },
+  {
+    "id": "gl-mci-exp-14",
+    "subjectId": "mci",
+    "term": "Gestaltgesetze",
+    "aliases": ["Nähe", "Ähnlichkeit", "Geschlossenheit", "Wahrnehmungspsychologie"],
+    "category": "Wahrnehmung",
+    "short": "Psychologische Prinzipien, nach denen Menschen visuelle Elemente automatisch zu Gruppen und Mustern organisieren.",
+    "detail": "Wichtige Gesetze: Gesetz der Nähe (nahe Elemente gehören zusammen), Ähnlichkeit (gleiche Farbe/Form), Geschlossenheit (Rahmen/Container), Kontinuität und gemeinsame Region.",
+    "example": "Formular-Label direkt über dem zugehörigen Eingabefeld (Gesetz der Nähe)."
+  },
+  {
+    "id": "gl-mci-exp-15",
+    "subjectId": "mci",
+    "term": "Mental Model & Affordance",
+    "aliases": ["Mentales Modell", "Systemimage", "Don Norman"],
+    "category": "Design-Prinzipien",
+    "short": "Mentales Modell ist die innere Vorstellung des Nutzers, wie ein System funktioniert; Affordance bezeichnet die wahrnehmbare Handlungsmöglichkeit.",
+    "detail": "Gutes Design stimmt das Systemimage (UI) mit dem mentalen Modell der Nutzer überein, sodass keine Handbücher nötig sind.",
+    "example": "Ein Papierkorb-Icon nutzt das mentale Modell eines physischen Mülleimers."
+  },
+  {
+    "id": "gl-mci-exp-16",
+    "subjectId": "mci",
+    "term": "Gulf of Execution & Evaluation",
+    "aliases": ["Ausführungskluft", "Bewertungskluft", "Don Norman"],
+    "category": "Design-Prinzipien",
+    "short": "Ausführungskluft: Wie schwer ist es herauszufinden, wie man ein Ziel umsetzt? Bewertungskluft: Wie schwer ist es zu erkennen, was passiert ist?",
+    "detail": "Beide Klüfte sollten durch klare Signifier (Ausführung) und unmittelbares, verständliches Feedback (Evaluation) minimiert werden.",
+    "example": "Fehlender Ladeindikator nach Klick auf 'Bestellen' vergrößert die Bewertungskluft."
+  },
+  {
+    "id": "gl-mci-exp-17",
+    "subjectId": "mci",
+    "term": "Affinity Diagram & Empathy Map",
+    "aliases": ["Kartenabfrage", "Synthese", "User Research"],
+    "category": "HCD-Prozess",
+    "short": "Affinity Diagram clustert qualitative Beobachtungen thematisch; Empathy Map strukturiert Nutzerperspektiven (Sagt, Denkt, Tut, Fühlt).",
+    "detail": "Beide Methoden dienen in der Analysephase dazu, große Mengen unstrukturierter Interview- und Beobachtungsdaten für das Team greifbar zu machen.",
+    "example": "Post-its aus 8 Nutzerinterviews werden an einer Wand zu 5 Schmerzpunkt-Clustern sortiert."
+  },
+  {
+    "id": "gl-mci-exp-18",
+    "subjectId": "mci",
+    "term": "A/B-Testing & Heuristische Evaluation",
+    "aliases": ["Split-Testing", "Quantitative vs. Qualitative Evaluation"],
+    "category": "Evaluation",
+    "short": "A/B-Testing vergleicht zwei Live-Varianten quantitativ an echten Nutzern; Heuristische Evaluation prüft ein UI qualitativ durch Experten.",
+    "detail": "A/B-Tests zeigen WAS besser funktioniert (z.B. höhere Conversion-Rate), aber nicht WARUM. Heuristische Evaluation findet viele Usability-Mängel günstig vor dem Launch.",
+    "example": "50% der Besucher sehen einen grünen Button (A), 50% einen blauen (B)."
   }
 ];

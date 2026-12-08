@@ -21,6 +21,8 @@
   let zoom = 1; // 0.5 to 1.5
   let snapToGrid = true;
   let showGrid = true;
+  let showFlows = false;
+  let clipboardEl = null;
   let hostContainerId = null;
 
   const MAX_HISTORY = 30;
@@ -143,6 +145,10 @@
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   }
 
+  function toast(msg, type = 'info') {
+    if (typeof showToast === 'function') showToast(msg, type);
+  }
+
   function snap(val) {
     return snapToGrid ? Math.round(val / 8) * 8 : Math.round(val);
   }
@@ -240,6 +246,11 @@
     renderStudio();
   }
 
+  function sanitizeFilename(name, fallback = 'export') {
+    const clean = String(name || fallback).replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+    return clean || fallback;
+  }
+
   function downloadBlob(filename, content, mime) {
     const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
@@ -252,77 +263,333 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function buildSvgString() {
-    const dev = DEVICES[project.device] || DEVICES.iphone;
-    const scr = currentScreen();
-    const rects = scr.elements.filter(el => !el.hidden).map(el => {
-      const fill = el.fill === 'transparent' ? 'none' : el.fill;
-      const stroke = el.borderWidth > 0 && el.borderColor ? el.borderColor : (el.type === 'hotspot' ? '#22d3ee' : 'none');
-      const dash = el.type === 'hotspot' ? ' stroke-dasharray="6 4"' : '';
-      const opacity = (el.opacity ?? 100) / 100;
-      return `
-        <g opacity="${opacity}">
-          <rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${el.borderWidth || 1}"${dash} />
-          <text x="${el.x + el.w / 2}" y="${el.y + el.h / 2 + 5}" fill="${esc(el.color)}" font-family="system-ui, sans-serif" font-size="${el.fontSize || 14}" font-weight="${el.bold === false ? '400' : '600'}" text-anchor="middle">${esc(el.text)}</text>
-        </g>`;
-    }).join('');
+  function renderElementSvg(el) {
+    const fill = el.fill === 'transparent' ? 'none' : (el.fill || '#1e293b');
+    const stroke = el.borderWidth > 0 && el.borderColor ? el.borderColor : (el.type === 'hotspot' ? '#22d3ee' : 'none');
+    const strokeW = el.borderWidth > 0 ? el.borderWidth : (el.type === 'hotspot' ? 1 : 0);
+    const dash = el.type === 'hotspot' ? ' stroke-dasharray="6 4"' : '';
+    const opacity = (el.opacity ?? 100) / 100;
+    const filterAttr = el.shadow ? ' filter="url(#mci-shadow)"' : '';
+    const layerName = `${el.type || 'layer'} - ${String(el.text || el.id).replace(/\s+/g, ' ').slice(0, 28)}`;
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${dev.w}" height="${dev.h}" viewBox="0 0 ${dev.w} ${dev.h}">
-  <rect width="${dev.w}" height="${dev.h}" fill="#0b101b" rx="20" />
-  ${rects}
+    let shapeSvg = '';
+    if (el.type === 'circle') {
+      const cx = el.x + el.w / 2;
+      const cy = el.y + el.h / 2;
+      if (el.w === el.h) {
+        shapeSvg = `<circle cx="${cx}" cy="${cy}" r="${el.w / 2}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${strokeW}"${dash} />`;
+      } else {
+        shapeSvg = `<ellipse cx="${cx}" cy="${cy}" rx="${el.w / 2}" ry="${el.h / 2}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${strokeW}"${dash} />`;
+      }
+    } else {
+      shapeSvg = `<rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius || 0}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${strokeW}"${dash} />`;
+    }
+
+    const align = el.textAlign || 'center';
+    const textAnchor = align === 'left' ? 'start' : align === 'right' ? 'end' : 'middle';
+    const tx = align === 'left' ? el.x + 8 : align === 'right' ? el.x + el.w - 8 : el.x + el.w / 2;
+    const fontSize = el.fontSize || 13;
+    const lineHeight = Math.round(fontSize * 1.3);
+    const lines = String(el.text || '').split('\n');
+    const startY = el.y + el.h / 2 - ((lines.length - 1) * lineHeight) / 2 + fontSize * 0.35;
+    const tspans = lines.map((line, i) => `<tspan x="${tx}" dy="${i === 0 ? 0 : lineHeight}">${esc(line)}</tspan>`).join('');
+
+    return `
+      <g id="${esc(el.id)}" data-name="${esc(layerName)}" opacity="${opacity}"${filterAttr}>
+        ${shapeSvg}
+        <text x="${tx}" y="${startY}" fill="${esc(el.color || '#f8fafc')}" font-family="system-ui, -apple-system, sans-serif" font-size="${fontSize}" font-weight="${el.bold === false ? '400' : '600'}" text-anchor="${textAnchor}">${tspans}</text>
+      </g>`;
+  }
+
+  function buildSvgString(scr = currentScreen()) {
+    const dev = DEVICES[project.device] || DEVICES.iphone;
+    const items = scr.elements.filter(el => !el.hidden).map(renderElementSvg).join('');
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${dev.w}" height="${dev.h}" viewBox="0 0 ${dev.w} ${dev.h}">
+  <defs>
+    <filter id="mci-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+    <clipPath id="mci-artboard-clip">
+      <rect width="${dev.w}" height="${dev.h}" rx="20" />
+    </clipPath>
+  </defs>
+  <g id="${esc(scr.id)}" data-name="${esc(scr.name)}" clip-path="url(#mci-artboard-clip)">
+    <rect width="${dev.w}" height="${dev.h}" fill="#0b101b" rx="20" />
+    ${items}
+  </g>
 </svg>`;
   }
 
   function exportSvg() {
-    downloadBlob(`${currentScreen().name.replace(/\s+/g, '_')}.svg`, buildSvgString(), 'image/svg+xml;charset=utf-8');
+    const fname = `${sanitizeFilename(currentScreen().name, 'screen')}.svg`;
+    downloadBlob(fname, buildSvgString(), 'image/svg+xml;charset=utf-8');
+    toast(`SVG exportiert: ${fname}`);
+  }
+
+  function exportAllSvg() {
+    const dev = DEVICES[project.device] || DEVICES.iphone;
+    const gap = 40;
+    const topPad = 36;
+    const totalW = project.screens.length * dev.w + Math.max(0, project.screens.length - 1) * gap;
+    const totalH = dev.h + topPad;
+    const clips = project.screens.map((_, i) => `
+    <clipPath id="mci-clip-${i}">
+      <rect width="${dev.w}" height="${dev.h}" rx="20" />
+    </clipPath>`).join('');
+    const artboards = project.screens.map((s, i) => {
+      const ox = i * (dev.w + gap);
+      const items = s.elements.filter(el => !el.hidden).map(renderElementSvg).join('');
+      return `
+  <g id="${esc(s.id)}" data-name="${esc(s.name)}" transform="translate(${ox}, ${topPad})">
+    <text x="4" y="-12" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="14" font-weight="600">${esc(s.name)}</text>
+    <g clip-path="url(#mci-clip-${i})">
+      <rect width="${dev.w}" height="${dev.h}" fill="#0b101b" rx="20" />
+      ${items}
+    </g>
+  </g>`;
+    }).join('');
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">
+  <defs>
+    <filter id="mci-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45" />
+    </filter>${clips}
+  </defs>
+  ${artboards}
+</svg>`;
+    downloadBlob('mci-alle-screens.svg', svg, 'image/svg+xml;charset=utf-8');
+    toast(`Alle ${project.screens.length} Screens als SVG exportiert!`);
+  }
+
+  function drawScreenToCanvas2D(ctx, dev, scr) {
+    ctx.fillStyle = '#0b101b';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(0, 0, dev.w, dev.h, 20);
+    else ctx.rect(0, 0, dev.w, dev.h);
+    ctx.fill();
+
+    scr.elements.filter(el => !el.hidden).forEach(el => {
+      ctx.save();
+      ctx.globalAlpha = (el.opacity ?? 100) / 100;
+      if (el.shadow) {
+        ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = 20;
+        ctx.shadowOffsetY = 8;
+      }
+      ctx.beginPath();
+      if (el.type === 'circle') {
+        ctx.ellipse(el.x + el.w / 2, el.y + el.h / 2, el.w / 2, el.h / 2, 0, 0, Math.PI * 2);
+      } else if (ctx.roundRect) {
+        ctx.roundRect(el.x, el.y, el.w, el.h, el.radius || 0);
+      } else {
+        ctx.rect(el.x, el.y, el.w, el.h);
+      }
+      if (el.fill && el.fill !== 'transparent') {
+        ctx.fillStyle = el.fill;
+        ctx.fill();
+      }
+      ctx.shadowColor = 'transparent';
+      if ((el.borderWidth > 0 && el.borderColor) || el.type === 'hotspot') {
+        ctx.strokeStyle = el.borderColor || '#22d3ee';
+        ctx.lineWidth = el.borderWidth || 1;
+        if (el.type === 'hotspot') ctx.setLineDash([6, 4]);
+        ctx.stroke();
+      }
+      ctx.fillStyle = el.color || '#f8fafc';
+      const fs = el.fontSize || 13;
+      ctx.font = `${el.bold === false ? '400' : '600'} ${fs}px system-ui, sans-serif`;
+      const align = el.textAlign || 'center';
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      const tx = align === 'left' ? el.x + 8 : align === 'right' ? el.x + el.w - 8 : el.x + el.w / 2;
+      const lines = String(el.text || '').split('\n');
+      const lh = fs * 1.3;
+      const sy = el.y + el.h / 2 - ((lines.length - 1) * lh) / 2;
+      lines.forEach((line, i) => ctx.fillText(line, tx, sy + i * lh));
+      ctx.restore();
+    });
   }
 
   function exportPng() {
     const dev = DEVICES[project.device] || DEVICES.iphone;
-    const svg = buildSvgString();
+    const scr = currentScreen();
+    const dpr = 2;
+    const fname = `${sanitizeFilename(scr.name, 'screen')}.png`;
+    const svg = buildSvgString(scr);
     const img = new Image();
     const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = dev.w;
-      canvas.height = dev.h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      URL.revokeObjectURL(url);
+
+    const finalizeCanvas = (canvas) => {
       canvas.toBlob(pngBlob => {
-        if (!pngBlob) return;
+        if (!pngBlob) {
+          toast('PNG-Export fehlgeschlagen.');
+          return;
+        }
         const pUrl = URL.createObjectURL(pngBlob);
         const a = document.createElement('a');
         a.href = pUrl;
-        a.download = `${currentScreen().name.replace(/\s+/g, '_')}.png`;
+        a.download = fname;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(pUrl), 1000);
+        toast(`PNG (2x Retina) exportiert: ${fname}`);
       }, 'image/png');
     };
+
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = dev.w * dpr;
+      canvas.height = dev.h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.drawImage(img, 0, 0, dev.w, dev.h);
+      URL.revokeObjectURL(url);
+      finalizeCanvas(canvas);
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      const canvas = document.createElement('canvas');
+      canvas.width = dev.w * dpr;
+      canvas.height = dev.h * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      drawScreenToCanvas2D(ctx, dev, scr);
+      finalizeCanvas(canvas);
+    };
+
     img.src = url;
   }
 
   function exportHtml() {
     const dev = DEVICES[project.device] || DEVICES.iphone;
-    const scr = currentScreen();
-    const items = scr.elements.filter(el => !el.hidden).map(el => `
-    <div style="position:absolute;left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;background:${esc(el.fill)};color:${esc(el.color)};border-radius:${el.radius}px;opacity:${(el.opacity ?? 100) / 100};display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;font-size:${el.fontSize || 14}px;font-weight:${el.bold === false ? '400' : '600'};box-sizing:border-box;${el.borderWidth ? `border:${el.borderWidth}px solid ${esc(el.borderColor || '#475569')};` : ''}${el.shadow ? 'box-shadow:0 10px 25px rgba(0,0,0,0.45);' : ''}">${esc(el.text)}</div>`).join('');
+    const switcher = project.screens.map((s, idx) =>
+      `<button type="button" class="nav-btn${idx === project.activeScreenIdx ? ' active' : ''}" data-scr-btn="${esc(s.id)}" onclick="showScreenById('${esc(s.id)}')">${esc(s.name)}</button>`
+    ).join('');
+
+    const frames = project.screens.map((s, idx) => {
+      const items = s.elements.filter(el => !el.hidden).map(el => {
+        const justify = el.textAlign === 'left' ? 'flex-start' : el.textAlign === 'right' ? 'flex-end' : 'center';
+        const linkAttr = el.targetScreen ? ` onclick="showScreenById('${esc(el.targetScreen)}')" data-link="1" title="→ ${esc(project.screens.find(x => x.id === el.targetScreen)?.name || '')}"` : '';
+        return `
+      <div${linkAttr} style="position:absolute;left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;background:${esc(el.fill)};color:${esc(el.color)};border-radius:${el.radius}px;opacity:${(el.opacity ?? 100) / 100};display:flex;align-items:center;justify-content:${justify};font-family:system-ui,-apple-system,sans-serif;font-size:${el.fontSize || 13}px;font-weight:${el.bold === false ? '400' : '600'};padding:4px 8px;text-align:${el.textAlign || 'center'};white-space:pre-wrap;box-sizing:border-box;${el.borderWidth ? `border:${el.borderWidth}px solid ${esc(el.borderColor || '#475569')};` : ''}${el.shadow ? 'box-shadow:0 10px 25px rgba(0,0,0,0.45);' : ''}${el.targetScreen ? 'cursor:pointer;' : ''}">${esc(el.text)}</div>`;
+      }).join('');
+      return `
+    <div id="scr-${esc(s.id)}" class="screen-frame" style="display:${idx === project.activeScreenIdx ? 'block' : 'none'};position:relative;width:${dev.w}px;height:${dev.h}px;background:#0b101b;border-radius:20px;overflow:hidden;border:1px solid #1e293b;box-shadow:0 24px 60px rgba(0,0,0,0.6);">${items}
+    </div>`;
+    }).join('');
+
     const html = `<!DOCTYPE html>
 <html lang="de">
-<head><meta charset="UTF-8"><title>${esc(scr.name)}</title></head>
-<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090d16;">
-  <div style="position:relative;width:${dev.w}px;height:${dev.h}px;background:#0b101b;border-radius:20px;overflow:hidden;border:1px solid #1e293b;">${items}
-  </div>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${esc(currentScreen().name)} — Interaktiver Prototyp</title>
+  <style>
+    body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:16px; padding:20px; background:#090d16; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; box-sizing:border-box; }
+    .topbar { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:8px 12px; background:#0f172a; border:1px solid #1e293b; border-radius:12px; }
+    .nav-btn { background:transparent; color:#94a3b8; border:1px solid #334155; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer; }
+    .nav-btn.active { background:rgba(34,211,238,0.15); color:#22d3ee; border-color:rgba(34,211,238,0.6); }
+    [data-link="1"]:hover { outline:2px solid rgba(34,211,238,0.7); outline-offset:1px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">${switcher}</div>
+  ${frames}
+  <script>
+    function showScreenById(id) {
+      document.querySelectorAll('.screen-frame').forEach(f => f.style.display = 'none');
+      var target = document.getElementById('scr-' + id);
+      if (target) target.style.display = 'block';
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-scr-btn') === id);
+      });
+    }
+  </script>
 </body>
 </html>`;
-    downloadBlob(`${scr.name.replace(/\s+/g, '_')}.html`, html, 'text/html;charset=utf-8');
+    const fname = `${sanitizeFilename(currentScreen().name, 'prototyp')}_prototyp.html`;
+    downloadBlob(fname, html, 'text/html;charset=utf-8');
+    toast(`Interaktiver HTML-Prototyp exportiert (${project.screens.length} Screens)`);
   }
 
   function exportJson() {
-    downloadBlob('mci-wireframe-projekt.json', JSON.stringify(project, null, 2), 'application/json;charset=utf-8');
+    const payload = {
+      format: 'studyhub-mci-studio',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      device: project.device,
+      activeScreenIdx: project.activeScreenIdx,
+      screens: project.screens
+    };
+    downloadBlob('mci-wireframe-projekt.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+    toast('Design-Paket (v2 JSON) exportiert!');
+  }
+
+  function exportCssTokens() {
+    const dev = DEVICES[project.device] || DEVICES.iphone;
+    const colors = new Set();
+    const radii = new Set();
+    const fonts = new Set();
+    project.screens.forEach(s => s.elements.forEach(el => {
+      if (el.fill && el.fill !== 'transparent') colors.add(el.fill);
+      if (el.color) colors.add(el.color);
+      if (el.borderColor) colors.add(el.borderColor);
+      if (typeof el.radius === 'number') radii.add(el.radius);
+      if (el.fontSize) fonts.add(el.fontSize);
+    }));
+    const lines = [
+      '/* StudyHub MCI Studio — Design Tokens */',
+      ':root {',
+      `  --mci-canvas-bg: #0b101b;`,
+      `  --mci-device-w: ${dev.w}px;`,
+      `  --mci-device-h: ${dev.h}px;`,
+      ...[...colors].map((c, i) => `  --mci-color-${i + 1}: ${c};`),
+      ...[...radii].sort((a, b) => a - b).map(r => `  --mci-radius-${r}: ${r}px;`),
+      ...[...fonts].sort((a, b) => a - b).map(f => `  --mci-font-${f}: ${f}px;`),
+      '}'
+    ].join('\n');
+    downloadBlob('mci-design-tokens.css', lines, 'text/css;charset=utf-8');
+    toast('CSS Design Tokens exportiert!');
+  }
+
+  function parseHexColor(hex) {
+    if (!hex || typeof hex !== 'string') return null;
+    const clean = hex.trim().replace('#', '');
+    if (clean.length === 3) {
+      return [
+        parseInt(clean[0] + clean[0], 16),
+        parseInt(clean[1] + clean[1], 16),
+        parseInt(clean[2] + clean[2], 16)
+      ];
+    }
+    if (clean.length === 6 && /^[0-9a-fA-F]{6}$/.test(clean)) {
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16)
+      ];
+    }
+    return null;
+  }
+
+  function getContrastRatio(fgHex, bgHex) {
+    const fg = parseHexColor(fgHex);
+    const bg = parseHexColor(bgHex === 'transparent' || !bgHex ? '#0b101b' : bgHex) || [11, 16, 27];
+    if (!fg) return null;
+    const lum = ([r, g, b]) => {
+      const [rs, gs, bs] = [r, g, b].map(v => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+    };
+    const l1 = lum(fg);
+    const l2 = lum(bg);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
   }
 
   function renderResizeHandles(el) {
@@ -399,6 +666,7 @@
                 <button type="button" id="mci-zoom-in" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">+</button>
                 <button type="button" id="mci-snap-toggle" class="px-2 py-1 rounded-lg text-[11px] border ${snapToGrid ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60' : 'border-ide-border text-ide-muted'}">🧲 8px</button>
                 <button type="button" id="mci-grid-toggle" class="px-2 py-1 rounded-lg text-[11px] border ${showGrid ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60' : 'border-ide-border text-ide-muted'}">⊞ Grid</button>
+                <button type="button" id="mci-flows-toggle" class="px-2 py-1 rounded-lg text-[11px] border ${showFlows ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60' : 'border-ide-border text-ide-muted'}" title="Prototyp-Flows anzeigen">🔀 Flows</button>
                 <button type="button" id="mci-play-toggle" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${playMode ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60' : 'border-ide-border text-ide-text hover:text-white'}">
                   ${playMode ? '⏹ Bearbeiten' : '▶ Vorschau'}
                 </button>
@@ -406,11 +674,13 @@
               </div>
               <div class="flex flex-wrap items-center gap-1">
                 <button type="button" id="mci-exp-svg" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">SVG</button>
+                <button type="button" id="mci-exp-all-svg" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white" title="Alle Screens als Multi-Artboard SVG">Alle Screens (.svg)</button>
                 <button type="button" id="mci-exp-png" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">PNG</button>
                 <button type="button" id="mci-exp-html" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">HTML</button>
                 <button type="button" id="mci-exp-json" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">JSON</button>
+                <button type="button" id="mci-exp-css" class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white">CSS Tokens</button>
                 <label class="px-2 py-1 rounded-lg text-[11px] border border-ide-border text-ide-text hover:text-white cursor-pointer">
-                  Import<input id="mci-imp-json" type="file" accept=".json,application/json" class="hidden" />
+                  Import<input id="mci-imp-json" type="file" accept=".json,.svg,application/json,image/svg+xml" class="hidden" />
                 </label>
               </div>
             </div>
@@ -495,6 +765,28 @@
                         </div>
                       `;
                     }).join('')}
+                    ${showFlows && !playMode ? `
+                      <svg width="${dev.w}" height="${dev.h}" style="position:absolute;inset:0;pointer-events:none;z-index:20;">
+                        <defs>
+                          <marker id="mci-flow-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                            <path d="M0,1 L7,4 L0,7 Z" fill="#22d3ee" />
+                          </marker>
+                        </defs>
+                        ${scr.elements.filter(el => !el.hidden && el.targetScreen).map(el => {
+                          const targetScr = project.screens.find(s => s.id === el.targetScreen);
+                          const label = targetScr ? targetScr.name : el.targetScreen;
+                          const sx = el.x + el.w;
+                          const sy = el.y + el.h / 2;
+                          const ex = Math.min(dev.w - 12, sx + 44);
+                          const ey = Math.max(16, sy - 18);
+                          return `
+                            <path d="M${sx},${sy} C${sx + 24},${sy} ${ex - 20},${ey} ${ex},${ey}" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#mci-flow-arrow)" />
+                            <rect x="${Math.max(4, Math.min(dev.w - 110, el.x + 4))}" y="${Math.max(4, el.y - 20)}" width="106" height="16" rx="4" fill="#0f172a" stroke="#22d3ee" stroke-width="1" />
+                            <text x="${Math.max(8, Math.min(dev.w - 106, el.x + 8))}" y="${Math.max(15, el.y - 9)}" fill="#22d3ee" font-family="system-ui,sans-serif" font-size="10" font-weight="600">→ ${esc(label.slice(0, 14))}</text>
+                          `;
+                        }).join('')}
+                      </svg>
+                    ` : ''}
                   </div>
                 </div>
               </div>
@@ -502,7 +794,23 @@
               <!-- Right Inspector -->
               <div class="lg:col-span-3 p-3 border-t lg:border-t-0 lg:border-l space-y-2 text-xs overflow-y-auto max-h-[720px]" style="border-color: var(--border, rgba(148,163,184,0.2));">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-ide-muted">Inspector</div>
-                ${sel ? `
+                ${sel ? (() => {
+                  const ratio = getContrastRatio(sel.color, sel.fill);
+                  const ratioStr = ratio ? ratio.toFixed(1) : '—';
+                  const wcagBadge = !ratio ? '—' : ratio >= 7 ? `${ratioStr}:1 · AAA ✅` : ratio >= 4.5 ? `${ratioStr}:1 · AA ✅` : ratio >= 3 ? `${ratioStr}:1 · AA+ ⚠️` : `${ratioStr}:1 · Fail ❌`;
+                  const wcagCls = !ratio ? 'text-ide-muted' : ratio >= 4.5 ? 'text-emerald-300' : ratio >= 3 ? 'text-amber-300' : 'text-red-400';
+                  const swatches = ['#0f172a', '#1e293b', '#334155', '#22d3ee', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#f8fafc', 'transparent'];
+                  return `
+                  <div class="flex flex-wrap gap-1 pb-1 border-b border-ide-border/50" title="Ausrichtung & Ebenen">
+                    <button type="button" data-mci-align="left" title="Links ausrichten" class="px-1.5 py-0.5 rounded border border-ide-border hover:text-white">⇤</button>
+                    <button type="button" data-mci-align="centerH" title="Horizontal zentrieren" class="px-1.5 py-0.5 rounded border border-ide-border hover:text-white">↔</button>
+                    <button type="button" data-mci-align="right" title="Rechts ausrichten" class="px-1.5 py-0.5 rounded border border-ide-border hover:text-white">⇥</button>
+                    <button type="button" data-mci-align="top" title="Oben ausrichten" class="px-1.5 py-0.5 rounded border border-ide-border hover:text-white">⤒</button>
+                    <button type="button" data-mci-align="centerV" title="Vertikal zentrieren" class="px-1.5 py-0.5 rounded border border-ide-border hover:text-white">↕</button>
+                    <button type="button" data-mci-align="bottom" title="Unten ausrichten" class="px-1.5 py-0.5 rounded border border-ide-border hover:text-white">⤓</button>
+                    <button type="button" data-mci-order="forward" title="Ebene nach vorn" class="px-1.5 py-0.5 rounded border border-ide-border hover:text-white">▲</button>
+                    <button type="button" data-mci-order="backward" title="Ebene nach hinten" class="px-1.5 py-0.5 rounded border border-ide-border hover:text-white">▼</button>
+                  </div>
                   <div class="grid grid-cols-2 gap-1.5">
                     <label class="block">X <input data-insp="x" type="number" value="${sel.x}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
                     <label class="block">Y <input data-insp="y" type="number" value="${sel.y}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border" /></label>
@@ -513,6 +821,10 @@
                   <div class="grid grid-cols-2 gap-1.5">
                     <label class="block">Fill <input data-insp="fill" type="text" value="${esc(sel.fill)}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border font-mono" /></label>
                     <label class="block">Textfarbe <input data-insp="color" type="text" value="${esc(sel.color)}" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border font-mono" /></label>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1">
+                    ${swatches.map(sw => `<button type="button" data-mci-swatch="${sw}" title="Fill: ${sw}" class="w-4 h-4 rounded border border-slate-500/60" style="background:${sw === 'transparent' ? 'repeating-conic-gradient(#334155 0% 25%, #0f172a 0% 50%) 50%/8px 8px' : sw};"></button>`).join('')}
+                    <span class="ml-auto text-[10px] font-mono ${wcagCls}" title="WCAG 2.1 Kontrast">${wcagBadge}</span>
                   </div>
                   <div class="grid grid-cols-2 gap-1.5">
                     <label class="block">Border Farbe <input data-insp="borderColor" type="text" value="${esc(sel.borderColor || '')}" placeholder="#475569" class="w-full mt-0.5 px-2 py-1 rounded bg-ide-bg border border-ide-border font-mono" /></label>
@@ -546,7 +858,7 @@
                     <button type="button" id="mci-el-dup" class="px-2 py-1 rounded border border-ide-border hover:text-white">Duplizieren</button>
                     <button type="button" id="mci-el-del" class="px-2 py-1 rounded border border-red-500/40 text-red-300 hover:bg-red-500/15">Löschen</button>
                   </div>
-                ` : `<div class="text-ide-muted text-xs">Wähle ein Element auf dem Canvas oder in der Ebenen-Liste aus.</div>`}
+                `; })() : `<div class="text-ide-muted text-xs">Wähle ein Element auf dem Canvas oder in der Ebenen-Liste aus.</div>`}
               </div>
             </div>
           </div>
@@ -683,26 +995,154 @@
       });
     });
 
+    root.querySelector('#mci-flows-toggle')?.addEventListener('click', () => {
+      showFlows = !showFlows;
+      renderStudio();
+    });
     root.querySelector('#mci-exp-svg')?.addEventListener('click', exportSvg);
+    root.querySelector('#mci-exp-all-svg')?.addEventListener('click', exportAllSvg);
     root.querySelector('#mci-exp-png')?.addEventListener('click', exportPng);
     root.querySelector('#mci-exp-html')?.addEventListener('click', exportHtml);
     root.querySelector('#mci-exp-json')?.addEventListener('click', exportJson);
+    root.querySelector('#mci-exp-css')?.addEventListener('click', exportCssTokens);
+
+    root.querySelectorAll('[data-mci-align]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const el = findElement(selectedId);
+        if (!el || el.locked) return;
+        const dev = DEVICES[project.device] || DEVICES.iphone;
+        pushHistory();
+        const mode = btn.dataset.mciAlign;
+        if (mode === 'left') el.x = 0;
+        if (mode === 'centerH') el.x = Math.round((dev.w - el.w) / 2);
+        if (mode === 'right') el.x = Math.max(0, dev.w - el.w);
+        if (mode === 'top') el.y = 0;
+        if (mode === 'centerV') el.y = Math.round((dev.h - el.h) / 2);
+        if (mode === 'bottom') el.y = Math.max(0, dev.h - el.h);
+        saveProject();
+        renderStudio();
+      });
+    });
+
+    root.querySelectorAll('[data-mci-order]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const els = currentScreen().elements;
+        const idx = els.findIndex(e => e.id === selectedId);
+        if (idx < 0) return;
+        const dir = btn.dataset.mciOrder;
+        if (dir === 'forward' && idx < els.length - 1) {
+          pushHistory();
+          [els[idx], els[idx + 1]] = [els[idx + 1], els[idx]];
+        } else if (dir === 'backward' && idx > 0) {
+          pushHistory();
+          [els[idx], els[idx - 1]] = [els[idx - 1], els[idx]];
+        } else {
+          return;
+        }
+        saveProject();
+        renderStudio();
+      });
+    });
+
+    root.querySelectorAll('[data-mci-swatch]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const el = findElement(selectedId);
+        if (!el || el.locked) return;
+        pushHistory();
+        el.fill = btn.dataset.mciSwatch;
+        saveProject();
+        renderStudio();
+      });
+    });
 
     root.querySelector('#mci-imp-json')?.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result));
-          if (parsed && Array.isArray(parsed.screens) && parsed.screens.length > 0) {
+        const raw = String(reader.result || '');
+        if (file.name.toLowerCase().endsWith('.svg') || raw.trim().startsWith('<')) {
+          try {
+            const doc = new DOMParser().parseFromString(raw, 'image/svg+xml');
+            if (doc.querySelector('parsererror')) {
+              toast('Ungültige SVG-Datei.');
+              return;
+            }
+            const imported = [];
+            doc.querySelectorAll('rect').forEach((r, i) => {
+              const w = parseFloat(r.getAttribute('width') || '0');
+              const h = parseFloat(r.getAttribute('height') || '0');
+              if (w <= 0 || h <= 0) return;
+              imported.push(defaultElementProps({
+                id: uid('svg'),
+                type: 'card',
+                x: Math.round(parseFloat(r.getAttribute('x') || '0')),
+                y: Math.round(parseFloat(r.getAttribute('y') || '0')),
+                w: Math.round(w),
+                h: Math.round(h),
+                radius: Math.round(parseFloat(r.getAttribute('rx') || '8')),
+                fill: r.getAttribute('fill') === 'none' ? 'transparent' : (r.getAttribute('fill') || '#1e293b'),
+                text: `Rect ${i + 1}`
+              }));
+            });
+            doc.querySelectorAll('text').forEach((t) => {
+              const txt = (t.textContent || '').trim();
+              if (!txt) return;
+              imported.push(defaultElementProps({
+                id: uid('svg'),
+                type: 'text',
+                x: Math.round(parseFloat(t.getAttribute('x') || '24')),
+                y: Math.round(parseFloat(t.getAttribute('y') || '24')),
+                w: 220,
+                h: 32,
+                fill: 'transparent',
+                color: t.getAttribute('fill') || '#f8fafc',
+                fontSize: Math.round(parseFloat(t.getAttribute('font-size') || '14')),
+                text: txt
+              }));
+            });
+            if (!imported.length) {
+              toast('Keine <rect>- oder <text>-Elemente in SVG gefunden.');
+              return;
+            }
             pushHistory();
-            project = parsed;
+            const scr = { id: uid('scr'), name: sanitizeFilename(file.name.replace(/\.svg$/i, ''), 'SVG Import'), elements: imported };
+            project.screens.push(scr);
+            project.activeScreenIdx = project.screens.length - 1;
             selectedId = null;
             saveProject();
             renderStudio();
+            toast(`SVG importiert: ${imported.length} Elemente`);
+          } catch (err) {
+            toast('SVG-Import fehlgeschlagen.');
           }
-        } catch (_) {}
+          return;
+        }
+
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.screens) || parsed.screens.length === 0) {
+            toast('Ungültiges Projekt-Format: "screens" fehlt.');
+            return;
+          }
+          const normalizedScreens = parsed.screens.map((s, idx) => ({
+            id: s.id || uid('scr'),
+            name: s.name || `Screen ${idx + 1}`,
+            elements: Array.isArray(s.elements) ? s.elements.map(el => defaultElementProps(el)) : []
+          }));
+          pushHistory();
+          project = {
+            device: DEVICES[parsed.device] ? parsed.device : 'iphone',
+            activeScreenIdx: Math.min(Math.max(0, parsed.activeScreenIdx || 0), normalizedScreens.length - 1),
+            screens: normalizedScreens
+          };
+          selectedId = null;
+          saveProject();
+          renderStudio();
+          toast(`Projekt importiert (${parsed.version === 2 ? 'v2' : 'v1'}, ${normalizedScreens.length} Screens)`);
+        } catch (err) {
+          toast('Ungültige JSON-Datei.');
+        }
       };
       reader.readAsText(file);
     });
@@ -859,9 +1299,28 @@
   window.addEventListener('keydown', (e) => {
     if (activeTab !== 'offline' || playMode) return;
     const tag = (e.target && e.target.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
     const root = document.getElementById(hostContainerId);
     if (!root || root.offsetParent === null) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && selectedId) {
+      const el = findElement(selectedId);
+      if (el) {
+        clipboardEl = { ...el };
+        toast('Element kopiert');
+      }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && clipboardEl) {
+      e.preventDefault();
+      pushHistory();
+      const copy = { ...clipboardEl, id: uid('el'), x: clipboardEl.x + 16, y: clipboardEl.y + 16 };
+      currentScreen().elements.push(copy);
+      selectedId = copy.id;
+      saveProject();
+      renderStudio();
+      return;
+    }
 
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();

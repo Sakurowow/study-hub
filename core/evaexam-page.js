@@ -1,0 +1,588 @@
+/* =========================================================================
+   EVAEXAM-PAGE.JS — Authentic Single-Page EvaExam Mirror (Zero-Dependency IIFE)
+   Consolidates Original EvaExam-Sammlung (gdi-176..208), all 12 GDI_KLAUSUREN,
+   all 16 GDI_EXAMS, and all filterable EvaExam questions onto #evaexam-root.
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  const state = {
+    rootId: 'evaexam-root',
+    selectedExamId: 'original-ws26',
+    paperMode: true, // true = Original-Papier-Modus (Hell), false = Hub-Theme
+    categoryFilter: 'all',
+    answers: {}, // { [qId]: value }
+    evaluated: false,
+    results: {}, // { [qId]: { passed, earned, max, feedback } }
+    onlyWrongMode: false,
+    wrongIds: new Set(),
+    timerSeconds: 45 * 60,
+    timerRunning: false,
+    timerInterval: null,
+  };
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function normText(s) {
+    return String(s == null ? '' : s)
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+  }
+
+  function getAllGdiQuestions() {
+    const list = [];
+    if (typeof GDI_EXERCISES !== 'undefined' && Array.isArray(GDI_EXERCISES)) {
+      list.push(...GDI_EXERCISES);
+    }
+    if (typeof GDI_QUESTIONS !== 'undefined' && Array.isArray(GDI_QUESTIONS)) {
+      const seen = new Set(list.map(q => q && q.id));
+      GDI_QUESTIONS.forEach(q => {
+        if (q && !seen.has(q.id)) list.push(q);
+      });
+    }
+    return list.filter(Boolean);
+  }
+
+  function getOriginalEvaQuestions() {
+    const all = getAllGdiQuestions();
+    const orig = [];
+    for (let n = 176; n <= 208; n++) {
+      const id = `gdi-${n}`;
+      const found = all.find(q => q.id === id);
+      if (found) orig.push(found);
+    }
+    return orig;
+  }
+
+  function getExamCatalog() {
+    const catalog = [
+      {
+        id: 'original-ws26',
+        group: 'Original EvaExam',
+        label: 'Original EvaExam-Sammlung (WS 2026/27) — gdi-176..208',
+        timeMinutes: 45,
+        subtitle: 'Alle Originalaufgaben aus den vier EvaExam-Übungen (19.10., 02.11., 23.11. & 30.11.2026)',
+        getTasks: () => getOriginalEvaQuestions(),
+      },
+      {
+        id: 'all-filterable',
+        group: 'Alle Fragen',
+        label: 'Alle EvaExam-Fragen (Filterbar nach Kategorie)',
+        timeMinutes: 60,
+        subtitle: 'Kompletter GdI-Fragenpool im EvaExam-Layout, filterbar nach Themengebiet',
+        getTasks: () => getAllGdiQuestions(),
+      },
+    ];
+
+    if (typeof GDI_KLAUSUREN !== 'undefined' && Array.isArray(GDI_KLAUSUREN)) {
+      GDI_KLAUSUREN.forEach(k => {
+        if (!k) return;
+        catalog.push({
+          id: `klausur:${k.id}`,
+          group: 'EVA-Klausuren (60 Min)',
+          label: `${k.tag || k.id}: ${k.title}`,
+          timeMinutes: k.timeMinutes || 60,
+          subtitle: k.description || '',
+          getTasks: () => (Array.isArray(k.tasks) ? k.tasks.filter(Boolean) : []),
+        });
+      });
+    }
+
+    if (typeof GDI_EXAMS !== 'undefined' && Array.isArray(GDI_EXAMS)) {
+      GDI_EXAMS.forEach(e => {
+        if (!e) return;
+        catalog.push({
+          id: `exam:${e.id}`,
+          group: 'EVA-Checks (25 Min)',
+          label: `${e.title} (${e.difficulty || 'Check'})`,
+          timeMinutes: e.timeMinutes || 25,
+          subtitle: e.description || '',
+          getTasks: () => (Array.isArray(e.tasks) ? e.tasks.filter(Boolean) : []),
+        });
+      });
+    }
+
+    return catalog;
+  }
+
+  function getActiveExam() {
+    const catalog = getExamCatalog();
+    return catalog.find(c => c.id === state.selectedExamId) || catalog[0];
+  }
+
+  function getActiveTasks() {
+    const exam = getActiveExam();
+    let tasks = exam.getTasks();
+    if (exam.id === 'all-filterable' && state.categoryFilter !== 'all') {
+      tasks = tasks.filter(t => (t.category || t.topic || 'Sonstiges') === state.categoryFilter);
+    }
+    if (state.onlyWrongMode && state.wrongIds.size > 0) {
+      tasks = tasks.filter(t => state.wrongIds.has(t.id));
+    }
+    return tasks;
+  }
+
+  function groupTasksIntoSections(tasks) {
+    const map = new Map();
+    tasks.forEach(t => {
+      const cat = t.category || t.topic || 'Allgemein';
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat).push(t);
+    });
+    const sections = [];
+    let idx = 1;
+    map.forEach((items, title) => {
+      sections.push({ number: idx++, title, items });
+    });
+    return sections;
+  }
+
+  function formatTimer(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function stopTimer() {
+    if (state.timerInterval) {
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+    }
+    state.timerRunning = false;
+  }
+
+  function toggleTimer() {
+    if (state.timerRunning) {
+      stopTimer();
+      render(state.rootId);
+      return;
+    }
+    state.timerRunning = true;
+    state.timerInterval = setInterval(() => {
+      if (state.timerSeconds > 0) {
+        state.timerSeconds -= 1;
+        const el = document.getElementById('eva-timer-display');
+        if (el) el.textContent = formatTimer(state.timerSeconds);
+      } else {
+        stopTimer();
+        render(state.rootId);
+      }
+    }, 1000);
+    render(state.rootId);
+  }
+
+  function resetTimer() {
+    stopTimer();
+    const exam = getActiveExam();
+    state.timerSeconds = (exam.timeMinutes || 45) * 60;
+    render(state.rootId);
+  }
+
+  function isAnswered(q) {
+    const val = state.answers[q.id];
+    const qt = q.qType || 'text';
+    if (qt === 'mc' || qt === 'hotspot') return val !== undefined && val !== null && val !== '';
+    if (qt === 'checkbox') return Array.isArray(val) && val.length > 0;
+    if (qt === 'kprim' || qt === 'matrix') {
+      const len = Array.isArray(q.options) ? q.options.length : 0;
+      return val && typeof val === 'object' && Object.keys(val).length >= len && len > 0;
+    }
+    if (qt === 'blanks') {
+      return val && typeof val === 'object' && Object.values(val).some(v => String(v || '').trim().length > 0);
+    }
+    return String(val || '').trim().length > 0;
+  }
+
+  function gradeQuestion(q) {
+    const qt = q.qType || 'text';
+    const ans = state.answers[q.id];
+    const max = Number(q.points || 1);
+
+    if (qt === 'mc' || qt === 'hotspot') {
+      const expectedIdx = q.correctIndex !== undefined ? Number(q.correctIndex) : (Array.isArray(q.correctIndices) && q.correctIndices.length ? Number(q.correctIndices[0]) : -1);
+      const passed = Number(ans) === expectedIdx;
+      return { passed, earned: passed ? max : 0, max };
+    }
+
+    if (qt === 'checkbox') {
+      const expected = Array.isArray(q.correctIndices) ? q.correctIndices.map(Number).sort((a, b) => a - b) : [];
+      const actual = Array.isArray(ans) ? ans.map(Number).sort((a, b) => a - b) : [];
+      const passed = expected.length === actual.length && expected.every((v, i) => v === actual[i]);
+      return { passed, earned: passed ? max : 0, max };
+    }
+
+    if (qt === 'kprim' || qt === 'matrix') {
+      const opts = Array.isArray(q.statements) ? q.statements : (Array.isArray(q.rows) ? q.rows : (Array.isArray(q.options) ? q.options : []));
+      const expected = Array.isArray(q.correctValues) ? q.correctValues : (Array.isArray(q.correctIndices) ? q.correctIndices : []);
+      if (opts.length === 0) return { passed: false, earned: 0, max };
+      let correctCount = 0;
+      opts.forEach((opt, idx) => {
+        const exp = expected[idx] !== undefined ? expected[idx] : (opt && typeof opt === 'object' ? opt.correct : undefined);
+        const act = ans && ans[idx];
+        if (act !== undefined && exp !== undefined && String(act) === String(exp)) correctCount += 1;
+      });
+      const passed = correctCount === opts.length;
+      const earned = Math.round((correctCount / opts.length) * max * 10) / 10;
+      return { passed, earned, max };
+    }
+
+    if (qt === 'blanks') {
+      const blanks = Array.isArray(q.blanks) ? q.blanks : [];
+      if (blanks.length === 0) return { passed: false, earned: 0, max };
+      let ok = 0;
+      blanks.forEach((b, idx) => {
+        const userVal = normText(ans && ans[idx]);
+        const accepted = Array.isArray(b.accepted) ? b.accepted : [b.answer || b];
+        if (accepted.some(a => normText(a) === userVal)) ok += 1;
+      });
+      const passed = ok === blanks.length;
+      const earned = Math.round((ok / blanks.length) * max * 10) / 10;
+      return { passed, earned, max };
+    }
+
+    // Default: text
+    const userStr = normText(ans);
+    if (!userStr) return { passed: false, earned: 0, max };
+    const keywords = Array.isArray(q.acceptedKeywords) ? q.acceptedKeywords : (Array.isArray(q.keywords) ? q.keywords : []);
+    const sol = normText(q.sampleAnswer || q.solution || q.answer || '');
+    let passed = false;
+    if (keywords.length > 0) {
+      passed = keywords.some(kw => userStr.includes(normText(kw)));
+    } else if (sol) {
+      passed = userStr === sol || sol.includes(userStr);
+    }
+    return { passed, earned: passed ? max : 0, max };
+  }
+
+  function evaluateAll() {
+    stopTimer();
+    const tasks = getActiveTasks();
+    const results = {};
+    const wrongIds = new Set();
+
+    tasks.forEach(q => {
+      const res = gradeQuestion(q);
+      results[q.id] = res;
+      if (!res.passed) wrongIds.add(q.id);
+
+      if (typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {
+        try {
+          ProfileEngine.recordEvent('solve', {
+            subjectId: 'gdi',
+            kind: q.qType || 'text',
+            passed: res.passed,
+          });
+        } catch (_) { /* ignore */ }
+      }
+    });
+
+    state.results = results;
+    state.wrongIds = wrongIds;
+    state.evaluated = true;
+    render(state.rootId);
+  }
+
+  function restartExam(onlyWrong) {
+    state.evaluated = false;
+    state.results = {};
+    state.onlyWrongMode = Boolean(onlyWrong);
+    if (!onlyWrong) {
+      state.answers = {};
+      state.wrongIds = new Set();
+    } else {
+      state.wrongIds.forEach(id => { delete state.answers[id]; });
+    }
+    resetTimer();
+  }
+
+  function renderQuestionInput(q, isPaper) {
+    const qt = q.qType || 'text';
+    const ans = state.answers[q.id];
+    const disabled = state.evaluated ? 'disabled' : '';
+    const borderCls = isPaper ? 'border-slate-300 bg-white text-slate-900' : 'border-ide-border bg-ide-bg text-ide-text';
+
+    if (qt === 'mc' || qt === 'hotspot') {
+      const opts = Array.isArray(q.options) ? q.options : [];
+      return `
+        <div class="space-y-1.5">
+          ${opts.map((opt, idx) => {
+            const checked = Number(ans) === idx ? 'checked' : '';
+            return `
+              <label class="flex items-start gap-2.5 p-2 rounded border ${isPaper ? 'border-slate-200 hover:bg-teal-50/60' : 'border-ide-border/70 hover:bg-ide-elevated/60'} cursor-pointer text-sm">
+                <input type="radio" name="eva-q-${esc(q.id)}" value="${idx}" ${checked} ${disabled}
+                  onchange="EvaExamPage.setAnswer('${esc(q.id)}', ${idx})"
+                  class="mt-0.5 accent-[#0e5c5f]" />
+                <span>${esc(opt)}</span>
+              </label>`;
+          }).join('')}
+        </div>`;
+    }
+
+    if (qt === 'checkbox') {
+      const opts = Array.isArray(q.options) ? q.options : [];
+      const arr = Array.isArray(ans) ? ans.map(Number) : [];
+      return `
+        <div class="space-y-1.5">
+          ${opts.map((opt, idx) => {
+            const checked = arr.includes(idx) ? 'checked' : '';
+            return `
+              <label class="flex items-start gap-2.5 p-2 rounded border ${isPaper ? 'border-slate-200 hover:bg-teal-50/60' : 'border-ide-border/70 hover:bg-ide-elevated/60'} cursor-pointer text-sm">
+                <input type="checkbox" value="${idx}" ${checked} ${disabled}
+                  onchange="EvaExamPage.toggleCheckbox('${esc(q.id)}', ${idx}, this.checked)"
+                  class="mt-0.5 accent-[#0e5c5f]" />
+                <span>${esc(opt)}</span>
+              </label>`;
+          }).join('')}
+        </div>`;
+    }
+
+    if (qt === 'kprim' || qt === 'matrix') {
+      const opts = Array.isArray(q.statements) ? q.statements : (Array.isArray(q.rows) ? q.rows : (Array.isArray(q.options) ? q.options : []));
+      const cur = (ans && typeof ans === 'object') ? ans : {};
+      const posLabel = qt === 'kprim' ? '+' : 'Trifft zu';
+      const negLabel = qt === 'kprim' ? '−' : 'Trifft nicht zu';
+      return `
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="${isPaper ? 'bg-slate-100 text-slate-700' : 'bg-ide-elevated text-ide-muted'} text-xs">
+              <th class="text-left p-2 border ${isPaper ? 'border-slate-300' : 'border-ide-border'}">Aussage</th>
+              <th class="w-20 text-center p-2 border ${isPaper ? 'border-slate-300' : 'border-ide-border'}">[${posLabel}]</th>
+              <th class="w-20 text-center p-2 border ${isPaper ? 'border-slate-300' : 'border-ide-border'}">[${negLabel}]</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${opts.map((opt, idx) => {
+              const v = cur[idx];
+              const optLabel = (opt && typeof opt === 'object') ? (opt.text || opt.label || opt.statement || '') : opt;
+              return `
+                <tr>
+                  <td class="p-2 border ${isPaper ? 'border-slate-300' : 'border-ide-border'}">${esc(optLabel)}</td>
+                  <td class="text-center p-2 border ${isPaper ? 'border-slate-300' : 'border-ide-border'}">
+                    <input type="radio" name="eva-kp-${esc(q.id)}-${idx}" ${v === true || v === 'true' || v === '+' ? 'checked' : ''} ${disabled}
+                      onchange="EvaExamPage.setMapAnswer('${esc(q.id)}', ${idx}, true)" class="accent-[#0e5c5f]" />
+                  </td>
+                  <td class="text-center p-2 border ${isPaper ? 'border-slate-300' : 'border-ide-border'}">
+                    <input type="radio" name="eva-kp-${esc(q.id)}-${idx}" ${v === false || v === 'false' || v === '-' ? 'checked' : ''} ${disabled}
+                      onchange="EvaExamPage.setMapAnswer('${esc(q.id)}', ${idx}, false)" class="accent-[#0e5c5f]" />
+                  </td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    if (qt === 'blanks') {
+      const blanks = Array.isArray(q.blanks) ? q.blanks : [];
+      const cur = (ans && typeof ans === 'object') ? ans : {};
+      return `
+        <div class="space-y-2">
+          ${blanks.map((b, idx) => `
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono opacity-70 w-16">Lücke ${idx + 1}:</span>
+              <input type="text" value="${esc(cur[idx] || '')}" ${disabled}
+                oninput="EvaExamPage.setMapAnswer('${esc(q.id)}', ${idx}, this.value)"
+                placeholder="${esc(b.placeholder || 'Antwort...')}"
+                class="flex-1 px-3 py-1.5 rounded border text-sm ${borderCls}" />
+            </div>`).join('')}
+        </div>`;
+    }
+
+    // Default: text
+    return `
+      <textarea rows="2" ${disabled}
+        oninput="EvaExamPage.setAnswer('${esc(q.id)}', this.value)"
+        placeholder="Deine Antwort eingeben..."
+        class="w-full px-3 py-2 rounded border text-sm ${borderCls}">${esc(ans || '')}</textarea>`;
+  }
+
+  function render(rootId) {
+    if (rootId) state.rootId = rootId;
+    const root = document.getElementById(state.rootId);
+    if (!root) return;
+
+    const catalog = getExamCatalog();
+    const exam = getActiveExam();
+    const tasks = getActiveTasks();
+    const sections = groupTasksIntoSections(tasks);
+    const isPaper = state.paperMode;
+
+    const answeredCount = tasks.filter(isAnswered).length;
+    const totalCount = tasks.length;
+
+    let earnedSum = 0;
+    let maxSum = 0;
+    if (state.evaluated) {
+      tasks.forEach(q => {
+        const r = state.results[q.id];
+        if (r) {
+          earnedSum += r.earned;
+          maxSum += r.max;
+        }
+      });
+    }
+    const pct = maxSum > 0 ? Math.round((earnedSum / maxSum) * 100) : 0;
+    const sonderpunkte = pct >= 80 ? '1,0' : (pct >= 40 ? '0,5' : '0');
+
+    const sheetBg = isPaper ? 'bg-[#f8fafc] text-slate-900 border-slate-300' : 'bg-ide-panel text-ide-text border-ide-border';
+    const rowBg = isPaper ? 'bg-white border-slate-200' : 'bg-ide-bg/70 border-ide-border';
+
+    const allCategories = Array.from(new Set(getAllGdiQuestions().map(q => q.category || q.topic || 'Sonstiges'))).sort();
+
+    root.innerHTML = `
+      <div class="rounded-xl overflow-hidden border ${sheetBg} shadow-sm">
+        <!-- Deep-Teal EvaExam Top Bar -->
+        <div style="background-color:#0e5c5f;" class="text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-white/15 text-xs font-bold tracking-wider uppercase">EvaExam</span>
+            <select aria-label="EvaExam auswählen" onchange="EvaExamPage.selectExam(this.value)"
+              class="bg-white/10 border border-white/25 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 max-w-md focus:outline-none">
+              ${catalog.map(c => `<option value="${esc(c.id)}" class="text-slate-900" ${c.id === exam.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded bg-white/15 font-mono">${answeredCount} / ${totalCount} beantwortet</span>
+            <div class="flex items-center gap-1 bg-white/10 rounded-lg px-2 py-1">
+              <span id="eva-timer-display" class="font-mono font-bold">${formatTimer(state.timerSeconds)}</span>
+              <button type="button" onclick="EvaExamPage.toggleTimer()" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25">${state.timerRunning ? 'Pause' : 'Start'}</button>
+              <button type="button" onclick="EvaExamPage.resetTimer()" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25">Reset</button>
+            </div>
+            <button type="button" onclick="EvaExamPage.togglePaperMode()"
+              class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-medium">
+              ${isPaper ? 'Hub-Theme' : 'Original-Papier-Modus (Hell)'}
+            </button>
+          </div>
+        </div>
+
+        ${exam.id === 'all-filterable' ? `
+          <div class="px-4 py-2.5 border-b ${isPaper ? 'bg-slate-100 border-slate-300' : 'bg-ide-elevated border-ide-border'} flex items-center gap-2 text-xs">
+            <span class="font-semibold">Kategorie-Filter:</span>
+            <select onchange="EvaExamPage.setCategory(this.value)" class="px-2 py-1 rounded border ${isPaper ? 'bg-white border-slate-300 text-slate-900' : 'bg-ide-bg border-ide-border text-ide-text'}">
+              <option value="all" ${state.categoryFilter === 'all' ? 'selected' : ''}>Alle Kategorien</option>
+              ${allCategories.map(cat => `<option value="${esc(cat)}" ${state.categoryFilter === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
+            </select>
+          </div>
+        ` : ''}
+
+        <!-- Exam Sheet Body -->
+        <div class="p-4 sm:p-6 space-y-6">
+          <div class="border-b pb-3 ${isPaper ? 'border-slate-300' : 'border-ide-border'}">
+            <h2 class="text-lg font-bold">${esc(exam.label)}</h2>
+            ${exam.subtitle ? `<p class="text-xs opacity-75 mt-0.5">${esc(exam.subtitle)}</p>` : ''}
+          </div>
+
+          ${sections.length === 0 ? `
+            <div class="p-8 text-center text-sm opacity-70">Keine Fragen für diese Auswahl gefunden.</div>
+          ` : sections.map(sec => `
+            <div class="space-y-3">
+              <div style="background-color:#0e5c5f;" class="text-white px-3.5 py-2 rounded font-semibold text-sm">
+                ${sec.number}. ${esc(sec.title)}
+              </div>
+              <div class="space-y-3">
+                ${sec.items.map((q, qIdx) => {
+                  const numLabel = `${sec.number}.${qIdx + 1}`;
+                  const res = state.results[q.id];
+                  const statusBorder = state.evaluated && res
+                    ? (res.passed ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-rose-500 ring-1 ring-rose-500/30')
+                    : '';
+                  return `
+                    <div class="rounded-lg border p-3.5 ${rowBg} ${statusBorder}">
+                      <div class="flex flex-col md:flex-row gap-4">
+                        <div class="md:w-[38%] shrink-0 text-sm">
+                          <div class="font-semibold mb-1 text-[#0e5c5f] ${isPaper ? '' : 'text-teal-300'}">${numLabel} <span class="text-xs font-normal opacity-70">(${esc(q.difficulty || 'EvaExam')})</span></div>
+                          <div class="leading-relaxed">${esc(q.description || q.prompt || q.question || '')}</div>
+                        </div>
+                        <div class="md:w-[62%] min-w-0">
+                          ${renderQuestionInput(q, isPaper)}
+                        </div>
+                      </div>
+                      ${state.evaluated && res ? `
+                        <div class="mt-3 pt-2.5 border-t ${isPaper ? 'border-slate-200' : 'border-ide-border'} text-xs space-y-1">
+                          <div class="font-bold ${res.passed ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${res.passed ? '✓ Richtig' : '✗ Nicht vollständig richtig'} (${res.earned} / ${res.max} Pkt)
+                          </div>
+                          ${q.solution ? `<div><span class="font-semibold">Lösung:</span> ${esc(q.solution)}</div>` : ''}
+                          ${q.explanation ? `<div class="opacity-85"><span class="font-semibold">Erklärung:</span> ${esc(q.explanation)}</div>` : ''}
+                        </div>
+                      ` : ''}
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Bottom Evaluation Bar -->
+        <div class="px-4 py-3.5 border-t ${isPaper ? 'bg-slate-100 border-slate-300' : 'bg-ide-elevated border-ide-border'} flex flex-wrap items-center justify-between gap-3">
+          ${state.evaluated ? `
+            <div class="flex flex-wrap items-center gap-4 text-sm">
+              <span class="font-bold">Ergebnis: ${Math.round(earnedSum * 10) / 10} / ${maxSum} Punkte (${pct}%)</span>
+              <span class="px-2.5 py-0.5 rounded bg-[#0e5c5f] text-white text-xs font-semibold">HSRW Sonderpunkte: ${sonderpunkte}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="EvaExamPage.restart(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${isPaper ? 'bg-white border-slate-300 hover:bg-slate-50' : 'bg-ide-bg border-ide-border hover:bg-ide-panel'}">Neu starten</button>
+              ${state.wrongIds.size > 0 ? `<button type="button" onclick="EvaExamPage.restart(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700">Nur falsche wiederholen (${state.wrongIds.size})</button>` : ''}
+            </div>
+          ` : `
+            <div class="text-xs opacity-75">Alle Aufgaben können direkt auf diesem Bogen ausgefüllt und gemeinsam ausgewertet werden.</div>
+            <button type="button" onclick="EvaExamPage.evaluate()" style="background-color:#0e5c5f;"
+              class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-white hover:opacity-90 transition">
+              EvaExam abgeben &amp; auswerten
+            </button>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  window.EvaExamPage = {
+    render,
+    selectExam(id) {
+      state.selectedExamId = id;
+      state.evaluated = false;
+      state.results = {};
+      state.onlyWrongMode = false;
+      state.wrongIds = new Set();
+      resetTimer();
+    },
+    togglePaperMode() {
+      state.paperMode = !state.paperMode;
+      render(state.rootId);
+    },
+    setCategory(cat) {
+      state.categoryFilter = cat;
+      render(state.rootId);
+    },
+    setAnswer(qId, val) {
+      state.answers[qId] = val;
+    },
+    toggleCheckbox(qId, idx, checked) {
+      const cur = Array.isArray(state.answers[qId]) ? [...state.answers[qId]] : [];
+      if (checked && !cur.includes(idx)) cur.push(idx);
+      if (!checked) {
+        const pos = cur.indexOf(idx);
+        if (pos >= 0) cur.splice(pos, 1);
+      }
+      state.answers[qId] = cur;
+    },
+    setMapAnswer(qId, idx, val) {
+      if (!state.answers[qId] || typeof state.answers[qId] !== 'object') {
+        state.answers[qId] = {};
+      }
+      state.answers[qId][idx] = val;
+    },
+    toggleTimer,
+    resetTimer,
+    evaluate: evaluateAll,
+    restart: restartExam,
+  };
+})();

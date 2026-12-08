@@ -38,3 +38,9 @@ JACK 2 Testat versions A & B test the same 4 algorithmic slots with mirrored ope
 - **Testat 2**: (1) Power sum $\sum i^k$ (`i^2` vs `i^4`), (2) First & last digit (`+` vs `*`), (3) Hollow pyramid as `return String` (inverted vs right-aligned), (4) Character scan in text (count vs last index `-1`).
 - **Testat 3**: (1) 1D array search/position (first vs last `-1`), (2) 1D array order check (ascending vs descending), (3) 2D matrix aggregation (max-sum row vs column/border/diagonal), (4) Compact recursion (digit sum / factorial vs power $a^b$).
 - **Testat 4**: (1) Encapsulated base class, (2) Subclass with `extends` & `super(...)`, (3) Raw object array management (`ArrayList` forbidden), (4) `toString()` & edge-case guards (`null`, full capacity).
+
+## 4. Verified Real Testat II Group A (WS 26/27) Calibration Findings
+- **Slot 1 (`berechneSumme(int n)`)**: Inclusive `1..n` square sum (`5 -> 55`, `74 -> 137825`, `38 -> 19019`, edge `0 -> 0`, `1 -> 1`). Pure `return int`, no `println`.
+- **Slot 2 (`summeErsteLetzte(int n)`)**: Single-digit wording trap: for `n = 5`, both first and last digit are `5`, so `5 + 5 = 10` (`5839 -> 14`, `392 -> 5`, edge `0 -> 0`).
+- **Slot 3 (`dreieck(int hoehe)`)**: Inverted, centered, hollow star triangle as `return String` (not `void` + `println`). Visible-space (`␣`) tables imply: left-indent only, **NO trailing spaces** after the last `*`, and **NO trailing `\n`** after the final line (`3 -> "*****\n * *\n  *"`).
+- **Slot 4 (`wieOftBuchstabe(String text, char buchstabe)`)**: `char` parameter compared with `==` (not `.equals()`), `text.length()` (with parentheses) and `i < text.length()` (`("hallo",'a') -> 1`, `("sonne",'b') -> 0`, `("keks",'k') -> 2`, `("",'x') -> 0`).

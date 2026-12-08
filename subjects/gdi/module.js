@@ -5,6 +5,7 @@ SubjectRegistry.register({
   icon: '💻',
   mode: 'theory-quiz',
   hasPyramids: false,
+  evaexamHub: true,
   navLabels: { exams: 'EVA-Checks', sheets: 'GdI Übungen', projects: 'Klausur-Fokus' },
   hero: {
     cheatsheetTitle: 'Grundlagen der Informatik — Lernzettel (Prof. Greveler)',

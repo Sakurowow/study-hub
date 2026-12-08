@@ -4,6 +4,49 @@
 
 const COMPLEX_PYRAMIDS = [
   {
+    id: 't2-orig-inverted-hollow',
+    label: 'Testat 2 Original: Invertiertes hohles Dreieck (return String)',
+    badge: 'Testat 2 Original',
+    formulaHtml: `
+      <div class="space-y-1">
+        <div class="font-bold text-white">Invertiertes, zentriertes, hohles Dreieck als <code class="font-mono text-ide-cyan">return String</code>!</div>
+        <p class="text-ide-muted">Zeile <code class="font-mono">i = 0..hoehe-1</code>: <code class="font-mono text-ide-blue">i</code> Leerzeichen links, Zeile 0 hat <code class="font-mono text-ide-green">2*hoehe - 1</code> Sterne, letzte Zeile nur <code class="font-mono">*</code>, dazwischen <code class="font-mono">*</code> + <code class="font-mono">2*(hoehe - i) - 3</code> Leerzeichen + <code class="font-mono">*</code>. <strong>Kein</strong> Leerzeichen rechts und <strong>kein</strong> abschließendes <code class="font-mono">\\n</code>!</p>
+      </div>`,
+    generate: (h) => {
+      const lines = [];
+      for (let i = 0; i < h; i++) {
+        let s = ' '.repeat(i);
+        if (i === 0) {
+          s += '*'.repeat(2 * h - 1);
+        } else if (i === h - 1) {
+          s += '*';
+        } else {
+          s += '*' + ' '.repeat(2 * (h - i) - 3) + '*';
+        }
+        lines.push(s);
+      }
+      return lines.join('\n');
+    },
+    code: `public static String dreieck(int hoehe) {
+    if (hoehe <= 0) return "";
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < hoehe; i++) {
+        for (int s = 0; s < i; s++) sb.append(" ");
+        if (i == 0) {
+            for (int k = 0; k < 2 * hoehe - 1; k++) sb.append("*");
+        } else if (i == hoehe - 1) {
+            sb.append("*");
+        } else {
+            sb.append("*");
+            for (int m = 0; m < 2 * (hoehe - i) - 3; m++) sb.append(" ");
+            sb.append("*");
+        }
+        if (i < hoehe - 1) sb.append("\\n");
+    }
+    return sb.toString();
+}`
+  },
+  {
     id: 'mp2-padding',
     label: 'Miniprojekt 2 (++1* / +++1**)',
     badge: 'Miniprojekt 2',
@@ -180,6 +223,33 @@ const COMPLEX_PYRAMIDS = [
 ];
 
 const CHEATSHEET_CARDS = [
+  {
+    id: 'cs-testat-wording',
+    badge: 'Wording-Fallen',
+    badgeColor: 'red',
+    title: 'Testat-Wording & versteckte Kniffe (aus echtem Testat II)',
+    htmlBefore: `<ul class="list-disc pl-4 space-y-1 text-xs text-ide-muted mb-3">
+      <li><strong class="text-white"><code class="font-mono text-ide-cyan">return</code> vs. <code class="font-mono">System.out.println</code>:</strong> Bei Methoden mit Rückgabetyp (<code class="font-mono">int</code>, <code class="font-mono">String</code>) niemals direkt drucken — auch Muster wie <code class="font-mono">dreieck(int hoehe)</code> verlangen oft <code class="font-mono">return String</code> mit <code class="font-mono">\\n</code>!</li>
+      <li><strong class="text-white">Sichtbare Leerzeichen (<code class="font-mono">␣</code>):</strong> Tabellen mit <code class="font-mono">␣</code> zeigen exakt, wo Leerzeichen stehen: links einrücken, <strong>KEINE</strong> Leerzeichen rechts nach dem letzten <code class="font-mono">*</code> und <strong>KEIN</strong> abschließendes <code class="font-mono">\\n</code> nach der letzten Zeile.</li>
+      <li><strong class="text-white">Einstellige Zahl bei Erste+Letzte Ziffer:</strong> Bei <code class="font-mono">5</code> ist die erste UND letzte Ziffer <code class="font-mono">5</code> → <code class="font-mono">5 + 5 = 10</code> (nicht <code class="font-mono">5</code>!).</li>
+      <li><strong class="text-white"><code class="font-mono">char</code> vs. <code class="font-mono">String</code> ("Buchstabe"):</strong> <code class="font-mono">char</code> immer mit <code class="font-mono">==</code> vergleichen (<code class="font-mono">text.charAt(i) == buchstabe</code>), nicht mit <code class="font-mono">.equals()</code>.</li>
+      <li><strong class="text-white"><code class="font-mono">.length()</code> vs. <code class="font-mono">.length</code>:</strong> Bei <code class="font-mono">String</code> mit Klammern (<code class="font-mono">text.length()</code>) und Schleife <code class="font-mono">i &lt; text.length()</code>; bei Arrays ohne Klammern (<code class="font-mono">arr.length</code>).</li>
+      <li><strong class="text-white">Inklusive Grenzen <code class="font-mono">1..n</code>:</strong> „erste n Zahlen“ bedeutet <code class="font-mono">i = 1; i &lt;= n</code> (inklusive <code class="font-mono">n</code>!).</li>
+    </ul>`,
+    code: `// 1. return String ohne trailing spaces / trailing \\n:
+if (i < hoehe - 1) sb.append("\\n");
+
+// 2. Erste + letzte Ziffer (5 -> 10):
+int letzte = n % 10;
+int erste = n;
+while (erste >= 10) erste /= 10;
+return erste + letzte;
+
+// 3. char-Vergleich im String:
+for (int i = 0; i < text.length(); i++) {
+    if (text.charAt(i) == buchstabe) count++;
+}`
+  },
   {
     id: 'cs-t1',
     badge: 'Testat 1',

@@ -156,9 +156,28 @@ h1, h2, h3 {
 [data-theme="miami"] body {
   background-color: var(--bg-main);
   background-image:
-    radial-gradient(circle at 0% 0%, rgba(255, 79, 160, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 100% 100%, rgba(25, 195, 192, 0.07) 0%, transparent 45%);
+    radial-gradient(circle at 0% 0%, rgba(255, 79, 160, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 100% 100%, rgba(25, 195, 192, 0.12) 0%, transparent 48%),
+    radial-gradient(ellipse at 50% 105%, rgba(255, 107, 107, 0.12) 0%, transparent 55%);
   background-attachment: fixed;
+}
+
+[data-theme="miami"] body::before {
+  content: '';
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38vh;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image:
+    linear-gradient(to right, rgba(255, 79, 160, 0.8) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(25, 195, 192, 0.8) 1px, transparent 1px);
+  background-size: 44px 28px;
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, transparent 100%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, transparent 100%);
 }
 
 [data-theme="miami"] header {
@@ -171,27 +190,32 @@ h1, h2, h3 {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(255, 79, 160, 0.65) 0%, rgba(25, 195, 192, 0.65) 100%);
+  height: 2px;
+  background: linear-gradient(90deg, #ff6b6b 0%, #FF4FA0 50%, #19C3C0 100%);
+  box-shadow: 0 0 12px rgba(255, 79, 160, 0.5);
   pointer-events: none;
 }
 
 [data-theme="miami"] .sunset-card {
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 [data-theme="miami"] .sunset-card:hover {
   border-color: var(--hover-border);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
-    0 8px 24px -8px rgba(255, 79, 160, 0.22);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 0 22px -6px rgba(255, 79, 160, 0.35),
+    0 0 18px -6px rgba(25, 195, 192, 0.25);
 }
 
 [data-theme="miami"] .nav-btn.active,
 [data-theme="miami"] .nav-btn[aria-current="page"] {
-  border-left: 3px solid #19C3C0;
-  box-shadow: -4px 0 12px -2px rgba(25, 195, 192, 0.45);
+  border-left: 3px solid transparent;
+  border-image: linear-gradient(180deg, #FF4FA0 0%, #19C3C0 100%) 1;
+  box-shadow:
+    -4px 0 14px -2px rgba(25, 195, 192, 0.45),
+    -2px 0 10px -2px rgba(255, 79, 160, 0.35);
 }
 
 /* ==========================================================================
@@ -233,25 +257,37 @@ h1, h2, h3 {
 [data-theme="wilderness"] body {
   background-color: var(--bg-main);
   background-image:
-    radial-gradient(circle at 22% 8%, rgba(216, 179, 82, 0.07) 0%, transparent 45%),
-    radial-gradient(circle at 82% 88%, rgba(56, 217, 196, 0.06) 0%, transparent 45%);
+    radial-gradient(circle at 20% 8%, rgba(56, 217, 196, 0.09) 0%, transparent 48%),
+    radial-gradient(circle at 82% 88%, rgba(216, 179, 82, 0.08) 0%, transparent 45%),
+    repeating-linear-gradient(45deg, rgba(216, 179, 82, 0.035) 0px, rgba(216, 179, 82, 0.035) 1px, transparent 1px, transparent 28px),
+    repeating-linear-gradient(-45deg, rgba(56, 217, 196, 0.035) 0px, rgba(56, 217, 196, 0.035) 1px, transparent 1px, transparent 28px);
   background-attachment: fixed;
 }
 
+[data-theme="wilderness"] h1,
+[data-theme="wilderness"] h2,
+[data-theme="wilderness"] h3 {
+  text-shadow: 0 1px 10px rgba(216, 179, 82, 0.22);
+}
+
 [data-theme="wilderness"] header {
-  box-shadow: 0 1px 0 0 rgba(216, 179, 82, 0.22);
+  box-shadow: 0 1px 0 0 rgba(216, 179, 82, 0.28);
 }
 
 [data-theme="wilderness"] .sunset-card {
-  box-shadow: inset 0 0 0 1px rgba(216, 179, 82, 0.12);
+  border-color: rgba(216, 179, 82, 0.28);
+  box-shadow:
+    inset 0 0 0 1px rgba(216, 179, 82, 0.14),
+    inset 0 1px 0 0 rgba(243, 239, 226, 0.06);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 [data-theme="wilderness"] .sunset-card:hover {
-  border-color: var(--hover-border);
+  border-color: rgba(216, 179, 82, 0.65);
   box-shadow:
-    inset 0 0 0 1px rgba(216, 179, 82, 0.28),
-    0 6px 20px -6px rgba(216, 179, 82, 0.15);
+    inset 0 0 0 1px rgba(216, 179, 82, 0.35),
+    0 0 22px -6px rgba(56, 217, 196, 0.28),
+    0 6px 20px -6px rgba(216, 179, 82, 0.2);
 }
 
 /* ==========================================================================
@@ -273,8 +309,8 @@ h1, h2, h3 {
   --card-radius: 0.25rem;
   --btn-radius: 0.2rem;
   --heading-font: 'Rajdhani', 'Outfit', sans-serif;
-  --heading-tracking: 0.06em;
-  --heading-transform: uppercase;
+  --heading-tracking: 0.04em;
+  --heading-transform: none;
 
   --ide-bg-rgb: 9 9 14;
   --ide-surface-rgb: 18 18 28;
@@ -320,15 +356,34 @@ h1, h2, h3 {
 [data-theme="metropolis"] .sunset-card {
   position: relative;
   border-radius: var(--card-radius);
-  box-shadow: inset 2px 0 0 0 #f5e625;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  box-shadow: inset 3px 0 0 0 #f5e625;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 [data-theme="metropolis"] .sunset-card:hover {
   border-color: #00e5ff;
   box-shadow:
-    inset 2px 0 0 0 #f5e625,
-    0 0 18px -6px rgba(0, 229, 255, 0.35);
+    inset 3px 0 0 0 #f5e625,
+    -2px 0 14px -4px rgba(0, 229, 255, 0.4),
+    2px 0 14px -4px rgba(255, 42, 109, 0.32);
+}
+
+[data-theme="metropolis"] .btn-cta {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+
+[data-theme="metropolis"] .nav-btn.active,
+[data-theme="metropolis"] .nav-btn[aria-current="page"] {
+  border-left: 3px solid #f5e625;
+  box-shadow: -4px 0 14px -2px rgba(245, 230, 37, 0.5);
+}
+
+[data-theme="metropolis"] #theme-studio-modal .sunset-card,
+[data-theme="metropolis"] #theme-studio-modal .btn-cta,
+[data-theme="metropolis"] [role="dialog"] .sunset-card,
+[data-theme="metropolis"] [role="dialog"] .btn-cta {
+  clip-path: none !important;
 }
 
 /* ==========================================================================
@@ -370,23 +425,39 @@ h1, h2, h3 {
 [data-theme="ashen"] body {
   background-color: var(--bg-main);
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(200, 162, 88, 0.08) 0%, transparent 45%),
-    radial-gradient(circle at 90% 92%, rgba(201, 106, 58, 0.06) 0%, transparent 42%);
+    radial-gradient(circle at 50% 0%, rgba(200, 162, 88, 0.11) 0%, transparent 48%),
+    radial-gradient(circle at 50% 100%, rgba(201, 106, 58, 0.1) 0%, transparent 45%),
+    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.55) 100%);
   background-attachment: fixed;
 }
 
+[data-theme="ashen"] h1,
+[data-theme="ashen"] h2,
+[data-theme="ashen"] h3 {
+  text-shadow: 0 1px 12px rgba(200, 162, 88, 0.28);
+}
+
 [data-theme="ashen"] .sunset-card {
+  border-color: rgba(200, 162, 88, 0.28);
   box-shadow:
-    inset 0 1px 0 0 rgba(237, 230, 217, 0.07),
-    inset 0 0 0 1px rgba(200, 162, 88, 0.1);
+    inset 0 1px 0 0 rgba(237, 230, 217, 0.1),
+    inset 0 0 0 1px rgba(200, 162, 88, 0.12),
+    0 8px 20px -8px rgba(0, 0, 0, 0.65);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 [data-theme="ashen"] .sunset-card:hover {
-  border-color: var(--hover-border);
+  border-color: rgba(200, 162, 88, 0.55);
   box-shadow:
-    inset 0 1px 0 0 rgba(237, 230, 217, 0.12),
-    inset 0 0 0 1px rgba(200, 162, 88, 0.25);
+    inset 0 1px 0 0 rgba(237, 230, 217, 0.16),
+    inset 0 0 0 1px rgba(200, 162, 88, 0.28),
+    0 10px 24px -8px rgba(201, 106, 58, 0.22);
+}
+
+[data-theme="ashen"] .nav-btn.active,
+[data-theme="ashen"] .nav-btn[aria-current="page"] {
+  border-left: 3px solid #c96a3a;
+  box-shadow: -4px 0 12px -2px rgba(201, 106, 58, 0.45);
 }
 
 /* ==========================================================================
@@ -427,8 +498,11 @@ h1, h2, h3 {
 
 [data-theme="lab"] body {
   background-color: var(--bg-main);
-  background-image: radial-gradient(rgba(0, 168, 255, 0.09) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-image:
+    radial-gradient(circle at 82% 22%, transparent 110px, rgba(0, 168, 255, 0.05) 112px, rgba(0, 168, 255, 0.05) 114px, transparent 116px),
+    radial-gradient(circle at 82% 22%, rgba(0, 168, 255, 0.06) 0%, transparent 42%),
+    radial-gradient(rgba(0, 168, 255, 0.09) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
   background-attachment: fixed;
 }
 
@@ -442,19 +516,22 @@ h1, h2, h3 {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 1px;
-  background: linear-gradient(90deg, #00a8ff 0%, rgba(139, 156, 179, 0.2) 50%, #ff7b00 100%);
+  height: 2px;
+  background: linear-gradient(90deg, #00a8ff 0%, rgba(139, 156, 179, 0.25) 50%, #ff7b00 100%);
   pointer-events: none;
 }
 
 [data-theme="lab"] .sunset-card {
-  border-left: 3px solid #00a8ff;
+  border-left: 3px solid rgba(0, 168, 255, 0.5);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 [data-theme="lab"] .sunset-card:hover {
-  border-color: var(--hover-border);
+  border-color: rgba(255, 123, 0, 0.55);
   border-left-color: #00a8ff;
+  box-shadow:
+    -3px 0 14px -4px rgba(0, 168, 255, 0.35),
+    3px 0 14px -4px rgba(255, 123, 0, 0.25);
 }
 
 /* ==========================================================================
@@ -507,20 +584,44 @@ h1, h2, h3 {
   pointer-events: none;
   background-image: repeating-linear-gradient(
     to bottom,
-    rgba(52, 211, 153, 0.025) 0px,
-    rgba(52, 211, 153, 0.025) 1px,
+    rgba(52, 211, 153, 0.03) 0px,
+    rgba(52, 211, 153, 0.03) 1px,
     transparent 1px,
     transparent 3px
   );
 }
 
+[data-theme="terminal"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+[data-theme="terminal"] h1,
+[data-theme="terminal"] h2,
+[data-theme="terminal"] h3 {
+  text-shadow: 0 0 10px rgba(52, 211, 153, 0.32);
+}
+
 [data-theme="terminal"] .sunset-card {
+  border-color: rgba(52, 211, 153, 0.3);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 [data-theme="terminal"] .sunset-card:hover {
-  border-color: var(--hover-border);
-  box-shadow: 0 0 16px -4px rgba(52, 211, 153, 0.22);
+  border-color: rgba(52, 211, 153, 0.6);
+  box-shadow:
+    0 0 18px -4px rgba(52, 211, 153, 0.28),
+    inset 0 0 0 1px rgba(245, 176, 65, 0.18);
+}
+
+[data-theme="terminal"] .nav-btn.active,
+[data-theme="terminal"] .nav-btn[aria-current="page"] {
+  border-left: 3px solid #f5b041;
+  box-shadow: -4px 0 12px -2px rgba(245, 176, 65, 0.4);
 }
 
 /* ==========================================================================
@@ -548,6 +649,7 @@ h1, h2, h3 {
 #lecture-detail .bg-ide-surface {
   background-color: var(--bg-surface) !important;
   box-shadow: none !important;
+  clip-path: none !important;
 }
 
 #lecture-detail .bg-ide-bg {

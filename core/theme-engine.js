@@ -27,7 +27,7 @@
     {
       id: 'miami',
       name: 'Miami',
-      subtitle: 'Sunset-Violett & Ozean-Türkis',
+      subtitle: 'Horizont-Glow, Neon-Pink & Ozean-Türkis',
       dot: 'linear-gradient(135deg, #FF7A59 0%, #FF4FA0 55%, #8A4FFF 100%)',
       radius: '12px',
       palette: {
@@ -69,7 +69,7 @@
     {
       id: 'wilderness',
       name: 'Wilderness',
-      subtitle: 'Wald-Dämmerung, Antikgold & Serif',
+      subtitle: 'Smaragd-Aurora, Gold-Rahmen & Serif',
       dot: 'linear-gradient(135deg, #c89b3c 0%, #5b7c5a 100%)',
       radius: '8px',
       palette: {
@@ -86,7 +86,7 @@
     {
       id: 'metropolis',
       name: 'Metropolis',
-      subtitle: 'Kantiges Raster & Signal-Gelb',
+      subtitle: 'Abgeschrägte HUD-Kanten & Signal-Gelb',
       dot: 'linear-gradient(135deg, #facc15 0%, #ef4444 100%)',
       radius: '3px',
       palette: {
@@ -103,7 +103,7 @@
     {
       id: 'ashen',
       name: 'Ashen Gold',
-      subtitle: 'Dunkler Stein & warmes Gold',
+      subtitle: 'Kathedral-Vignette, Gold-Bevel & Glut',
       dot: 'linear-gradient(135deg, #d4af37 0%, #78716c 100%)',
       radius: '10px',
       palette: {
@@ -120,7 +120,7 @@
     {
       id: 'lab',
       name: 'Lab',
-      subtitle: 'Präzisions-Raster, Blau & Orange',
+      subtitle: 'Testkammer-Matrix, Blau & Orange',
       dot: 'linear-gradient(135deg, #0ea5e9 0%, #f97316 100%)',
       radius: '6px',
       palette: {
@@ -137,7 +137,7 @@
     {
       id: 'terminal',
       name: 'Retro Terminal',
-      subtitle: 'Phosphor-Grün & Monospace',
+      subtitle: 'CRT-Scanlines, Phosphor & Amber',
       dot: 'linear-gradient(135deg, #22c55e 0%, #15803d 100%)',
       radius: '4px',
       palette: {
@@ -586,6 +586,25 @@
     var isActive = t.id === activeId;
     var pal = t.palette || getCustomConfig();
     var r = t.radius || '10px';
+    var frameExtra = '';
+    var headerExtra = 'border-color:' + mixHex(pal.bgElevated, pal.textPrimary, 0.12) + ';';
+    var cardExtra = '';
+    if (t.id === 'metropolis') {
+      frameExtra = 'clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));';
+      cardExtra = 'border-left:2px solid ' + pal.accent + ';';
+    } else if (t.id === 'wilderness') {
+      cardExtra = 'box-shadow:inset 0 0 0 1px rgba(216,179,82,0.35);';
+    } else if (t.id === 'ashen') {
+      cardExtra = 'border:1px solid rgba(200,162,88,0.32);box-shadow:inset 0 1px 0 rgba(237,230,217,0.12);';
+    } else if (t.id === 'lab') {
+      headerExtra = 'border-bottom:1.5px solid transparent;border-image:linear-gradient(90deg,' + pal.accent + ',' + pal.accentSecondary + ') 1;';
+      cardExtra = 'border-left:2px solid ' + pal.accent + ';';
+    } else if (t.id === 'miami') {
+      headerExtra = 'border-bottom:1.5px solid transparent;border-image:linear-gradient(90deg,' + pal.accent + ',' + pal.accentSecondary + ') 1;';
+    } else if (t.id === 'terminal') {
+      frameExtra = 'background-image:repeating-linear-gradient(to bottom,rgba(52,211,153,0.08) 0px,rgba(52,211,153,0.08) 1px,transparent 1px,transparent 3px);';
+      cardExtra = 'border:1px solid rgba(52,211,153,0.32);';
+    }
     return (
       '<button type="button" data-theme-card="' + t.id + '" ' +
       'class="group relative text-left p-2.5 rounded-xl border transition flex flex-col gap-2 ' +
@@ -594,8 +613,8 @@
         : 'border-ide-border bg-ide-surface hover:bg-ide-elevated hover:border-ide-accent/50') +
       '">' +
       // Miniature UI Mockup
-      '<div class="w-full h-16 overflow-hidden border flex flex-col" style="background:' + pal.bgMain + ';border-color:' + mixHex(pal.bgElevated, pal.textPrimary, 0.16) + ';border-radius:' + r + ';">' +
-        '<div class="h-3.5 px-1.5 flex items-center justify-between border-b" style="background:' + pal.bgSurface + ';border-color:' + mixHex(pal.bgElevated, pal.textPrimary, 0.12) + ';">' +
+      '<div class="w-full h-16 overflow-hidden border flex flex-col" style="background:' + pal.bgMain + ';border-color:' + mixHex(pal.bgElevated, pal.textPrimary, 0.16) + ';border-radius:' + r + ';' + frameExtra + '">' +
+        '<div class="h-3.5 px-1.5 flex items-center justify-between border-b" style="background:' + pal.bgSurface + ';' + headerExtra + '">' +
           '<div class="flex items-center gap-1">' +
             '<span class="w-1.5 h-1.5 rounded-full" style="background:' + pal.accent + ';"></span>' +
             '<span class="w-6 h-1 rounded-full" style="background:' + pal.textSecondary + ';opacity:0.6;"></span>' +
@@ -605,11 +624,11 @@
         '<div class="flex-1 flex gap-1 p-1">' +
           '<div class="w-4 h-full rounded-sm" style="background:' + pal.bgSurface + ';"></div>' +
           '<div class="flex-1 grid grid-cols-2 gap-1">' +
-            '<div class="rounded-sm p-1 flex flex-col justify-between" style="background:' + pal.bgElevated + ';border-radius:calc(' + r + ' * 0.5);">' +
+            '<div class="rounded-sm p-1 flex flex-col justify-between" style="background:' + pal.bgElevated + ';border-radius:calc(' + r + ' * 0.5);' + cardExtra + '">' +
               '<span class="w-4 h-1 rounded-full" style="background:' + pal.textPrimary + ';opacity:0.85;"></span>' +
               '<span class="w-5 h-1 rounded-full" style="background:' + pal.accentSecondary + ';"></span>' +
             '</div>' +
-            '<div class="rounded-sm p-1 flex flex-col justify-between" style="background:' + pal.bgElevated + ';border-radius:calc(' + r + ' * 0.5);">' +
+            '<div class="rounded-sm p-1 flex flex-col justify-between" style="background:' + pal.bgElevated + ';border-radius:calc(' + r + ' * 0.5);' + cardExtra + '">' +
               '<span class="w-3 h-1 rounded-full" style="background:' + pal.textPrimary + ';opacity:0.85;"></span>' +
               '<span class="w-5 h-1 rounded-full" style="background:' + pal.accentTertiary + ';"></span>' +
             '</div>' +

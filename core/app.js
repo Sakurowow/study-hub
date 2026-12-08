@@ -276,7 +276,7 @@ function updateGlobalBadges() {
 /* =========================================================================
    SUBJECT SWITCHING, COLLAPSIBLE SIDEBAR ACCORDION & BREADCRUMB NAVIGATION
    ========================================================================= */
-const OVERVIEW_VIEWS = new Set(['home', 'flashcards', 'calendar', 'stats']);
+const OVERVIEW_VIEWS = new Set(['home', 'flashcards', 'calendar', 'stats', 'evaexam']);
 
 function getSubjectMenuItems(subj) {
   if (!subj) return [];
@@ -293,11 +293,15 @@ function getSubjectMenuItems(subj) {
     if (safeSubjList(subj, 'getProjects').length > 0) {
       items.push({ view: 'projects', label: subj.navLabels?.projects || 'Schwerpunkte' });
     }
-    if (safeSubjList(subj, 'getExamGroups').length > 0) {
-      items.push({ view: 'exams', label: subj.navLabels?.exams || 'Kurz-Tests' });
-    }
-    if (safeSubjList(subj, 'getKlausuren').length > 0) {
-      items.push({ view: 'klausuren', label: 'Probeklausuren' });
+    if (subj.id === 'gdi') {
+      items.push({ view: 'evaexam', label: 'EvaExam (Alle Tests & Klausuren)' });
+    } else {
+      if (safeSubjList(subj, 'getExamGroups').length > 0) {
+        items.push({ view: 'exams', label: subj.navLabels?.exams || 'Kurz-Tests' });
+      }
+      if (safeSubjList(subj, 'getKlausuren').length > 0) {
+        items.push({ view: 'klausuren', label: 'Probeklausuren' });
+      }
     }
   }
 
@@ -828,7 +832,7 @@ function switchMainView(view) {
   }
   document.getElementById('global-back-bar')?.classList.add('hidden');
 
-  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'studio', 'calendar', 'stats', 'workspace'].forEach(v => {
+  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'studio', 'calendar', 'stats', 'workspace', 'evaexam'].forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle('hidden', v !== view);
   });
@@ -839,7 +843,7 @@ function switchMainView(view) {
   const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2.5 shrink-0 text-ide-muted hover:text-white hover:bg-ide-elevated border border-transparent';
 
   // Top overview buttons in collapsible sidebar
-  ['home', 'flashcards', 'calendar', 'stats'].forEach(v => {
+  ['home', 'flashcards', 'calendar', 'stats', 'evaexam'].forEach(v => {
     const btn = document.getElementById(`nav-${v}`);
     if (btn) btn.className = navHighlightView === v ? activeCls : idleCls;
   });
@@ -888,6 +892,7 @@ function switchMainView(view) {
   if (view === 'projects') renderProjectsView();
   if (view === 'pinnwand' && typeof MathePinnwand !== 'undefined') MathePinnwand.render('mathe-pinnwand-root', curSubj ? curSubj.id : 'mathe');
   if (view === 'studio' && typeof MciFigmaStudio !== 'undefined') MciFigmaStudio.render('mci-studio-root');
+  if (view === 'evaexam' && typeof EvaExamPage !== 'undefined') EvaExamPage.render('evaexam-root');
   if (view === 'workspace' && typeof JavaConsole !== 'undefined') JavaConsole.mount('panel-terminal');
   if (view === 'calendar' && typeof CalendarStats !== 'undefined') CalendarStats.renderCalendarView('calendar-root');
   if (view === 'stats' && typeof CalendarStats !== 'undefined') CalendarStats.renderStatsView('stats-root');
