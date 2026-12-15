@@ -25,6 +25,61 @@
       .replace(/>/g, '&gt;');
   }
 
+  function formatVisibleWhitespace(str) {
+    return String(str ?? '')
+      .replace(/\r\n/g, '\n')
+      .replace(/ /g, '␣')
+      .replace(/\n/g, '↵\n');
+  }
+
+  function renderWhitespaceDiff(expected, actual) {
+    const expVis = esc(formatVisibleWhitespace(expected));
+    const actVis = esc(formatVisibleWhitespace(actual));
+    return `
+      <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+        <div class="p-2 rounded-lg bg-ide-surface border border-ide-green/35">
+          <div class="text-[10px] font-sans font-bold text-ide-green mb-1">Erwartet (␣ = Leerzeichen, ↵ = Zeilenumbruch)</div>
+          <pre class="whitespace-pre overflow-x-auto text-ide-text">${expVis}</pre>
+        </div>
+        <div class="p-2 rounded-lg bg-ide-surface border border-ide-red/35">
+          <div class="text-[10px] font-sans font-bold text-ide-red mb-1">Deine Ausgabe</div>
+          <pre class="whitespace-pre overflow-x-auto text-ide-text">${actVis}</pre>
+        </div>
+      </div>`;
+  }
+
+  function updatePreflightBadge() {
+    const badge = document.getElementById('jc-jack2-badge');
+    if (!badge) return;
+    const { task, code } = getEditorContext();
+    let errors = 0;
+    let warnings = 0;
+    if (typeof Jack2Pipeline !== 'undefined' && typeof Jack2Pipeline.runPhase1 === 'function') {
+      const p1 = Jack2Pipeline.runPhase1(task, code);
+      errors += (p1.errors || []).length;
+      warnings += (p1.warnings || []).length;
+      if (typeof Jack2Pipeline.runPhase4 === 'function') {
+        const p4 = Jack2Pipeline.runPhase4(code);
+        warnings += (p4.advisories || []).length;
+      }
+    } else if (typeof JavaLinter !== 'undefined' && typeof JavaLinter.analyze === 'function') {
+      const diags = JavaLinter.analyze(code, task) || [];
+      errors = diags.filter(d => d.severity === 'error').length;
+      warnings = diags.filter(d => d.severity === 'warning').length;
+    }
+
+    if (errors > 0) {
+      badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-ide-red/15 text-ide-red border border-ide-red/40 shrink-0';
+      badge.textContent = `JACK2: ✕ ${errors} Blocker`;
+    } else if (warnings > 0) {
+      badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-ide-yellow/15 text-ide-yellow border border-ide-yellow/40 shrink-0';
+      badge.textContent = `JACK2: ⚠ ${warnings} Hinweise`;
+    } else {
+      badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-ide-green/15 text-ide-green border border-ide-green/40 shrink-0';
+      badge.textContent = 'JACK2: ✓ Bereit';
+    }
+  }
+
   function getEditorContext() {
     if (typeof getCurrentTaskAndKey === 'function') {
       const { task, key } = getCurrentTaskAndKey();
@@ -45,6 +100,7 @@
     state.logs.push({ html, rawText, ts: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
     if (state.logs.length > 120) state.logs.shift();
     renderLogs();
+    updatePreflightBadge();
   }
 
   function renderLogs() {
@@ -77,6 +133,7 @@
 
         <!-- Clean REPL Input -->
         <div class="px-3 py-2 border-t border-ide-border bg-ide-surface/90 flex items-center gap-2 shrink-0">
+          <span id="jc-jack2-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-ide-green/15 text-ide-green border border-ide-green/40 shrink-0" title="JACK 2 Phase 1–4 Pre-Flight">JACK2: ✓ Bereit</span>
           <span class="font-mono text-xs font-bold text-ide-cyan shrink-0">java&gt;</span>
           <input id="jc-repl-input" type="text" spellcheck="false" autocomplete="off"
             placeholder="Java-Ausdruck, Methode oder :help (↑/↓ Verlauf · Tab Autocomplete)"
@@ -124,6 +181,7 @@
       });
     }
     renderLogs();
+    updatePreflightBadge();
   }
 
   function autocompleteRepl(inp) {
@@ -449,6 +507,9 @@
     submitRepl,
     diagnoseError,
     renderInspectPanel,
+    formatVisibleWhitespace,
+    renderWhitespaceDiff,
+    updatePreflightBadge,
     appendHtml(html, rawText = '') {
       mount();
       if (state.autoClear) state.logs = [];

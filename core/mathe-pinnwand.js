@@ -185,7 +185,95 @@
     editingCardId: null,
     editingLinkId: null,
     pendingPos: null,
+    katexPreview: false,
+    undoStack: [],
   };
+
+  const DISCRETE_SYMBOLS = ['∀', '∃', '∈', '∉', '⊆', '∪', '∩', '∧', '∨', '¬', '→', '↔', '≡', '∑', '∏', '∞', '≤', '≥', '≠'];
+
+  function pushUndo() {
+    const b = activeBoard();
+    if (!b) return;
+    state.undoStack.push({
+      boardId: b.id,
+      cards: JSON.parse(JSON.stringify(b.cards || [])),
+      links: JSON.parse(JSON.stringify(b.links || [])),
+    });
+    if (state.undoStack.length > 20) state.undoStack.shift();
+  }
+
+  function undo() {
+    const b = activeBoard();
+    if (!b || !state.undoStack.length) return;
+    const snap = state.undoStack.pop();
+    if (snap && snap.boardId === b.id) {
+      b.cards = snap.cards;
+      b.links = snap.links;
+      saveData();
+      render();
+    }
+  }
+
+  function clearBoard() {
+    const b = activeBoard();
+    if (!b || (!b.cards.length && !b.links.length)) return;
+    if (!confirm('Alle Karten und Verbindungen auf diesem Board wirklich leeren? (Kann mit Undo rückgängig gemacht werden)')) return;
+    pushUndo();
+    b.cards = [];
+    b.links = [];
+    saveData();
+    render();
+  }
+
+  function renderKatexString(text) {
+    const lines = String(text || '').split('\n');
+    return lines.map(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return '<div class="h-2"></div>';
+      if (global.katex && typeof global.katex.renderToString === 'function') {
+        try {
+          return `<div class="py-0.5 overflow-x-auto">${global.katex.renderToString(trimmed, { throwOnError: false, displayMode: false })}</div>`;
+        } catch (_) { /* fallback below */ }
+      }
+      return `<div class="font-mono text-xs py-0.5">${esc(trimmed)}</div>`;
+    }).join('');
+  }
+
+  function updateKatexPreview() {
+    const box = document.getElementById('mp-f-katex-preview');
+    const ta = document.getElementById('mp-f-text');
+    if (!box || !ta) return;
+    if (!state.katexPreview) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = ta.value.trim()
+      ? renderKatexString(ta.value)
+      : '<span class="text-ide-muted italic text-[11px]">Formel-Vorschau erscheint hier...</span>';
+  }
+
+  function toggleKatexPreview() {
+    state.katexPreview = !state.katexPreview;
+    const btn = document.getElementById('mp-f-katex-btn');
+    if (btn) {
+      btn.className = state.katexPreview
+        ? 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-ide-purple text-[#0b0816]'
+        : 'px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-ide-elevated text-ide-muted hover:text-white border border-ide-border';
+    }
+    updateKatexPreview();
+  }
+
+  function insertSymbol(sym) {
+    const ta = document.getElementById('mp-f-text');
+    if (!ta) return;
+    const start = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length;
+    const end = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : ta.value.length;
+    ta.value = ta.value.slice(0, start) + sym + ta.value.slice(end);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = start + sym.length;
+    updateKatexPreview();
+  }
 
   function getSubjectConfig() {
     return SUBJECT_CONFIGS[state.subjectId] || SUBJECT_CONFIGS.mathe;
@@ -386,6 +474,8 @@
             }">🔗 ${state.connectMode ? (state.connectFromId ? 'Zielkarte wählen...' : 'Startkarte wählen...') : 'Verbinden'}</button>
             <button onclick="MathePinnwand.autoLayout()" class="px-2.5 py-1.5 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white">⊞ Ordnen</button>
             <button onclick="MathePinnwand.centerView()" class="px-2.5 py-1.5 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white">⌖ Zentrieren</button>
+            <button onclick="MathePinnwand.undo()" ${state.undoStack.length ? '' : 'disabled'} class="px-2.5 py-1.5 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white disabled:opacity-40" title="Letzte Änderung rückgängig">↩ Undo</button>
+            <button onclick="MathePinnwand.clearBoard()" class="px-2.5 py-1.5 rounded-xl bg-ide-red/15 hover:bg-ide-red/25 border border-ide-red/40 text-xs font-semibold text-ide-red" title="Board leeren">🗑 Leeren</button>
             <button onclick="window.GeminiBridge?.open('pinnwand')" class="px-2.5 py-1.5 rounded-xl bg-ide-purple/20 hover:bg-ide-purple/30 border border-ide-purple/45 text-xs font-bold text-ide-purple transition">✨ Gemini</button>
           </div>
 
@@ -458,8 +548,18 @@
             <input id="mp-f-title" type="text" placeholder="Titel der Karte..." class="w-full bg-ide-bg border border-ide-border rounded-xl px-3 py-2 text-white font-semibold" />
           </div>
           <div class="text-xs">
-            <label class="block text-ide-muted mb-1">Inhalt / Notiz / Formel</label>
-            <textarea id="mp-f-text" rows="4" placeholder="Text, Rechenweg, Formel oder Zusammenfassung..." class="w-full bg-ide-bg border border-ide-border rounded-xl p-3 text-white font-mono text-xs"></textarea>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-ide-muted">Inhalt / Notiz / Formel</label>
+              <button type="button" id="mp-f-katex-btn" onclick="MathePinnwand.toggleKatexPreview()"
+                class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-ide-elevated text-ide-muted hover:text-white border border-ide-border">
+                ∑ KaTeX-Vorschau
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1 mb-1.5">
+              ${DISCRETE_SYMBOLS.map(s => `<button type="button" onclick="MathePinnwand.insertSymbol('${s}')" class="px-1.5 py-0.5 rounded bg-ide-bg hover:bg-ide-hover border border-ide-border text-xs font-mono text-white transition" title="Einfügen: ${s}">${s}</button>`).join('')}
+            </div>
+            <textarea id="mp-f-text" rows="4" oninput="MathePinnwand.updateKatexPreview()" placeholder="Text, Rechenweg, Formel oder Zusammenfassung..." class="w-full bg-ide-bg border border-ide-border rounded-xl p-3 text-white font-mono text-xs"></textarea>
+            <div id="mp-f-katex-preview" class="hidden mt-1.5 p-2.5 rounded-xl bg-ide-bg/80 border border-ide-purple/40 text-white text-xs"></div>
           </div>
           <div class="text-xs">
             <label class="block text-ide-muted mb-1">Checkliste (eine Zeile pro Punkt, optional)</label>
@@ -1118,6 +1218,11 @@
     openCardModal,
     closeCardModal,
     saveCardModal,
+    undo,
+    clearBoard,
+    toggleKatexPreview,
+    insertSymbol,
+    updateKatexPreview,
     deleteCard(id) {
       const b = activeBoard();
       b.cards = b.cards.filter(c => c.id !== id);

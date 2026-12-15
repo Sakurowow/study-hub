@@ -75,6 +75,17 @@ aside.collapsed,
     z-index: 45;
   }
 
+  /* Clear floating ? FAB on narrow viewports (390px-640px) */
+  #view-community .comm-composer {
+    padding-right: 3.75rem;
+  }
+
+  #view-learn .learn-tabs,
+  #view-learn [role="tablist"] {
+    padding-right: 3.75rem;
+    margin-right: 3.5rem;
+  }
+
   #sa-popup {
     max-width: calc(100vw - 1.75rem) !important;
     max-height: calc(100dvh - 10.5rem) !important;
@@ -498,5 +509,93 @@ aside.collapsed,
     font-size: 8pt !important;
     white-space: pre-wrap !important;
     word-break: break-word !important;
+  }
+
+  .a4-cheatsheet,
+  #a4-print-area,
+  #view-cheatsheet .cheatsheet-grid,
+  #view-learn .cheatsheet-grid {
+    column-fill: balance;
+  }
+
+  table, tr, blockquote, .katex-display {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .katex {
+    color: #0f172a !important;
+  }
+
+  a {
+    color: #0f172a !important;
+    text-decoration: none !important;
+  }
+}
+
+/* ==========================================================================
+   8. Focus Rings, Micro-Transitions, KaTeX Contrast & Mobile Tables
+   ========================================================================== */
+:is(a, button, input, select, textarea, [role="tab"], [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sunset-card,
+.comm-card,
+.comm-panel {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+[role="tab"],
+#view-learn .learn-tabs > button,
+.modal-tabs > button {
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+[role="dialog"] > div,
+#pe-profile-modal-root > div > div,
+#tools-modal > div > div,
+#glossary-modal > div > div,
+#fc-create-modal > div > div {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sunset-card,
+  .comm-card,
+  .comm-panel,
+  [role="tab"],
+  #view-learn .learn-tabs > button,
+  .modal-tabs > button,
+  [role="dialog"] > div,
+  #pe-profile-modal-root > div > div,
+  #tools-modal > div > div,
+  #glossary-modal > div > div,
+  #fc-create-modal > div > div {
+    transition: none !important;
+  }
+}
+
+.katex {
+  color: var(--text-primary);
+}
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+@media (max-width: 767px) {
+  :is(#view-learn, #lecture-detail, #view-cheatsheet, #view-glossary) table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-collapse: collapse;
   }
 }

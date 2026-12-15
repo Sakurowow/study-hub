@@ -29,6 +29,36 @@ const FlashcardsHub = (function () {
   let sessionIdx = 0;
   let isFlipped = false;
   let inSession = false;
+  let sessionCompleted = false;
+  let sessionStats = { totalRated: 0, correctCount: 0, wrongCards: [], xpEarned: 0, streak: 0, bestStreak: 0 };
+
+  function resetSessionStats() {
+    sessionStats = { totalRated: 0, correctCount: 0, wrongCards: [], xpEarned: 0, streak: 0, bestStreak: 0 };
+  }
+
+  function formatCardContent(text) {
+    const raw = String(text ?? '');
+    const placeholders = [];
+    const withPlaceholders = raw
+      .replace(/\\\(([\s\S]*?)\\\)|\$([^\n$]+?)\$/g, (match, parenExpr, dollarExpr) => {
+        const expr = (parenExpr !== undefined ? parenExpr : dollarExpr).trim();
+        const idx = placeholders.length;
+        if (typeof window !== 'undefined' && window.katex && typeof window.katex.renderToString === 'function') {
+          try {
+            placeholders.push(window.katex.renderToString(expr, { throwOnError: false, displayMode: false }));
+          } catch {
+            placeholders.push(escapeHtml(match));
+          }
+        } else {
+          placeholders.push(escapeHtml(match));
+        }
+        return `@@KATEX_${idx}@@`;
+      });
+    const annotated = typeof GlossaryEngine !== 'undefined' && typeof GlossaryEngine.annotateText === 'function'
+      ? GlossaryEngine.annotateText(withPlaceholders)
+      : escapeHtml(withPlaceholders);
+    return annotated.replace(/@@KATEX_(\d+)@@/g, (_, i) => placeholders[Number(i)] || '');
+  }
 
   function round2(n) {
     return Math.round(n * 100) / 100;
@@ -477,12 +507,23 @@ const FlashcardsHub = (function () {
     return arr;
   }
 
+  function getSubjectExamTs(subjectId) {
+    if (typeof SubjectRegistry !== 'undefined' && typeof SubjectRegistry.get === 'function') {
+      const subj = SubjectRegistry.get(subjectId);
+      if (subj && subj.examDate) {
+        const ts = Date.parse(subj.examDate);
+        if (Number.isFinite(ts)) return ts;
+      }
+    }
+    return Number.MAX_SAFE_INTEGER;
+  }
+
   function startSession(shuffle = true) {
     let cards = [...getMatchingCards()];
 
     if (sessionMode === 'sm2' && selectedTopics.size === 0) {
       if (activeTopics.size === 0) {
-        showToast('Noch kein Lernstapel gewählt — aktiviere oben Themen oder nutze Freies Üben.', 'warn');
+        showToast('Noch kein Lernstapel gewählt — aktiviere oben Themen oder nutze Alle.', 'warn');
         return;
       }
       cards = cards.filter(c => activeTopics.has(`${c.subjectId}::${c.topic}`));
@@ -503,6 +544,37 @@ const FlashcardsHub = (function () {
         showToast('Alle fälligen Karten für heute erledigt!', 'success');
         return;
       }
+    } else if (sessionMode === 'weak') {
+      cards = cards.filter(c => {
+        const e = getEntry(c.id);
+        return e.seen > 0 && (!e.known || e.easeFactor < 2.2);
+      });
+      if (cards.length === 0) {
+        showToast('Keine Schwachstellen gefunden — stark!', 'success');
+        return;
+      }
+      cards.sort((a, b) => {
+        const ea = getEntry(a.id);
+        const eb = getEntry(b.id);
+        if (ea.easeFactor !== eb.easeFactor) return ea.easeFactor - eb.easeFactor;
+        return ea.repetitions - eb.repetitions;
+      });
+      sessionDeck = cards;
+    } else if (sessionMode === 'exam') {
+      if (cards.length === 0) {
+        showToast('Keine Karten für diese Auswahl gefunden.', 'warn');
+        return;
+      }
+      const now = Date.now();
+      cards.sort((a, b) => {
+        const ta = getSubjectExamTs(a.subjectId);
+        const tb = getSubjectExamTs(b.subjectId);
+        if (ta !== tb) return ta - tb;
+        const da = isCardDue(a.id, now) ? 0 : 1;
+        const db = isCardDue(b.id, now) ? 0 : 1;
+        return da - db;
+      });
+      sessionDeck = cards;
     } else {
       if (cards.length === 0) {
         showToast('Keine Karten für diese Auswahl gefunden.', 'warn');
@@ -513,12 +585,26 @@ const FlashcardsHub = (function () {
 
     sessionIdx = 0;
     isFlipped = false;
+    sessionCompleted = false;
+    resetSessionStats();
+    inSession = true;
+    render();
+  }
+
+  function retryWrongCards() {
+    if (!sessionStats.wrongCards.length) return;
+    sessionDeck = shuffleArray([...sessionStats.wrongCards]);
+    sessionIdx = 0;
+    isFlipped = false;
+    sessionCompleted = false;
+    resetSessionStats();
     inSession = true;
     render();
   }
 
   function exitSession() {
     inSession = false;
+    sessionCompleted = false;
     render();
   }
 
@@ -546,7 +632,21 @@ const FlashcardsHub = (function () {
     progress[card.id] = sm2Schedule(progress[card.id], quality);
     saveProgress();
 
-    if (quality === 1) {
+    sessionStats.totalRated++;
+    if (quality >= 4) {
+      sessionStats.correctCount++;
+      sessionStats.streak++;
+      if (sessionStats.streak > sessionStats.bestStreak) sessionStats.bestStreak = sessionStats.streak;
+      sessionStats.xpEarned += quality === 5 ? 15 : 10;
+    } else if (quality === 3) {
+      sessionStats.streak = 0;
+      sessionStats.xpEarned += 5;
+    } else {
+      sessionStats.streak = 0;
+      sessionStats.xpEarned += 2;
+      if (!sessionStats.wrongCards.some(c => c.id === card.id)) {
+        sessionStats.wrongCards.push(card);
+      }
       // Re-queue card at the end of the current session
       sessionDeck.push(card);
     }
@@ -557,8 +657,8 @@ const FlashcardsHub = (function () {
       renderSessionCard();
     } else {
       showToast('🎉 Lerndurchgang abgeschlossen!', 'success');
-      inSession = false;
-      render();
+      sessionCompleted = true;
+      renderSessionSummary();
     }
   }
 
@@ -617,29 +717,31 @@ const FlashcardsHub = (function () {
       ? `SM-2 · Intervall ${entry.interval}d · EF ${entry.easeFactor.toFixed(2)}`
       : 'SM-2 · Neue Karte';
 
+    const kbdCls = 'px-1.5 py-0.5 rounded bg-ide-bg/80 border border-ide-border text-[10px] font-mono text-ide-muted';
     const ratingHtml = isFlipped ? `
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
-        <button onclick="FlashcardsHub.rate(1)" class="px-3 py-2.5 rounded-xl bg-ide-red/15 hover:bg-ide-red/25 text-ide-red border border-ide-red/40 text-xs font-bold transition flex flex-col items-center gap-0.5">
-          <span>Nochmal (Session)</span>
-          <span class="text-[10px] font-mono opacity-80">Taste 1</span>
+        <button onclick="FlashcardsHub.rate(1)" class="px-3 py-2.5 rounded-xl bg-ide-red/15 hover:bg-ide-red/25 text-ide-red border border-ide-red/40 text-xs font-bold transition flex flex-col items-center gap-1">
+          <span class="flex items-center gap-1.5"><span>Nochmal</span><kbd class="${kbdCls}">1</kbd></span>
+          <span class="text-[10px] font-mono opacity-80">Session</span>
         </button>
-        <button onclick="FlashcardsHub.rate(3)" class="px-3 py-2.5 rounded-xl bg-ide-yellow/15 hover:bg-ide-yellow/25 text-ide-yellow border border-ide-yellow/40 text-xs font-bold transition flex flex-col items-center gap-0.5">
-          <span>Unsicher (${prevUnsicher}d)</span>
-          <span class="text-[10px] font-mono opacity-80">Taste 2</span>
+        <button onclick="FlashcardsHub.rate(3)" class="px-3 py-2.5 rounded-xl bg-ide-yellow/15 hover:bg-ide-yellow/25 text-ide-yellow border border-ide-yellow/40 text-xs font-bold transition flex flex-col items-center gap-1">
+          <span class="flex items-center gap-1.5"><span>Schwer</span><kbd class="${kbdCls}">2</kbd></span>
+          <span class="text-[10px] font-mono opacity-80">${prevUnsicher}d</span>
         </button>
-        <button onclick="FlashcardsHub.rate(4)" class="px-3 py-2.5 rounded-xl bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue border border-ide-blue/40 text-xs font-bold transition flex flex-col items-center gap-0.5">
-          <span>Gut (${prevGut}d)</span>
-          <span class="text-[10px] font-mono opacity-80">Taste 3</span>
+        <button onclick="FlashcardsHub.rate(4)" class="px-3 py-2.5 rounded-xl bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue border border-ide-blue/40 text-xs font-bold transition flex flex-col items-center gap-1">
+          <span class="flex items-center gap-1.5"><span>Gut</span><kbd class="${kbdCls}">3</kbd></span>
+          <span class="text-[10px] font-mono opacity-80">${prevGut}d</span>
         </button>
-        <button onclick="FlashcardsHub.rate(5)" class="px-3 py-2.5 rounded-xl bg-ide-green/20 hover:bg-ide-green/30 text-ide-green border border-ide-green/40 text-xs font-bold transition flex flex-col items-center gap-0.5">
-          <span>Sicher (${prevSicher}d)</span>
-          <span class="text-[10px] font-mono opacity-80">Taste 4</span>
+        <button onclick="FlashcardsHub.rate(5)" class="px-3 py-2.5 rounded-xl bg-ide-green/20 hover:bg-ide-green/30 text-ide-green border border-ide-green/40 text-xs font-bold transition flex flex-col items-center gap-1">
+          <span class="flex items-center gap-1.5"><span>Einfach</span><kbd class="${kbdCls}">4</kbd></span>
+          <span class="text-[10px] font-mono opacity-80">${prevSicher}d</span>
         </button>
       </div>
     ` : `
       <div class="flex justify-center w-full">
-        <button onclick="FlashcardsHub.flip()" class="px-6 py-2.5 rounded-xl bg-ide-blue hover:bg-ide-purple text-white text-xs font-bold transition shadow-lg">
-          🔄 Antwort anzeigen (Leertaste)
+        <button onclick="FlashcardsHub.flip()" class="px-6 py-2.5 rounded-xl bg-ide-blue hover:bg-ide-purple text-white text-xs font-bold transition shadow-lg flex items-center gap-2">
+          <span>🔄 Antwort anzeigen</span>
+          <kbd class="px-1.5 py-0.5 rounded bg-black/25 border border-white/20 text-[10px] font-mono">Space</kbd>
         </button>
       </div>
     `;
@@ -671,7 +773,7 @@ const FlashcardsHub = (function () {
             ${isFlipped ? 'Antwort / Erklärung' : 'Frage (Klicken oder Leertaste zum Umdrehen)'}
           </div>
           <div class="text-base sm:text-xl font-semibold text-white leading-relaxed max-w-2xl mx-auto">
-            ${GlossaryEngine.annotateText(isFlipped ? card.back : card.front)}
+            ${formatCardContent(isFlipped ? card.back : card.front)}
           </div>
         </div>
 
@@ -686,6 +788,54 @@ const FlashcardsHub = (function () {
           <button onclick="FlashcardsHub.step(-1)" class="px-3.5 py-2 rounded-xl bg-ide-surface hover:bg-ide-hover border border-ide-border text-xs font-semibold transition">← Zurück</button>
           <button onclick="FlashcardsHub.flip()" class="px-4 py-2 rounded-xl bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue border border-ide-blue/40 text-xs font-bold transition">🔄 Umdrehen</button>
           <button onclick="FlashcardsHub.step(1)" class="px-3.5 py-2 rounded-xl bg-ide-surface hover:bg-ide-hover border border-ide-border text-xs font-semibold transition">Weiter →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSessionSummary() {
+    const sessEl = document.getElementById('fc-session-panel');
+    if (!sessEl) return;
+    const total = sessionStats.totalRated || 1;
+    const accuracy = Math.round((sessionStats.correctCount / total) * 100);
+    const wrongCount = sessionStats.wrongCards.length;
+    const accColor = accuracy >= 80 ? 'text-ide-green' : accuracy >= 50 ? 'text-ide-yellow' : 'text-ide-red';
+
+    sessEl.innerHTML = `
+      <div class="rounded-3xl bg-ide-surface border border-ide-border p-8 sm:p-10 max-w-xl mx-auto text-center space-y-6 shadow-2xl">
+        <div class="space-y-1">
+          <div class="text-xs uppercase tracking-widest font-bold text-ide-blue">Lerndurchgang abgeschlossen</div>
+          <h3 class="text-2xl font-extrabold text-white">Stark durchgezogen! 🎉</h3>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="rounded-2xl bg-ide-bg border border-ide-border p-4">
+            <div class="text-2xl font-extrabold font-mono ${accColor}">${accuracy}%</div>
+            <div class="text-[11px] text-ide-muted mt-1">Genauigkeit</div>
+          </div>
+          <div class="rounded-2xl bg-ide-bg border border-ide-border p-4">
+            <div class="text-2xl font-extrabold font-mono text-ide-purple">+${sessionStats.xpEarned}</div>
+            <div class="text-[11px] text-ide-muted mt-1">Session XP</div>
+          </div>
+          <div class="rounded-2xl bg-ide-bg border border-ide-border p-4">
+            <div class="text-2xl font-extrabold font-mono text-ide-yellow">${sessionStats.bestStreak}🔥</div>
+            <div class="text-[11px] text-ide-muted mt-1">Beste Serie</div>
+          </div>
+        </div>
+
+        <div class="text-xs text-ide-muted">
+          ${sessionStats.correctCount} von ${sessionStats.totalRated} Bewertungen mit <strong class="text-white">Gut</strong> oder <strong class="text-white">Einfach</strong>.
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          ${wrongCount > 0 ? `
+            <button onclick="FlashcardsHub.retryWrongCards()" class="px-5 py-2.5 rounded-xl bg-ide-red/20 hover:bg-ide-red/30 text-ide-red border border-ide-red/40 text-xs font-bold transition">
+              🔁 Falsch beantwortete sofort wiederholen (${wrongCount})
+            </button>
+          ` : ''}
+          <button onclick="FlashcardsHub.exitSession()" class="px-5 py-2.5 rounded-xl bg-ide-blue hover:bg-ide-purple text-white text-xs font-bold transition shadow-lg">
+            Zurück zur Übersicht
+          </button>
         </div>
       </div>
     `;
@@ -756,7 +906,8 @@ const FlashcardsHub = (function () {
     sessEl.classList.toggle('hidden', !inSession);
 
     if (inSession) {
-      renderSessionCard();
+      if (sessionCompleted) renderSessionSummary();
+      else renderSessionCard();
       return;
     }
 
@@ -793,13 +944,19 @@ const FlashcardsHub = (function () {
                   Noch kein Stapel gewählt — wähle Themen für SM-2 oder nutze Freies Üben.
                 </div>`
             }
-            <div class="flex items-center gap-1.5 bg-ide-bg p-1 rounded-xl border border-ide-border">
+            <div class="flex flex-wrap items-center gap-1.5 bg-ide-bg p-1 rounded-xl border border-ide-border">
               <button onclick="FlashcardsHub.setSessionMode('sm2')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
                 sessionMode === 'sm2' ? 'bg-ide-blue text-white shadow' : 'text-ide-muted hover:text-white'
-              }">SM-2 Stapel</button>
-              <button onclick="FlashcardsHub.setSessionMode('shuffle')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                sessionMode === 'shuffle' ? 'bg-ide-purple text-white shadow' : 'text-ide-muted hover:text-white'
-              }">Freies Üben / Mix</button>
+              }">Fällig (SM-2)</button>
+              <button onclick="FlashcardsHub.setSessionMode('weak')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                sessionMode === 'weak' ? 'bg-ide-red text-white shadow' : 'text-ide-muted hover:text-white'
+              }">Schwachstellen</button>
+              <button onclick="FlashcardsHub.setSessionMode('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                sessionMode === 'all' || sessionMode === 'shuffle' ? 'bg-ide-purple text-white shadow' : 'text-ide-muted hover:text-white'
+              }">Alle</button>
+              <button onclick="FlashcardsHub.setSessionMode('exam')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                sessionMode === 'exam' ? 'bg-ide-yellow text-black shadow' : 'text-ide-muted hover:text-white'
+              }">Klausur-Fokus (nächste Prüfung zuerst)</button>
             </div>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
@@ -920,7 +1077,7 @@ const FlashcardsHub = (function () {
     load();
     populateNewCardSubjectSelect();
     window.addEventListener('keydown', (e) => {
-      if (!inSession || document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
+      if (!inSession || sessionCompleted || document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA' || document.activeElement?.tagName === 'SELECT') return;
       if (e.code === 'Space') { e.preventDefault(); flip(); }
       else if (isFlipped && e.key === '1') { e.preventDefault(); rate(1); }
       else if (isFlipped && e.key === '2') { e.preventDefault(); rate(3); }
@@ -954,6 +1111,7 @@ const FlashcardsHub = (function () {
     setDiff,
     setStatusFilter,
     startSession,
+    retryWrongCards,
     exitSession,
     flip,
     rate,

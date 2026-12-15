@@ -34,11 +34,20 @@ const JavaLinter = (function () {
     let scannerCreations = 0;
     let hasScannerClose = /\.close\s*\(\s*\)/.test(code);
     const stringVars = new Set();
+    const charVars = new Set();
 
-    // Pre-scan String variable names for == warning
+    // Pre-scan String and char variable/parameter names
     const strDeclRe = /\bString\s+([a-zA-Z_][A-Za-z0-9_]*)\b/g;
     let sm;
     while ((sm = strDeclRe.exec(code)) !== null) stringVars.add(sm[1]);
+
+    const charDeclRe = /\bchar\s+([a-zA-Z_][A-Za-z0-9_]*)\b/g;
+    let cm;
+    while ((cm = charDeclRe.exec(code)) !== null) charVars.add(cm[1]);
+
+    let pendingScannerNewline = false;
+    let inNonVoidMethod = false;
+    let methodBraceDepth = 0;
 
     for (let idx = 0; idx < lines.length; idx++) {
       const lineNo = idx + 1;
@@ -227,6 +236,64 @@ const JavaLinter = (function () {
           severity: 'error',
           message: 'Scanner hat in Java kein nextChar() — zuerst als String einlesen und dann .charAt(0) nutzen (sc.next().charAt(0)).',
         });
+      }
+
+      // 14. Scanner nextInt()/nextDouble() -> nextLine() buffer trap (YELLOW)
+      if (/\.(?:nextInt|nextDouble|nextFloat|nextLong|nextShort|nextByte|next)\s*\(/.test(clean)) {
+        pendingScannerNewline = true;
+      } else if (/\.nextLine\s*\(/.test(clean)) {
+        if (pendingScannerNewline) {
+          // If it's a standalone `sc.nextLine();` (buffer flush), clear the flag; if assigned/used, warn
+          if (/^\s*[a-zA-Z_]\w*\s*\.nextLine\s*\(\s*\)\s*;?\s*$/.test(clean)) {
+            pendingScannerNewline = false;
+          } else {
+            diagnostics.push({
+              line: lineNo,
+              severity: 'warning',
+              message: 'Scanner-Buffer-Falle: Nach nextInt()/nextDouble() bleibt ein \\n im Puffer — vor nextLine() einmal sc.nextLine(); zum Leeren aufrufen!',
+            });
+            pendingScannerNewline = false;
+          }
+        }
+      }
+
+      // 15. char.equals(...) instead of == (RED)
+      for (const cv of charVars) {
+        const eqRe = new RegExp(`\\b${cv}\\s*\\.\\s*equals(?:IgnoreCase)?\\s*\\(`);
+        if (eqRe.test(clean)) {
+          diagnostics.push({
+            line: lineNo,
+            severity: 'error',
+            message: `Primitive char-Variable '${cv}' mit == vergleichen, nicht mit .equals(...)!`,
+          });
+        }
+      }
+
+      // 16. System.out.print* inside pure return (non-void) methods (YELLOW)
+      const methodHdr = clean.match(/\b(?:public|private|protected)?\s*(?:static\s+)?(?!void\b|class\b|return\b|new\b)([a-zA-Z_][\w<>\[\]]*)\s+([a-zA-Z_]\w*)\s*\([^)]*\)\s*\{?/);
+      if (methodHdr && !['if', 'for', 'while', 'switch', 'catch'].includes(methodHdr[2])) {
+        inNonVoidMethod = true;
+        methodBraceDepth = 0;
+      }
+      if (inNonVoidMethod) {
+        for (let k = 0; k < clean.length; k++) {
+          if (clean[k] === '{') methodBraceDepth++;
+          else if (clean[k] === '}') {
+            methodBraceDepth--;
+            if (methodBraceDepth <= 0) {
+              inNonVoidMethod = false;
+              methodBraceDepth = 0;
+              break;
+            }
+          }
+        }
+        if (/\bSystem\.out\.print(?:ln|f)?\s*\(/.test(clean)) {
+          diagnostics.push({
+            line: lineNo,
+            severity: 'warning',
+            message: 'JACK-2-Rückgabe-Falle: Methode hat einen Rückgabetyp (kein void) — System.out.print*() in reinen return-Methoden vermeiden!',
+          });
+        }
       }
     }
 

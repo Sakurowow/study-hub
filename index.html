@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Study Hub v12 — 1. Semester (SOOP · GdI · Mathe · BWL · E-Gov · MCI)</title>
+  <title>Study Hub</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
@@ -1014,7 +1014,7 @@
           Updates &amp; JSON-Import
         </button>
         <button id="tools-tab-info" onclick="switchToolsTab('info')" class="px-3.5 py-2 rounded-t-xl text-xs sm:text-sm font-medium border-b-2 border-transparent text-ide-muted hover:text-ide-text transition">
-          Editor-Snippets &amp; Review-Queue
+          Info &amp; Changelog (v0.9.0)
         </button>
       </div>
 
@@ -1080,6 +1080,123 @@
 
         <!-- VIEW 6B: EDITOR & SNIPPETS -->
         <section id="view-info" class="hidden space-y-5">
+          <div class="sunset-card rounded-2xl bg-ide-bg border border-ide-border p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h2 class="text-lg font-bold text-ide-text">Study Hub — Info &amp; Changelog</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-ide-blue/15 text-ide-blue border border-ide-blue/30">v0.9.0</span>
+              </div>
+              <p class="text-xs sm:text-sm text-ide-muted mt-1">Aktuelle Version, Release-Historie sowie Editor-Shortcuts, Linter, Debugger &amp; Snippets.</p>
+            </div>
+          </div>
+
+          <div class="sunset-card rounded-2xl bg-ide-bg border border-ide-border p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-ide-text">Changelog</h3>
+                <p class="text-xs text-ide-muted mt-0.5">Wähle eine Version, um die Änderungen anzuzeigen.</p>
+              </div>
+              <select id="info-changelog-select" aria-label="Changelog-Version wählen" class="bg-ide-surface border border-ide-border rounded-xl px-3 py-2 text-xs font-medium text-ide-text focus:outline-none focus:border-ide-blue">
+                <option value="v0.9.0">v0.9.0 (Aktuell — 15.12.2026: Overdrive Feature Polish)</option>
+                <option value="v0.8.0">v0.8.0 (15.12.2026: Deep-Learning-Lernbereiche, WS2026/27-Kalender, Pflicht-Login &amp; Auto-Sync, AES-256-GCM-Chat &amp; Schwarzes Brett)</option>
+                <option value="v0.7.0">v0.7.0 (15.12.2026: Moodle- &amp; Uni-GitLab-Quellenbasis 9011-9016 + Transkripte)</option>
+                <option value="v0.6.0">v0.6.0 (6-Fächer-Ausbau, EvaExam-Mirror, Mathe-Pinnwand, MCI-Figma-Studio)</option>
+                <option value="v0.5.0">v0.5.0 (Basis-Hub)</option>
+                <option value="all">Alle Versionen anzeigen</option>
+              </select>
+            </div>
+            <div id="info-changelog-body" class="space-y-3 text-xs text-ide-muted"></div>
+            <script>
+              (function () {
+                const CHANGELOG_DATA = [
+                  {
+                    version: 'v0.9.0',
+                    date: '15.12.2026',
+                    title: 'Overdrive Feature Polish',
+                    badge: 'Aktuell',
+                    items: [
+                      'Einheitliches Branding als „Study Hub“ mit semantischer Vorab-Versionierung (v0.9.0).',
+                      'Interaktiver Changelog direkt im Info-Bereich mit Versionsauswahl.',
+                      'Feinschliff an Lern-Modi, UI-Übergängen und Hilfetexten.'
+                    ]
+                  },
+                  {
+                    version: 'v0.8.0',
+                    date: '15.12.2026',
+                    title: 'Deep-Learning-Lernbereiche, WS2026/27-Kalender, Pflicht-Login & Auto-Sync, AES-256-GCM-Chat & Schwarzes Brett',
+                    items: [
+                      'Zentrale Lern-Engine (#view-learn) mit 5 Lernmodi, Mastery-Übersicht und SM-2 Spaced Repetition.',
+                      'WS2026/27-Prüfungskalender mit 6 Prüfungen (9011–9016), 28 Fristen, Meilensteinen & .ics-Export.',
+                      'Pflicht-Login per Name/Matrikelnummer + 4-stelliger PIN (SHA-256) und Firebase-RTDB Auto-Sync.',
+                      'Community-Hub mit Live-Online-Leiste, Schwarzem Brett und AES-256-GCM-verschlüsselten Chats.'
+                    ]
+                  },
+                  {
+                    version: 'v0.7.0',
+                    date: '15.12.2026',
+                    title: 'Moodle- & Uni-GitLab-Quellenbasis 9011-9016 + Transkripte',
+                    items: [
+                      'Vollständige Quellenbasis für alle 6 Fächer (9011 GdI, 9012 SOOP, 9013 MCI, 9014 E-Gov, 9015 BWL, 9016 Mathe).',
+                      'Abgleich mit GitLab-Skripten, Übungen, Lösungen, Praktika und Vorlesungstranskripten.'
+                    ]
+                  },
+                  {
+                    version: 'v0.6.0',
+                    date: '2026',
+                    title: '6-Fächer-Ausbau, EvaExam-Mirror, Mathe-Pinnwand, MCI-Figma-Studio',
+                    items: [
+                      'Ausbau auf alle 6 Semester-Fächer inklusive EvaExam-Mirror für E-Testat-Training.',
+                      'Mathe-Pinnwand mit KaTeX-Formeln sowie interaktives MCI-Figma-Studio.'
+                    ]
+                  },
+                  {
+                    version: 'v0.5.0',
+                    date: '2026',
+                    title: 'Basis-Hub',
+                    items: [
+                      'Erste Version des Study Hubs mit Java-IDE-Workspace, Snippets, Linter, Debugger und Dashboard.'
+                    ]
+                  }
+                ];
+
+                const selectEl = document.getElementById('info-changelog-select');
+                const bodyEl = document.getElementById('info-changelog-body');
+                if (!selectEl || !bodyEl) return;
+
+                function renderChangelog(val) {
+                  const entries = val === 'all'
+                    ? CHANGELOG_DATA
+                    : CHANGELOG_DATA.filter((e) => e.version === val);
+
+                  bodyEl.innerHTML = entries.map((entry) => {
+                    const badgeHtml = entry.badge
+                      ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-ide-green/15 text-ide-green border border-ide-green/30">${entry.badge}</span>`
+                      : '';
+                    const itemsHtml = entry.items
+                      .map((item) => `<li class="flex items-start gap-2"><span class="text-ide-blue mt-0.5">•</span><span>${item}</span></li>`)
+                      .join('');
+                    return `
+                      <div class="sunset-card rounded-xl bg-ide-surface/70 border border-ide-border p-4 space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div class="flex items-center gap-2">
+                            <span class="font-mono font-bold text-sm text-ide-text">${entry.version}</span>
+                            ${badgeHtml}
+                          </div>
+                          <span class="text-[11px] font-mono text-ide-muted">${entry.date}</span>
+                        </div>
+                        <div class="font-semibold text-ide-text">${entry.title}</div>
+                        <ul class="space-y-1 text-ide-muted">${itemsHtml}</ul>
+                      </div>
+                    `;
+                  }).join('');
+                }
+
+                selectEl.addEventListener('change', (e) => renderChangelog(e.target.value));
+                renderChangelog(selectEl.value);
+              })();
+            </script>
+          </div>
+
           <div class="rounded-2xl bg-ide-bg border border-ide-border p-5">
             <h2 class="text-lg font-bold text-ide-text">Editor-Shortcuts, Linter, Debugger &amp; Snippets</h2>
             <p class="text-xs sm:text-sm text-ide-muted mt-1">Nur echte VS-Code-Java-Snippets sowie primitive Typen &amp; Keywords. Unten kannst du neue Vorschläge prüfen und aktivieren.</p>

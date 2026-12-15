@@ -16,6 +16,8 @@
     results: {}, // { [qId]: { passed, earned, max, feedback } }
     onlyWrongMode: false,
     wrongIds: new Set(),
+    flaggedIds: new Set(),
+    timedUebungMode: false,
     timerSeconds: 45 * 60,
     timerRunning: false,
     timerInterval: null,
@@ -28,6 +30,29 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function formatQuestionText(raw) {
+    const text = String(raw == null ? '' : raw);
+    if (!text) return '';
+    // Split on fenced code blocks ```...```
+    const parts = text.split(/(```[\s\S]*?```)/g);
+    return parts.map(part => {
+      if (part.startsWith('```') && part.endsWith('```')) {
+        const inner = part.slice(3, -3).replace(/^[a-zA-Z0-9_-]+\r?\n/, '');
+        return `<pre class="mt-1.5 mb-1.5 p-2.5 rounded-lg font-mono text-xs leading-relaxed overflow-x-auto bg-slate-900 text-slate-100 border border-slate-700">${esc(inner.trim())}</pre>`;
+      }
+      // Escape HTML, then format inline `code`, binary/hex literals, and assembler lines
+      let html = esc(part);
+      html = html.replace(/`([^`]+)`/g, '<code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-900">$1</code>');
+      // Highlight binary (0b... or 8+ bit groups) and hex (0x...) literals
+      html = html.replace(/\b(0b[01_]{4,}|0x[0-9A-Fa-f_]{2,}|[01]{4}(?:\s[01]{4})+)\b/g,
+        '<code class="font-mono text-xs px-1 py-0.5 rounded bg-slate-200/70 text-slate-900">$1</code>');
+      // Format standalone assembler instruction lines
+      html = html.replace(/^(\s*(?:MOV|ADD|SUB|MUL|DIV|CMP|JMP|JE|JNE|JG|JL|CALL|RET|PUSH|POP|LOAD|STORE|LDA|STA|HLT|NOP|AND|OR|XOR|NOT|SHL|SHR)\b[^\n]*)$/gm,
+        '<code class="block font-mono text-xs px-2 py-0.5 my-0.5 rounded bg-slate-200/70 text-slate-900">$1</code>');
+      return html.replace(/\n/g, '<br>');
+    }).join('');
   }
 
   function normText(s) {
@@ -184,10 +209,19 @@
       if (state.timerSeconds > 0) {
         state.timerSeconds -= 1;
         const el = document.getElementById('eva-timer-display');
-        if (el) el.textContent = formatTimer(state.timerSeconds);
+        if (el) {
+          el.textContent = formatTimer(state.timerSeconds);
+          if (state.timedUebungMode && state.timerSeconds <= 120) {
+            el.classList.add('text-rose-300');
+          }
+        }
       } else {
         stopTimer();
-        render(state.rootId);
+        if (state.timedUebungMode && !state.evaluated) {
+          evaluateAll();
+        } else {
+          render(state.rootId);
+        }
       }
     }, 1000);
     render(state.rootId);
@@ -196,8 +230,37 @@
   function resetTimer() {
     stopTimer();
     const exam = getActiveExam();
-    state.timerSeconds = (exam.timeMinutes || 45) * 60;
+    state.timerSeconds = state.timedUebungMode ? 15 * 60 : (exam.timeMinutes || 45) * 60;
     render(state.rootId);
+  }
+
+  function startTimedUebung() {
+    state.timedUebungMode = !state.timedUebungMode;
+    stopTimer();
+    if (state.timedUebungMode) {
+      state.evaluated = false;
+      state.results = {};
+      state.timerSeconds = 15 * 60;
+      render(state.rootId);
+      toggleTimer();
+    } else {
+      resetTimer();
+    }
+  }
+
+  function toggleFlag(qId) {
+    if (state.flaggedIds.has(qId)) state.flaggedIds.delete(qId);
+    else state.flaggedIds.add(qId);
+    render(state.rootId);
+  }
+
+  function jumpToQuestion(qId) {
+    const el = document.getElementById(`eva-q-${qId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('ring-2', 'ring-amber-400');
+      setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1400);
+    }
   }
 
   function isAnswered(q) {
@@ -311,6 +374,7 @@
     if (!onlyWrong) {
       state.answers = {};
       state.wrongIds = new Set();
+      state.flaggedIds = new Set();
     } else {
       state.wrongIds.forEach(id => { delete state.answers[id]; });
     }
@@ -465,10 +529,14 @@
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="px-2.5 py-1 rounded bg-white/15 font-mono">${answeredCount} / ${totalCount} beantwortet</span>
             <div class="flex items-center gap-1 bg-white/10 rounded-lg px-2 py-1">
-              <span id="eva-timer-display" class="font-mono font-bold">${formatTimer(state.timerSeconds)}</span>
+              <span id="eva-timer-display" class="font-mono font-bold ${state.timedUebungMode && state.timerSeconds <= 120 ? 'text-rose-300' : ''}">${formatTimer(state.timerSeconds)}</span>
               <button type="button" onclick="EvaExamPage.toggleTimer()" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25">${state.timerRunning ? 'Pause' : 'Start'}</button>
               <button type="button" onclick="EvaExamPage.resetTimer()" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25">Reset</button>
             </div>
+            <button type="button" onclick="EvaExamPage.startTimedUebung()"
+              class="px-2.5 py-1 rounded-lg font-medium ${state.timedUebungMode ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-white/15 hover:bg-white/25'}">
+              ${state.timedUebungMode ? '⏱ 15-Min Übung aktiv' : '⏱ 15-Min Übung'}
+            </button>
             <button type="button" onclick="EvaExamPage.togglePaperMode()"
               class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-medium">
               ${isPaper ? 'Hub-Theme' : 'Original-Papier-Modus (Hell)'}
@@ -483,6 +551,27 @@
               <option value="all" ${state.categoryFilter === 'all' ? 'selected' : ''}>Alle Kategorien</option>
               ${allCategories.map(cat => `<option value="${esc(cat)}" ${state.categoryFilter === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}
             </select>
+          </div>
+        ` : ''}
+
+        ${tasks.length > 0 ? `
+          <div class="px-4 py-2 border-b ${isPaper ? 'bg-slate-50 border-slate-200' : 'bg-ide-bg/50 border-ide-border'} flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="font-semibold opacity-75 mr-1">Navigator${state.flaggedIds.size > 0 ? ` (⚑ ${state.flaggedIds.size})` : ''}:</span>
+            ${sections.map(sec => sec.items.map((q, qIdx) => {
+              const numLabel = `${sec.number}.${qIdx + 1}`;
+              const answered = isAnswered(q);
+              const flagged = state.flaggedIds.has(q.id);
+              const res = state.results[q.id];
+              let pillCls = isPaper ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100' : 'bg-ide-panel border-ide-border text-ide-text hover:bg-ide-elevated';
+              if (state.evaluated && res) {
+                pillCls = res.passed ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-rose-600 border-rose-600 text-white';
+              } else if (flagged) {
+                pillCls = 'bg-amber-500/20 border-amber-500 text-amber-600 font-bold';
+              } else if (answered) {
+                pillCls = 'bg-[#0e5c5f] border-[#0e5c5f] text-white';
+              }
+              return `<button type="button" onclick="EvaExamPage.jumpToQuestion('${esc(q.id)}')" class="px-2 py-0.5 rounded border font-mono text-[11px] transition ${pillCls}" title="${flagged ? 'Zur Überprüfung markiert' : (answered ? 'Beantwortet' : 'Offen')}">${numLabel}${flagged ? ' ⚑' : ''}</button>`;
+            }).join('')).join('')}
           </div>
         ` : ''}
 
@@ -507,12 +596,19 @@
                   const statusBorder = state.evaluated && res
                     ? (res.passed ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-rose-500 ring-1 ring-rose-500/30')
                     : '';
+                  const flagged = state.flaggedIds.has(q.id);
                   return `
-                    <div class="rounded-lg border p-3.5 ${rowBg} ${statusBorder}">
+                    <div id="eva-q-${esc(q.id)}" class="rounded-lg border p-3.5 transition ${rowBg} ${statusBorder}">
                       <div class="flex flex-col md:flex-row gap-4">
                         <div class="md:w-[38%] shrink-0 text-sm">
-                          <div class="font-semibold mb-1 text-[#0e5c5f] ${isPaper ? '' : 'text-teal-300'}">${numLabel} <span class="text-xs font-normal opacity-70">(${esc(q.difficulty || 'EvaExam')})</span></div>
-                          <div class="leading-relaxed">${esc(q.description || q.prompt || q.question || '')}</div>
+                          <div class="flex items-center justify-between gap-2 mb-1">
+                            <div class="font-semibold text-[#0e5c5f] ${isPaper ? '' : 'text-teal-300'}">${numLabel} <span class="text-xs font-normal opacity-70">(${esc(q.difficulty || 'EvaExam')})</span></div>
+                            <button type="button" onclick="EvaExamPage.toggleFlag('${esc(q.id)}')"
+                              class="px-2 py-0.5 rounded text-[11px] border transition ${flagged ? 'bg-amber-500/20 border-amber-500 text-amber-600 font-semibold' : (isPaper ? 'border-slate-300 text-slate-500 hover:bg-slate-100' : 'border-ide-border text-ide-muted hover:bg-ide-elevated')}">
+                              ${flagged ? '⚑ Markiert' : '⚑ Markieren'}
+                            </button>
+                          </div>
+                          <div class="leading-relaxed">${formatQuestionText(q.description || q.prompt || q.question || '')}</div>
                         </div>
                         <div class="md:w-[62%] min-w-0">
                           ${renderQuestionInput(q, isPaper)}
@@ -540,6 +636,7 @@
             <div class="flex flex-wrap items-center gap-4 text-sm">
               <span class="font-bold">Ergebnis: ${Math.round(earnedSum * 10) / 10} / ${maxSum} Punkte (${pct}%)</span>
               <span class="px-2.5 py-0.5 rounded bg-[#0e5c5f] text-white text-xs font-semibold">HSRW Sonderpunkte: ${sonderpunkte}</span>
+              <span class="text-xs opacity-75">(≥40%: 0,5 Pkt · ≥80%: 1,0 Pkt)</span>
             </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="EvaExamPage.restart(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${isPaper ? 'bg-white border-slate-300 hover:bg-slate-50' : 'bg-ide-bg border-ide-border hover:bg-ide-panel'}">Neu starten</button>
@@ -565,6 +662,7 @@
       state.results = {};
       state.onlyWrongMode = false;
       state.wrongIds = new Set();
+      state.flaggedIds = new Set();
       resetTimer();
     },
     togglePaperMode() {
@@ -595,6 +693,9 @@
     },
     toggleTimer,
     resetTimer,
+    startTimedUebung,
+    toggleFlag,
+    jumpToQuestion,
     evaluate: evaluateAll,
     restart: restartExam,
   };

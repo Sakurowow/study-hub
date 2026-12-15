@@ -43,6 +43,7 @@
   var boardCategoryFilter = 'Alle';
   var boardSearchQuery = '';
   var boardShowCreate = false;
+  var editingPostId = null;
   var expandedReplies = {}; // postId -> boolean
 
   var activeDmPeerKey = null;
@@ -668,6 +669,21 @@
     await global.CloudSync.patchNode(global.CloudSync.boardKey(), { [postId]: payload });
   }
 
+  function formatDateSeparator(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var diffDays = Math.round((today.getTime() - target.getTime()) / 86400000);
+    if (diffDays === 0) return 'Heute';
+    if (diffDays === 1) return 'Gestern';
+    var dd = String(d.getDate()).padStart(2, '0');
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    return dd + '.' + mm + '.' + d.getFullYear();
+  }
+
   async function toggleBoardPin(postId) {
     var post = boardMap[postId];
     if (!post || !hasCloud()) return;
@@ -686,6 +702,25 @@
     delete boardMap[postId];
     refreshCommunityPartial('board');
     await global.CloudSync.patchNode(global.CloudSync.boardKey(), { [postId]: null });
+  }
+
+  async function updateBoardPost(postId, newTitle, newBody) {
+    var post = boardMap[postId];
+    if (!post || post.authorKey !== getMyKey() || !hasCloud()) return;
+    var title = String(newTitle || '').trim();
+    var body = String(newBody || '').trim();
+    if (!title || !body) return;
+    var nowIso = new Date().toISOString();
+    post.title = title;
+    post.body = body;
+    post.updatedAt = nowIso;
+    editingPostId = null;
+    refreshCommunityPartial('board');
+    await global.CloudSync.patchNode(global.CloudSync.boardKey(), {
+      [postId + '/title']: title,
+      [postId + '/body']: body,
+      [postId + '/updatedAt']: nowIso
+    });
   }
 
   async function toggleBoardReaction(postId, emoji) {
@@ -788,12 +823,23 @@
               '</div>' +
             '</div>' +
             '<div class="flex items-center gap-1 shrink-0">' +
+              '<button type="button" data-sh-copy-post="' + escHtml(p.id) + '" title="Text kopieren" class="px-2 py-1 rounded-lg bg-ide-bg border border-ide-border text-[11px] text-ide-muted hover:text-ide-text">📋</button>' +
+              (isOwner ? '<button type="button" data-sh-edit-post="' + escHtml(p.id) + '" title="Beitrag bearbeiten" class="px-2 py-1 rounded-lg bg-ide-bg border border-ide-border text-[11px] text-ide-muted hover:text-ide-blue">✎</button>' : '') +
               (isOwner ? '<button type="button" data-sh-pin="' + escHtml(p.id) + '" title="Anpinnen umschalten" class="px-2 py-1 rounded-lg bg-ide-bg border border-ide-border text-[11px] text-ide-muted hover:text-ide-yellow">📌</button>' : '') +
               (isOwner ? '<button type="button" data-sh-del-post="' + escHtml(p.id) + '" title="Beitrag löschen" class="px-2 py-1 rounded-lg bg-ide-bg border border-ide-border text-[11px] text-ide-muted hover:text-ide-red">✕</button>' : '') +
             '</div>' +
           '</div>' +
-          '<h4 class="text-sm font-bold text-ide-text">' + escHtml(p.title) + '</h4>' +
-          '<p class="text-xs text-ide-text/90 leading-relaxed whitespace-pre-wrap break-words">' + escHtml(p.body) + '</p>' +
+          (editingPostId === p.id
+            ? '<form data-sh-edit-form="' + escHtml(p.id) + '" class="space-y-2 pt-1">' +
+                '<input type="text" data-sh-edit-title="' + escHtml(p.id) + '" required maxlength="120" value="' + escHtml(p.title) + '" class="w-full px-3 py-1.5 rounded-xl bg-ide-bg border border-ide-border text-xs font-bold text-ide-text" />' +
+                '<textarea data-sh-edit-body="' + escHtml(p.id) + '" rows="3" required maxlength="2000" class="w-full px-3 py-1.5 rounded-xl bg-ide-bg border border-ide-border text-xs text-ide-text">' + escHtml(p.body) + '</textarea>' +
+                '<div class="flex items-center justify-end gap-2">' +
+                  '<button type="button" data-sh-edit-cancel="' + escHtml(p.id) + '" class="px-3 py-1 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-muted hover:text-ide-text">Abbrechen</button>' +
+                  '<button type="submit" class="px-3 py-1 rounded-lg btn-cta text-xs font-bold">Speichern</button>' +
+                '</div>' +
+              '</form>'
+            : '<h4 class="text-sm font-bold text-ide-text">' + escHtml(p.title) + '</h4>' +
+              '<p class="text-xs text-ide-text/90 leading-relaxed whitespace-pre-wrap break-words">' + escHtml(p.body) + '</p>') +
           (isSafeImageDataUrl(p.imageData)
             ? '<div class="pt-1"><img src="' + escHtml(p.imageData) + '" alt="Anhang" data-sh-lightbox="1" class="max-h-72 object-contain rounded-xl border border-ide-border cursor-zoom-in" /></div>'
             : '') +
@@ -819,6 +865,43 @@
     container.querySelectorAll('[data-sh-react]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         toggleBoardReaction(btn.getAttribute('data-sh-react'), btn.getAttribute('data-sh-emoji'));
+      });
+    });
+    container.querySelectorAll('[data-sh-copy-post]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pid = btn.getAttribute('data-sh-copy-post');
+        var post = boardMap[pid];
+        if (!post) return;
+        var text = (post.title ? post.title + '\n\n' : '') + (post.body || '');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            btn.textContent = '✓';
+            setTimeout(function () { btn.textContent = '📋'; }, 1500);
+          }).catch(function () {});
+        }
+      });
+    });
+    container.querySelectorAll('[data-sh-edit-post]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pid = btn.getAttribute('data-sh-edit-post');
+        editingPostId = editingPostId === pid ? null : pid;
+        refreshCommunityPartial('board');
+      });
+    });
+    container.querySelectorAll('[data-sh-edit-cancel]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        editingPostId = null;
+        refreshCommunityPartial('board');
+      });
+    });
+    container.querySelectorAll('[data-sh-edit-form]').forEach(function (form) {
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var pid = form.getAttribute('data-sh-edit-form');
+        var tEl = form.querySelector('[data-sh-edit-title]');
+        var bEl = form.querySelector('[data-sh-edit-body]');
+        if (!tEl || !bEl) return;
+        await updateBoardPost(pid, tEl.value, bEl.value);
       });
     });
     container.querySelectorAll('[data-sh-pin]').forEach(function (btn) {
@@ -975,8 +1058,14 @@
 
     var aesKey = await global.CloudSync.deriveDmKey(myKey, activeDmPeerKey);
     var htmlParts = [];
+    var lastDateLabel = '';
     for (var i = 0; i < msgs.length; i++) {
       var m = msgs[i];
+      var dateLabel = formatDateSeparator(m.ts);
+      if (dateLabel && dateLabel !== lastDateLabel) {
+        htmlParts.push('<div class="flex justify-center my-2"><span class="px-2.5 py-0.5 rounded-full bg-ide-bg border border-ide-border text-[10px] text-ide-muted font-medium">' + escHtml(dateLabel) + '</span></div>');
+        lastDateLabel = dateLabel;
+      }
       var text = dmDecryptedCache.get(m.id);
       if (text === undefined) {
         try {
@@ -1000,7 +1089,11 @@
       );
     }
     box.innerHTML = htmlParts.join('');
-    box.scrollTop = box.scrollHeight;
+    if (typeof box.scrollTo === 'function') {
+      box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    } else {
+      box.scrollTop = box.scrollHeight;
+    }
   }
 
   function renderDmThreadsHtml() {
@@ -1176,8 +1269,14 @@
 
     var aesKey = await getGroupAesKey(grp);
     var htmlParts = [];
+    var lastDateLabel = '';
     for (var i = 0; i < msgs.length; i++) {
       var m = msgs[i];
+      var dateLabel = formatDateSeparator(m.ts);
+      if (dateLabel && dateLabel !== lastDateLabel) {
+        htmlParts.push('<div class="flex justify-center my-2"><span class="px-2.5 py-0.5 rounded-full bg-ide-bg border border-ide-border text-[10px] text-ide-muted font-medium">' + escHtml(dateLabel) + '</span></div>');
+        lastDateLabel = dateLabel;
+      }
       var text = groupDecryptedCache.get(m.id);
       if (text === undefined) {
         try {
@@ -1206,7 +1305,11 @@
         openUserProfile(el.getAttribute('data-sh-user'));
       });
     });
-    box.scrollTop = box.scrollHeight;
+    if (typeof box.scrollTo === 'function') {
+      box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    } else {
+      box.scrollTop = box.scrollHeight;
+    }
   }
 
   function renderGroupsListHtml() {
@@ -1469,7 +1572,7 @@
             '<div id="sh-dm-peer-header" class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-ide-border shrink-0"></div>' +
             '<div id="sh-dm-messages" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>' +
             '<form id="sh-dm-form" class="comm-composer pt-3 mt-2 border-t border-ide-border shrink-0">' +
-              '<input id="sh-dm-input" type="text" maxlength="1500" placeholder="Verschlüsselte Nachricht schreiben..." class="px-3 py-2 text-xs" />' +
+              '<textarea id="sh-dm-input" rows="1" maxlength="1500" placeholder="Verschlüsselte Nachricht schreiben..." class="px-3 py-2 text-xs resize-none"></textarea>' +
               '<button type="submit" class="px-4 py-2 rounded-xl btn-cta text-xs font-bold shrink-0">Senden</button>' +
             '</form>' +
           '</div>' +
@@ -1500,7 +1603,7 @@
             '<div id="sh-group-header" class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-ide-border shrink-0"></div>' +
             '<div id="sh-group-messages" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>' +
             '<form id="sh-group-form" class="comm-composer pt-3 mt-2 border-t border-ide-border shrink-0">' +
-              '<input id="sh-group-input" type="text" maxlength="1500" placeholder="Nachricht in Gruppe senden (AES-256-GCM)..." class="px-3 py-2 text-xs" />' +
+              '<textarea id="sh-group-input" rows="1" maxlength="1500" placeholder="Nachricht in Gruppe senden (AES-256-GCM)..." class="px-3 py-2 text-xs resize-none"></textarea>' +
               '<button type="submit" class="px-4 py-2 rounded-xl btn-cta text-xs font-bold shrink-0">Senden</button>' +
             '</form>' +
           '</div>' +
@@ -1567,27 +1670,30 @@
       var imgWrap = document.getElementById('sh-post-image-preview-wrap');
       var imgPreview = document.getElementById('sh-post-image-preview');
       var imgErr = document.getElementById('sh-post-image-err');
+      var handleBoardImageFile = async function (file) {
+        if (!file) return;
+        if (imgErr) { imgErr.textContent = ''; imgErr.classList.add('hidden'); }
+        try {
+          var dataUrl = await compressImageToDataUrl(file);
+          boardPendingImageData = dataUrl;
+          if (imgPreview) imgPreview.src = dataUrl;
+          if (imgWrap) imgWrap.classList.remove('hidden');
+        } catch (err) {
+          boardPendingImageData = '';
+          if (imgWrap) imgWrap.classList.add('hidden');
+          if (imgErr) {
+            imgErr.textContent = (err && err.message) ? err.message : 'Bild konnte nicht verarbeitet werden.';
+            imgErr.classList.remove('hidden');
+          }
+        }
+      };
       if (imgBtn && imgInput) {
         imgBtn.addEventListener('click', function () {
           imgInput.click();
         });
         imgInput.addEventListener('change', async function () {
           var file = imgInput.files && imgInput.files[0];
-          if (!file) return;
-          if (imgErr) { imgErr.textContent = ''; imgErr.classList.add('hidden'); }
-          try {
-            var dataUrl = await compressImageToDataUrl(file);
-            boardPendingImageData = dataUrl;
-            if (imgPreview) imgPreview.src = dataUrl;
-            if (imgWrap) imgWrap.classList.remove('hidden');
-          } catch (err) {
-            boardPendingImageData = '';
-            if (imgWrap) imgWrap.classList.add('hidden');
-            if (imgErr) {
-              imgErr.textContent = (err && err.message) ? err.message : 'Bild konnte nicht verarbeitet werden.';
-              imgErr.classList.remove('hidden');
-            }
-          }
+          await handleBoardImageFile(file);
           imgInput.value = '';
         });
       }
@@ -1601,6 +1707,18 @@
       }
       var bForm = document.getElementById('sh-board-create-form');
       if (bForm) {
+        bForm.addEventListener('paste', async function (e) {
+          var items = e.clipboardData && e.clipboardData.items;
+          if (!items) return;
+          for (var i = 0; i < items.length; i++) {
+            if (items[i].type && items[i].type.indexOf('image/') === 0) {
+              e.preventDefault();
+              var file = items[i].getAsFile();
+              await handleBoardImageFile(file);
+              break;
+            }
+          }
+        });
         bForm.addEventListener('submit', async function (e) {
           e.preventDefault();
           var cat = document.getElementById('sh-post-cat').value;
@@ -1619,6 +1737,16 @@
       refreshCommunityPartial('dm-threads');
       decryptAndPaintDmMessages();
       var dmForm = document.getElementById('sh-dm-form');
+      var dmInp = document.getElementById('sh-dm-input');
+      if (dmInp && dmForm) {
+        dmInp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            if (dmForm.requestSubmit) dmForm.requestSubmit();
+            else dmForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+          }
+        });
+      }
       if (dmForm) {
         dmForm.addEventListener('submit', async function (e) {
           e.preventDefault();
@@ -1650,6 +1778,16 @@
         });
       }
       var gMsgForm = document.getElementById('sh-group-form');
+      var gMsgInp = document.getElementById('sh-group-input');
+      if (gMsgInp && gMsgForm) {
+        gMsgInp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            if (gMsgForm.requestSubmit) gMsgForm.requestSubmit();
+            else gMsgForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+          }
+        });
+      }
       if (gMsgForm) {
         gMsgForm.addEventListener('submit', async function (e) {
           e.preventDefault();

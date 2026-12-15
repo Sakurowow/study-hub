@@ -91,6 +91,186 @@ const GlossaryEngine = (function () {
     if (tooltipEl) tooltipEl.classList.add('hidden');
   }
 
+  let activeLetter = '';
+  let activeSubjectFilter = 'current'; // 'current' | 'all' | <subjectId>
+
+  function fuzzyScore(query, entry) {
+    if (!query) return 1;
+    const q = query.toLowerCase();
+    const term = (entry.term || '').toLowerCase();
+    const aliases = (entry.aliases || []).map(a => a.toLowerCase());
+    const extra = `${entry.category || ''} ${entry.short || ''} ${entry.detail || ''}`.toLowerCase();
+
+    if (term === q || aliases.includes(q)) return 100;
+    if (term.startsWith(q) || aliases.some(a => a.startsWith(q))) return 85;
+    if (term.includes(q) || aliases.some(a => a.includes(q))) return 70;
+    if (extra.includes(q)) return 50;
+
+    // Subsequence fuzzy match on term & aliases
+    const subseq = (target) => {
+      let qi = 0;
+      let consec = 0;
+      let bestConsec = 0;
+      for (let i = 0; i < target.length && qi < q.length; i++) {
+        if (target[i] === q[qi]) {
+          qi++;
+          consec++;
+          if (consec > bestConsec) bestConsec = consec;
+        } else {
+          consec = 0;
+        }
+      }
+      return qi === q.length ? 20 + bestConsec * 3 : 0;
+    };
+
+    let best = subseq(term);
+    for (const a of aliases) {
+      const s = subseq(a);
+      if (s > best) best = s;
+    }
+    return best;
+  }
+
+  function ensureGlossaryControls() {
+    const grid = document.getElementById('glossary-grid');
+    if (!grid || !grid.parentElement) return;
+
+    if (!document.getElementById('gloss-subject-pills')) {
+      const bar = document.createElement('div');
+      bar.id = 'gloss-controls-bar';
+      bar.className = 'space-y-2.5';
+      bar.innerHTML = `
+        <div id="gloss-subject-pills" class="flex flex-wrap items-center gap-1.5"></div>
+        <div id="gloss-az-strip" class="flex flex-wrap items-center gap-1"></div>
+      `;
+      grid.parentElement.insertBefore(bar, grid);
+    }
+  }
+
+  function renderSubjectPills() {
+    const wrap = document.getElementById('gloss-subject-pills');
+    if (!wrap) return;
+    const curId = typeof activeSubject === 'function' ? activeSubject().id : '';
+    const subjIds = Array.from(new Set((GLOSSARY_TERMS || []).map(g => g.subjectId).filter(Boolean)));
+    const pill = (id, label, active) => `
+      <button type="button" data-gloss-subj="${escapeHtml(id)}"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+          active
+            ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60'
+            : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
+        }">${escapeHtml(label)}</button>`;
+
+    const parts = [
+      pill('all', 'Alle Fächer', activeSubjectFilter === 'all'),
+    ];
+    subjIds.forEach(sid => {
+      const name = typeof SubjectRegistry !== 'undefined' && SubjectRegistry.getShortName
+        ? SubjectRegistry.getShortName(sid)
+        : sid;
+      const isAct = activeSubjectFilter === sid || (activeSubjectFilter === 'current' && sid === curId);
+      parts.push(pill(sid, name, isAct));
+    });
+    wrap.innerHTML = parts.join('');
+    wrap.querySelectorAll('[data-gloss-subj]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeSubjectFilter = btn.dataset.glossSubj;
+        const sel = document.getElementById('gloss-scope-select');
+        if (sel) sel.value = activeSubjectFilter === 'all' ? 'all' : 'current';
+        if (typeof window.renderGlossaryView === 'function') window.renderGlossaryView();
+      });
+    });
+  }
+
+  function renderAzStrip(availableLetters) {
+    const wrap = document.getElementById('gloss-az-strip');
+    if (!wrap) return;
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const allBtn = `<button type="button" data-gloss-az=""
+      class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold border transition ${
+        !activeLetter
+          ? 'bg-ide-purple/25 text-ide-purple border-ide-purple/60'
+          : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'
+      }">Alle</button>`;
+    const letterBtns = letters.map(ch => {
+      const has = availableLetters.has(ch);
+      const isAct = activeLetter === ch;
+      return `<button type="button" data-gloss-az="${ch}" ${has ? '' : 'disabled'}
+        class="w-6 h-6 rounded text-[11px] font-mono font-semibold border transition flex items-center justify-center ${
+          isAct
+            ? 'bg-ide-cyan/25 text-ide-cyan border-ide-cyan/60'
+            : has
+              ? 'bg-ide-bg text-ide-text border-ide-border hover:border-ide-cyan/50 hover:text-white'
+              : 'bg-ide-bg/40 text-ide-muted/30 border-ide-border/40 cursor-not-allowed'
+        }">${ch}</button>`;
+    }).join('');
+    wrap.innerHTML = allBtn + letterBtns;
+    wrap.querySelectorAll('[data-gloss-az]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const l = btn.dataset.glossAz;
+        activeLetter = activeLetter === l ? '' : l;
+        if (typeof window.renderGlossaryView === 'function') window.renderGlossaryView();
+      });
+    });
+  }
+
+  function enhancedRenderGlossaryView() {
+    ensureGlossaryControls();
+    const curId = typeof activeSubject === 'function' ? activeSubject().id : '';
+    const scopeSel = document.getElementById('gloss-scope-select');
+    if (scopeSel && activeSubjectFilter === 'current' && scopeSel.value === 'all') {
+      activeSubjectFilter = 'all';
+    }
+
+    const q = (document.getElementById('gloss-search-input')?.value || document.getElementById('gloss-search')?.value || '').trim();
+
+    const scoped = (GLOSSARY_TERMS || []).filter(g => {
+      if (activeSubjectFilter === 'all') return true;
+      const targetSubj = activeSubjectFilter === 'current' ? curId : activeSubjectFilter;
+      return g.subjectId === targetSubj;
+    });
+
+    const availableLetters = new Set(
+      scoped.map(g => (g.term || '').trim().charAt(0).toUpperCase()).filter(c => /[A-Z]/.test(c))
+    );
+    if (activeLetter && !availableLetters.has(activeLetter)) activeLetter = '';
+
+    renderSubjectPills();
+    renderAzStrip(availableLetters);
+
+    let items = scoped
+      .map(g => ({ entry: g, score: fuzzyScore(q, g) }))
+      .filter(x => x.score > 0);
+
+    if (activeLetter) {
+      items = items.filter(x => (x.entry.term || '').trim().charAt(0).toUpperCase() === activeLetter);
+    }
+
+    items.sort((a, b) => b.score - a.score || a.entry.term.localeCompare(b.entry.term, 'de'));
+
+    const grid = document.getElementById('glossary-grid');
+    if (!grid) return;
+    if (!items.length) {
+      grid.innerHTML = '<div class="col-span-full text-center py-10 text-sm text-ide-muted">Keine passenden Glossar-Einträge gefunden.</div>';
+      return;
+    }
+
+    grid.innerHTML = items.map(({ entry: g }) => `
+      <div data-gloss-card="${g.id}" onclick="GlossaryEngine.openDetailModal('${g.id}')" class="cursor-pointer rounded-2xl bg-ide-surface border border-ide-border hover:border-ide-cyan/60 transition p-4 flex flex-col justify-between gap-3">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-ide-cyan/15 text-ide-cyan border border-ide-cyan/30">${escapeHtml(g.category)}</span>
+            <span class="text-[10px] font-mono text-ide-muted">${escapeHtml(typeof SubjectRegistry !== 'undefined' ? SubjectRegistry.getShortName(g.subjectId) : g.subjectId)}</span>
+          </div>
+          <h3 class="text-base font-bold text-white">${escapeHtml(g.term)}</h3>
+          <p class="text-xs text-ide-muted leading-relaxed">${escapeHtml(g.short)}</p>
+        </div>
+        <div class="pt-2 border-t border-ide-border flex items-center justify-between text-[11px]">
+          <span class="text-ide-muted truncate">${(g.aliases || []).slice(0, 3).map(escapeHtml).join(' · ')}</span>
+          <span class="text-ide-cyan font-semibold shrink-0">Details →</span>
+        </div>
+      </div>`).join('');
+  }
+
   function openDetailModal(id) {
     const entry = findById(id);
     if (!entry) return;
@@ -103,6 +283,28 @@ const GlossaryEngine = (function () {
     document.getElementById('gloss-modal-example').textContent = entry.example || '—';
     const aliasesEl = document.getElementById('gloss-modal-aliases');
     aliasesEl.innerHTML = (entry.aliases || []).map(a => `<span class="px-2 py-0.5 rounded bg-ide-bg border border-ide-border text-[11px] font-mono text-ide-muted">${escapeHtml(a)}</span>`).join('');
+
+    let learnBtn = document.getElementById('gloss-modal-learn-btn');
+    if (!learnBtn && aliasesEl && aliasesEl.parentElement) {
+      learnBtn = document.createElement('button');
+      learnBtn.id = 'gloss-modal-learn-btn';
+      learnBtn.type = 'button';
+      learnBtn.className = 'text-xs font-semibold text-ide-cyan hover:underline';
+      learnBtn.textContent = 'Im Lernbereich vertiefen →';
+      aliasesEl.parentElement.appendChild(learnBtn);
+    }
+    if (learnBtn) {
+      learnBtn.onclick = () => {
+        closeDetailModal();
+        if (entry.subjectId && typeof switchSubject === 'function') {
+          switchSubject(entry.subjectId);
+        }
+        if (typeof switchMainView === 'function') {
+          switchMainView('lectures');
+        }
+      };
+    }
+
     document.getElementById('glossary-modal').classList.remove('hidden');
   }
 
@@ -114,7 +316,7 @@ const GlossaryEngine = (function () {
     } else if (typeof state !== 'undefined') {
       state.mainView = 'glossary';
     }
-    const searchInput = document.getElementById('gloss-search');
+    const searchInput = document.getElementById('gloss-search-input') || document.getElementById('gloss-search');
     if (searchInput && searchInput.value) {
       searchInput.value = '';
       searchInput.dispatchEvent(new Event('input', { bubbles: true }));
@@ -137,6 +339,9 @@ const GlossaryEngine = (function () {
   function init() {
     buildIndex();
     tooltipEl = document.getElementById('glossary-tooltip');
+    if (typeof window !== 'undefined') {
+      window.renderGlossaryView = enhancedRenderGlossaryView;
+    }
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Control' && !ctrlHeld) {

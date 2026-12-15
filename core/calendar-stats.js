@@ -83,6 +83,8 @@
     month: new Date().getMonth(),
     view: 'month',
     weekAnchor: '',
+    typeFilter: 'all',
+    subjectFilter: 'all',
     editingEventId: null,
     formOpen: false,
     formDate: ''
@@ -531,6 +533,21 @@
     var eventById = {};
     events.forEach(function (ev) { if (ev && ev.id) eventById[ev.id] = ev; });
 
+    var filteredEvents = events.filter(function (ev) {
+      if (calState.typeFilter === 'klausuren') {
+        if (ev.type !== 'Klausur' && !ev.isExam) return false;
+      } else if (calState.typeFilter === 'testate') {
+        if (ev.type !== 'Testat' && ev.type !== 'Abgabe' && ev.type !== 'EvaExam') return false;
+      } else if (calState.typeFilter === 'meilensteine') {
+        if (ev.type !== 'Lernmeilenstein' && ev.type !== 'Lernblock') return false;
+      }
+      if (calState.subjectFilter !== 'all') {
+        var mappedFilter = CODE_TO_SUBJECT[calState.subjectFilter] || calState.subjectFilter;
+        if (ev.rawSubjectId !== calState.subjectFilter && ev.subjectId !== mappedFilter) return false;
+      }
+      return true;
+    });
+
     var subjects = getSubjectsSafe();
     var subjectMap = {};
     subjects.forEach(function (s) { subjectMap[s.id] = s; });
@@ -543,7 +560,7 @@
     var today = todayIso();
 
     var eventsByDate = {};
-    events.forEach(function (ev) {
+    filteredEvents.forEach(function (ev) {
       if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
       eventsByDate[ev.date].push(ev);
     });
@@ -612,7 +629,7 @@
             '<span class="text-sm font-bold text-ide-text">' + escHtml(weekDays[0].label) + ' – ' + escHtml(weekDays[6].label) + '</span>' +
             '<button type="button" id="cs-next-w" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-sm text-ide-text">▶</button>' +
           '</div>' +
-          '<button type="button" id="cs-today-w" class="px-3 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-xs font-semibold text-ide-text">Diese Woche</button>' +
+          '<button type="button" id="cs-today-w" class="px-3 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-xs font-semibold text-ide-text">Heute</button>' +
         '</div>' +
         '<div class="grid grid-cols-1 sm:grid-cols-7 gap-2">' +
           weekDays.map(function (wdObj) {
@@ -633,7 +650,7 @@
           }).join('') +
         '</div>';
     } else {
-      var examEvents = events
+      var examEvents = filteredEvents
         .filter(function (ev) { return ev.isExam; })
         .map(function (ev) { return { ev: ev, days: diffDaysFromToday(ev.date) }; })
         .sort(function (a, b) { return a.days - b.days; });
@@ -666,7 +683,7 @@
         '</div>';
     }
 
-    var upcoming = events
+    var upcoming = filteredEvents
       .map(function (ev) { return { ev: ev, days: diffDaysFromToday(ev.date) }; })
       .filter(function (x) { return x.days >= 0; })
       .sort(function (a, b) { return a.days - b.days; });
@@ -743,8 +760,40 @@
         (calState.view === v ? 'bg-ide-blue text-white' : 'bg-ide-bg text-ide-muted hover:text-ide-text border border-ide-border');
     };
 
+    var typePillCls = function (t) {
+      return 'px-2.5 py-1 rounded-full text-[11px] font-semibold transition border ' +
+        (calState.typeFilter === t ? 'bg-ide-blue text-white border-ide-blue' : 'bg-ide-bg text-ide-muted hover:text-ide-text border-ide-border');
+    };
+    var subjPillCls = function (code) {
+      return 'px-2 py-1 rounded-full text-[11px] font-semibold transition border ' +
+        (calState.subjectFilter === code ? 'bg-ide-purple text-white border-ide-purple' : 'bg-ide-bg text-ide-muted hover:text-ide-text border-ide-border');
+    };
+
+    var sw = WS2627_DATASET.semesterWeeks || {};
+    var tlPhases = [
+      { label: 'VL-Block 1', range: '05.10.–18.12.', start: (sw.lectureBlocks && sw.lectureBlocks[0] && sw.lectureBlocks[0].startDate) || '2026-10-05', end: (sw.lectureBlocks && sw.lectureBlocks[0] && sw.lectureBlocks[0].endDate) || '2026-12-18' },
+      { label: 'Weihnachtspause', range: '21.12.–01.01.', start: (sw.christmasBreak && sw.christmasBreak.startDate) || '2026-12-21', end: (sw.christmasBreak && sw.christmasBreak.endDate) || '2027-01-01' },
+      { label: 'VL-Block 2', range: '04.01.–29.01.', start: (sw.lectureBlocks && sw.lectureBlocks[1] && sw.lectureBlocks[1].startDate) || '2027-01-04', end: (sw.lectureBlocks && sw.lectureBlocks[1] && sw.lectureBlocks[1].endDate) || '2027-01-29' },
+      { label: 'FKU-Prüfungswochen', range: '01.02.–15.02.', start: '2027-02-01', end: '2027-02-15' }
+    ];
+    var timelineHtml =
+      '<div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-2 rounded-xl bg-ide-surface border border-ide-border">' +
+        tlPhases.map(function (ph) {
+          var isActive = today >= ph.start && today <= ph.end;
+          var isPast = today > ph.end;
+          return '<div class="px-2.5 py-1.5 rounded-lg border text-[11px] ' +
+            (isActive ? 'bg-ide-blue/15 border-ide-blue text-ide-text font-semibold' : (isPast ? 'bg-ide-bg/40 border-ide-border/50 text-ide-muted opacity-70' : 'bg-ide-bg/60 border-ide-border text-ide-muted')) + '">' +
+            '<div class="flex items-center justify-between gap-1 truncate">' +
+              '<span class="truncate">' + escHtml(ph.label) + '</span>' +
+              (isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-ide-blue shrink-0"></span>' : '') +
+            '</div>' +
+            '<div class="text-[10px] opacity-80">' + escHtml(ph.range) + '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+
     container.innerHTML =
-      '<div class="space-y-5">' +
+      '<div class="space-y-4">' +
         '<div class="flex flex-wrap items-center justify-between gap-3">' +
           '<div>' +
             '<h2 class="text-xl font-bold text-ide-text">📅 Klausur- & Testat-Kalender (WS 2026/27)</h2>' +
@@ -755,10 +804,21 @@
             '<button type="button" id="cs-add-btn" class="px-3 py-2 rounded-xl bg-ide-blue hover:bg-blue-600 text-white text-xs font-semibold transition">+ Termin eintragen</button>' +
           '</div>' +
         '</div>' +
+        timelineHtml +
         '<div class="flex flex-wrap items-center gap-2">' +
           '<button type="button" data-cs-view="month" class="' + viewBtnCls('month') + '">Monatsansicht</button>' +
           '<button type="button" data-cs-view="week" class="' + viewBtnCls('week') + '">Wochenansicht</button>' +
           '<button type="button" data-cs-view="countdown" class="' + viewBtnCls('countdown') + '">Prüfungs-Countdown</button>' +
+        '</div>' +
+        '<div class="flex flex-wrap items-center gap-1.5">' +
+          '<button type="button" data-cs-filter-type="all" class="' + typePillCls('all') + '">Alle</button>' +
+          '<button type="button" data-cs-filter-type="klausuren" class="' + typePillCls('klausuren') + '">Klausuren</button>' +
+          '<button type="button" data-cs-filter-type="testate" class="' + typePillCls('testate') + '">Testate/Abgaben</button>' +
+          '<button type="button" data-cs-filter-type="meilensteine" class="' + typePillCls('meilensteine') + '">Meilensteine</button>' +
+          '<span class="mx-1 text-ide-border">|</span>' +
+          ['9011', '9012', '9013', '9014', '9015', '9016'].map(function (code) {
+            return '<button type="button" data-cs-filter-subj="' + code + '" class="' + subjPillCls(code) + '">' + escHtml(SUBJECT_COLORS[code].label) + '</button>';
+          }).join('') +
         '</div>' +
         formHtml +
         '<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">' +
@@ -775,6 +835,19 @@
     container.querySelectorAll('[data-cs-view]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         calState.view = btn.getAttribute('data-cs-view');
+        renderCalendarView(containerId);
+      });
+    });
+    container.querySelectorAll('[data-cs-filter-type]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        calState.typeFilter = btn.getAttribute('data-cs-filter-type') || 'all';
+        renderCalendarView(containerId);
+      });
+    });
+    container.querySelectorAll('[data-cs-filter-subj]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var code = btn.getAttribute('data-cs-filter-subj');
+        calState.subjectFilter = (calState.subjectFilter === code) ? 'all' : code;
         renderCalendarView(containerId);
       });
     });
@@ -1177,6 +1250,16 @@
         }).join('') + '</div>';
 
     // Subject matrix
+    var lhData = (data.learnHub && typeof data.learnHub === 'object') ? data.learnHub : {};
+    var lhChapters = (lhData.chapterStatus && typeof lhData.chapterStatus === 'object') ? lhData.chapterStatus : {};
+    var lhConcepts = (lhData.readConcepts && typeof lhData.readConcepts === 'object') ? lhData.readConcepts : {};
+    var lhExamples = (lhData.completedExamples && typeof lhData.completedExamples === 'object') ? lhData.completedExamples : {};
+    var examBySubj = {};
+    (WS2627_DATASET.exams || []).forEach(function (ex) {
+      var mapped = CODE_TO_SUBJECT[ex.subjectId] || ex.subjectId;
+      examBySubj[mapped] = ex;
+    });
+
     var subjectRows = subjects.map(function (s) {
       var exList = typeof s.getExercises === 'function' ? (s.getExercises() || []) : (Array.isArray(s.exercises) ? s.exercises : []);
       var fcList = typeof s.getFlashcards === 'function' ? (s.getFlashcards() || []) : (Array.isArray(s.flashcards) ? s.flashcards : []);
@@ -1186,13 +1269,44 @@
       var fKnown = fcList.filter(function (fc) { return isCardKnown(fcProgress[fc.id]); }).length;
       var fTotal = fcList.length || 1;
       var fPct = Math.round((fKnown / fTotal) * 100);
+
+      // LearnHub mastery (0-100%)
+      var subjPrefix = s.id + ':';
+      var chKeys = Object.keys(lhChapters).filter(function (k) { return k.indexOf(subjPrefix) === 0 || k.indexOf(s.id + '_') === 0 || k === s.id; });
+      var chMastered = chKeys.filter(function (k) { return lhChapters[k] === 'mastered' || lhChapters[k] === 'done' || lhChapters[k] === true; }).length;
+      var conceptCount = Object.keys(lhConcepts).filter(function (k) { return (k.indexOf(subjPrefix) === 0 || k.indexOf(s.id + '_') === 0) && lhConcepts[k]; }).length;
+      var exampleCount = Object.keys(lhExamples).filter(function (k) { return (k.indexOf(subjPrefix) === 0 || k.indexOf(s.id + '_') === 0) && lhExamples[k]; }).length;
+      var lhPct = chKeys.length > 0
+        ? Math.min(100, Math.round((chMastered / chKeys.length) * 100))
+        : Math.min(100, (conceptCount + exampleCount) * 10);
+
+      var readiness = Math.max(0, Math.min(100, Math.round(sPct * 0.4 + lhPct * 0.35 + fPct * 0.25)));
+      var readinessColor = readiness >= 75 ? 'text-ide-green bg-ide-green/15' : (readiness >= 40 ? 'text-ide-yellow bg-ide-yellow/15' : 'text-ide-red bg-ide-red/15');
+      var examInfo = examBySubj[s.id];
+      var daysLeft = examInfo ? diffDaysFromToday(examInfo.date) : null;
+      var daysBadge = daysLeft !== null ? formatDaysBadge(daysLeft) : '';
+
       return '<div class="p-3 rounded-xl bg-ide-bg/60 border border-ide-border space-y-2">' +
-        '<div class="flex items-center justify-between text-xs">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2 text-xs">' +
           '<span class="font-semibold text-ide-text">' + escHtml((s.icon ? s.icon + ' ' : '') + (s.shortName || s.name || s.id)) + '</span>' +
-          '<span class="text-ide-muted">' + sSolved + '/' + exList.length + ' Aufg. (' + sPct + '%)</span>' +
+          '<div class="flex items-center gap-1.5">' +
+            (daysBadge ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-ide-blue/15 text-ide-blue font-semibold">' + escHtml(daysBadge) + '</span>' : '') +
+            '<span class="text-[10px] px-1.5 py-0.5 rounded font-bold ' + readinessColor + '">Readiness ' + readiness + '%</span>' +
+          '</div>' +
         '</div>' +
-        '<div class="w-full h-2 rounded-full bg-ide-bg overflow-hidden">' +
+        '<div class="flex items-center justify-between text-[11px] text-ide-muted">' +
+          '<span>📝 Aufgaben</span>' +
+          '<span>' + sSolved + '/' + exList.length + ' (' + sPct + '%)</span>' +
+        '</div>' +
+        '<div class="w-full h-1.5 rounded-full bg-ide-bg overflow-hidden">' +
           '<div class="h-full bg-ide-blue rounded-full transition-all" style="width:' + sPct + '%"></div>' +
+        '</div>' +
+        '<div class="flex items-center justify-between text-[11px] text-ide-muted">' +
+          '<span>🧠 LearnHub</span>' +
+          '<span>' + lhPct + '%</span>' +
+        '</div>' +
+        '<div class="w-full h-1.5 rounded-full bg-ide-bg overflow-hidden">' +
+          '<div class="h-full bg-ide-cyan rounded-full transition-all" style="width:' + lhPct + '%"></div>' +
         '</div>' +
         '<div class="flex items-center justify-between text-[11px] text-ide-muted">' +
           '<span>🃏 Karten</span>' +
@@ -1200,6 +1314,9 @@
         '</div>' +
         '<div class="w-full h-1.5 rounded-full bg-ide-bg overflow-hidden">' +
           '<div class="h-full bg-ide-purple rounded-full transition-all" style="width:' + fPct + '%"></div>' +
+        '</div>' +
+        '<div class="pt-1 flex justify-end">' +
+          '<button type="button" data-cs-learn-subj="' + escHtml(s.id) + '" class="px-2.5 py-1 rounded-lg bg-ide-blue/15 hover:bg-ide-blue/25 text-ide-blue text-[11px] font-semibold transition">Gezielt lernen →</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -1357,6 +1474,13 @@
         var current = Array.isArray(data.grades) ? data.grades : [];
         saveProfileDataSafe({ grades: current.filter(function (g) { return g.id !== id; }) });
         renderStatsView(containerId);
+      });
+    });
+
+    container.querySelectorAll('[data-cs-learn-subj]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var sid = btn.getAttribute('data-cs-learn-subj');
+        if (sid) openSubjectForEvent(sid);
       });
     });
 

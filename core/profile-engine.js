@@ -634,26 +634,31 @@
     renderPinDots();
   }
 
+  function submitPinDigits() {
+    if (!pinModalState.open || pinModalState.busy || pinModalState.digits.length !== 4) return;
+    var entered = pinModalState.digits;
+    pinModalState.busy = true;
+    setTimeout(async function () {
+      try {
+        var res = pinModalState.onSubmit ? await pinModalState.onSubmit(entered) : true;
+        if (res === false) {
+          triggerPinShake();
+        } else {
+          closePinModal();
+        }
+      } catch (err) {
+        triggerPinShake();
+      }
+    }, 80);
+  }
+
   function handlePinDigit(d) {
     if (!pinModalState.open || pinModalState.busy) return;
     if (pinModalState.digits.length >= 4) return;
     pinModalState.digits += String(d);
     renderPinDots();
     if (pinModalState.digits.length === 4) {
-      var entered = pinModalState.digits;
-      pinModalState.busy = true;
-      setTimeout(async function () {
-        try {
-          var res = pinModalState.onSubmit ? await pinModalState.onSubmit(entered) : true;
-          if (res === false) {
-            triggerPinShake();
-          } else {
-            closePinModal();
-          }
-        } catch (err) {
-          triggerPinShake();
-        }
-      }, 80);
+      submitPinDigits();
     }
   }
 
@@ -731,6 +736,9 @@
     } else if (e.key === 'Backspace') {
       e.preventDefault();
       handlePinBackspace();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      submitPinDigits();
     } else if (e.key === 'Escape' && pinModalState.allowCancel) {
       e.preventDefault();
       var cb = pinModalState.onCancel;
@@ -821,8 +829,8 @@
               : '') +
             (needsPin
               ? '<div class="grid grid-cols-2 gap-2.5">' +
-                  '<div><label class="block text-xs text-ide-muted mb-1">4-stellige PIN *</label><input id="pe-mig-pin" type="password" inputmode="numeric" maxlength="4" required placeholder="••••" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text tracking-widest" /></div>' +
-                  '<div><label class="block text-xs text-ide-muted mb-1">Bestätigen *</label><input id="pe-mig-pin2" type="password" inputmode="numeric" maxlength="4" required placeholder="••••" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text tracking-widest" /></div>' +
+                  '<div><label class="block text-xs text-ide-muted mb-1">4-stellige PIN *</label><input id="pe-mig-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" required placeholder="••••" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text tracking-widest" /></div>' +
+                  '<div><label class="block text-xs text-ide-muted mb-1">Bestätigen *</label><input id="pe-mig-pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="4" required placeholder="••••" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text tracking-widest" /></div>' +
                 '</div>'
               : '') +
             '<div id="pe-mig-err" class="text-xs text-ide-red hidden"></div>' +
@@ -1151,11 +1159,11 @@
           '<div class="grid grid-cols-2 gap-3">' +
             '<div>' +
               '<label class="block text-xs text-ide-muted mb-1">4-stellige PIN *</label>' +
-              '<input id="pe-new-pin" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="••••" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text tracking-widest focus:outline-none focus:border-ide-blue" />' +
+              '<input id="pe-new-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="\\d{4}" required placeholder="••••" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text tracking-widest focus:outline-none focus:border-ide-blue" />' +
             '</div>' +
             '<div>' +
               '<label class="block text-xs text-ide-muted mb-1">PIN bestätigen *</label>' +
-              '<input id="pe-new-pin2" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="••••" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text tracking-widest focus:outline-none focus:border-ide-blue" />' +
+              '<input id="pe-new-pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="\\d{4}" required placeholder="••••" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text tracking-widest focus:outline-none focus:border-ide-blue" />' +
             '</div>' +
           '</div>' +
           '<div id="pe-create-err" class="text-xs text-ide-red hidden"></div>' +
@@ -1189,9 +1197,9 @@
           '</div>' +
           '<div class="p-3 rounded-xl bg-ide-bg/50 border border-ide-border space-y-2">' +
             '<div class="text-xs font-semibold text-ide-text">' + (active.pinHash ? '4-stellige PIN ändern' : '4-stellige PIN festlegen') + '</div>' +
-            (active.pinHash ? '<input id="pe-old-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Alte PIN" class="w-full px-3 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' : '') +
+            (active.pinHash ? '<input id="pe-old-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Alte PIN" class="w-full px-3 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' : '') +
             '<div class="flex gap-2">' +
-              '<input id="pe-set-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN" class="flex-1 px-3 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
+              '<input id="pe-set-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Neue PIN" class="flex-1 px-3 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
               '<button type="button" id="pe-save-pin" class="px-3 py-1.5 rounded-lg bg-ide-purple text-white text-xs font-semibold shrink-0">PIN setzen</button>' +
             '</div>' +
             '<div id="pe-pin-msg" class="text-xs hidden"></div>' +
@@ -1558,7 +1566,7 @@
           '<div class="text-[11px] font-semibold text-ide-muted uppercase tracking-wider">Direkt-Login (Name oder Matrikelnummer)</div>' +
           '<input id="ag-login-ident" type="text" required placeholder="Name oder Matrikelnummer" class="w-full px-3 py-2 text-sm" />' +
           '<div class="flex gap-2 modal-input-row">' +
-            '<input id="ag-login-pin" type="password" inputmode="numeric" maxlength="4" required placeholder="PIN" class="flex-1 px-3 py-2 text-sm font-mono tracking-widest" />' +
+            '<input id="ag-login-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" required placeholder="PIN" class="flex-1 px-3 py-2 text-sm font-mono tracking-widest" />' +
             '<button type="submit" class="px-4 py-2 text-xs font-extrabold shrink-0">Einloggen</button>' +
           '</div>' +
           '<div id="ag-login-err" class="text-xs text-ide-red hidden"></div>' +
@@ -1598,11 +1606,11 @@
         '<div class="grid grid-cols-2 gap-2.5">' +
           '<div>' +
             '<label class="block text-[11px] text-ide-muted mb-1">4-stellige PIN *</label>' +
-            '<input id="ag-reg-pin" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="••••" class="w-full px-3 py-2 text-sm tracking-widest font-mono" />' +
+            '<input id="ag-reg-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="\\d{4}" required placeholder="••••" class="w-full px-3 py-2 text-sm tracking-widest font-mono" />' +
           '</div>' +
           '<div>' +
             '<label class="block text-[11px] text-ide-muted mb-1">PIN bestätigen *</label>' +
-            '<input id="ag-reg-pin2" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="••••" class="w-full px-3 py-2 text-sm tracking-widest font-mono" />' +
+            '<input id="ag-reg-pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="\\d{4}" required placeholder="••••" class="w-full px-3 py-2 text-sm tracking-widest font-mono" />' +
           '</div>' +
         '</div>' +
         '<div id="ag-reg-err" class="text-xs text-ide-red hidden"></div>' +

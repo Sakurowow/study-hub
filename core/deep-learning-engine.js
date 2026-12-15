@@ -104,7 +104,8 @@
       dijkstraGraphIdx: 0,
       dijkstraStepIdx: 0,
       // A4 print preview
-      a4ShowPrintOnly: false
+      a4ShowPrintOnly: false,
+      a4Filter: 'all'
     }
   };
 
@@ -870,6 +871,17 @@
           '<p class="text-xs sm:text-sm text-ide-muted leading-relaxed">' + escHtml(we.problem) + '</p>' +
           (open ? (
             '<div class="space-y-2 pt-2 border-t border-ide-border">' +
+              (steps.length > 0 ? (
+                '<div class="space-y-1">' +
+                  '<div class="flex items-center justify-between text-[11px] font-mono text-ide-muted">' +
+                    '<span>Fortschritt</span>' +
+                    '<span class="text-ide-cyan font-bold">' + Math.min(visibleSteps, steps.length) + ' / ' + steps.length + ' Schritte</span>' +
+                  '</div>' +
+                  '<div class="h-1.5 rounded-full bg-ide-bg overflow-hidden">' +
+                    '<div class="h-full rounded-full bg-ide-cyan transition-all" style="width:' + Math.round((Math.min(visibleSteps, steps.length) / steps.length) * 100) + '%"></div>' +
+                  '</div>' +
+                '</div>'
+              ) : '') +
               steps.slice(0, visibleSteps).map(function (st, i) {
                 return (
                   '<div class="p-3 rounded-xl bg-ide-bg/80 border border-ide-border space-y-1">' +
@@ -884,8 +896,10 @@
                     ? '<button type="button" data-dle-action="next-example-step" data-we-id="' + escHtml(we.id) + '" data-total="' + steps.length + '" class="btn-cta px-3 py-1.5 text-xs font-bold">Nächster Schritt (' + visibleSteps + '/' + steps.length + ') →</button>'
                     : '') +
                   (visibleSteps < steps.length
-                    ? '<button type="button" data-dle-action="all-example-steps" data-we-id="' + escHtml(we.id) + '" data-total="' + steps.length + '" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-ide-bg border border-ide-border text-ide-muted hover:text-white">Alle zeigen</button>'
-                    : '') +
+                    ? '<button type="button" data-dle-action="all-example-steps" data-we-id="' + escHtml(we.id) + '" data-total="' + steps.length + '" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-ide-bg border border-ide-border text-ide-muted hover:text-white">Alle Schritte zeigen</button>'
+                    : (steps.length > 1
+                      ? '<button type="button" data-dle-action="hide-example-steps" data-we-id="' + escHtml(we.id) + '" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-ide-bg border border-ide-border text-ide-muted hover:text-white">Alle Schritte verbergen</button>'
+                      : '')) +
                 '</div>' +
                 '<button type="button" data-dle-action="toggle-example-done" data-we-id="' + escHtml(we.id) + '" ' +
                   'class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ' +
@@ -1573,10 +1587,10 @@
         var isCur = i === idx;
         var isFlag = Boolean(ui.sim.flagged[i]);
         return (
-          '<button type="button" data-dle-action="sim-goto" data-idx="' + i + '" ' +
-            'class="w-8 h-8 rounded-lg text-xs font-mono font-bold border transition ' +
+          '<button type="button" data-dle-action="sim-goto" data-idx="' + i + '" title="Frage ' + (i + 1) + (isFlag ? ' (Markiert)' : '') + '" ' +
+            'class="px-2 min-w-[2rem] h-8 rounded-lg text-xs font-mono font-bold border transition ' +
               (isCur ? 'bg-ide-blue text-white border-ide-blue' : isFlag ? 'bg-ide-orange/20 text-ide-orange border-ide-orange/50' : hasAns ? 'bg-ide-green/15 text-ide-green border-ide-green/40' : 'bg-ide-bg text-ide-muted border-ide-border') + '">' +
-            (i + 1) +
+            (i + 1) + (isFlag ? '⚑' : '') +
           '</button>'
         );
       }).join('');
@@ -1692,6 +1706,9 @@
                         '<span class="font-mono font-bold text-ide-text">' + b.percent + '%</span>' +
                       '</div>' +
                       '<div class="h-1.5 rounded-full bg-ide-surface overflow-hidden"><div class="h-full rounded-full ' + barCls + '" style="width:' + b.percent + '%"></div></div>' +
+                      (b.percent < 75
+                        ? '<button type="button" data-dle-action="sim-open-topic-learn" data-topic="' + escHtml(b.topic) + '" class="mt-1 text-[11px] font-semibold text-ide-cyan hover:underline">Schwachstelle im Lernpfad öffnen →</button>'
+                        : '') +
                     '</div>'
                   );
                 }).join('') +
@@ -2026,10 +2043,30 @@
       : blocks.slice(0, 8).map(function (b) { return b.id; });
 
     var selectedBlocks = blocks.filter(function (b) { return savedSel.indexOf(b.id) !== -1; });
+    var a4Filter = ui.tools.a4Filter || 'all';
+    var filteredBlocks = blocks.filter(function (b) {
+      if (a4Filter === 'must') return b.priority === 1 || b.priority === 'high';
+      if (a4Filter === 'formula') {
+        return ((b.category || '') + ' ' + (b.title || '')).toLowerCase().indexOf('formel') !== -1 || (b.content || '').indexOf('=') !== -1;
+      }
+      if (a4Filter === 'trap') {
+        var txt = ((b.category || '') + ' ' + (b.title || '')).toLowerCase();
+        return txt.indexOf('falle') !== -1 || txt.indexOf('warn') !== -1 || txt.indexOf('fehler') !== -1;
+      }
+      return true;
+    });
+
+    var totalChars = selectedBlocks.reduce(function (sum, b) {
+      return sum + String(b.title || '').length + String(b.content || '').length + 40;
+    }, 0);
+    var SIDE_CAP = 2600;
+    var frontPct = Math.min(100, Math.round((totalChars / SIDE_CAP) * 100));
+    var backPct = totalChars > SIDE_CAP ? Math.min(100, Math.round(((totalChars - SIDE_CAP) / SIDE_CAP) * 100)) : 0;
+    var densityCls = function (pct) { return pct >= 95 ? 'bg-ide-red' : pct >= 75 ? 'bg-ide-yellow' : 'bg-ide-green'; };
 
     return (
       '<div class="space-y-4">' +
-        '<div class="sunset-card p-4 space-y-2 no-print">' +
+        '<div class="sunset-card p-4 space-y-3 no-print">' +
           '<div class="flex flex-wrap items-center justify-between gap-2">' +
             '<div>' +
               '<h3 class="font-display text-base font-bold text-white">' + escHtml((cfg && cfg.title) || 'Spickzettel & A4-Druckansicht') + '</h3>' +
@@ -2040,8 +2077,35 @@
               '<button type="button" data-dle-action="print-a4" class="btn-cta px-4 py-2 text-xs font-bold">🖨️ A4 Drucken / PDF</button>' +
             '</div>' +
           '</div>' +
-          '<div class="flex flex-wrap gap-1.5 pt-2">' +
-            blocks.map(function (b) {
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">' +
+            '<div class="space-y-1">' +
+              '<div class="flex items-center justify-between text-[11px] font-mono text-ide-muted"><span>A4 Vorderseite</span><span class="text-white font-bold">' + frontPct + '%</span></div>' +
+              '<div class="h-1.5 rounded-full bg-ide-bg overflow-hidden"><div class="h-full rounded-full ' + densityCls(frontPct) + ' transition-all" style="width:' + frontPct + '%"></div></div>' +
+            '</div>' +
+            '<div class="space-y-1">' +
+              '<div class="flex items-center justify-between text-[11px] font-mono text-ide-muted"><span>A4 Rückseite</span><span class="text-white font-bold">' + backPct + '%</span></div>' +
+              '<div class="h-1.5 rounded-full bg-ide-bg overflow-hidden"><div class="h-full rounded-full ' + densityCls(backPct) + ' transition-all" style="width:' + backPct + '%"></div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex flex-wrap items-center gap-1.5">' +
+            [
+              { id: 'all', label: 'Alle' },
+              { id: 'must', label: 'Must-Have' },
+              { id: 'formula', label: 'Formeln' },
+              { id: 'trap', label: 'Klausurfallen' }
+            ].map(function (f) {
+              var active = a4Filter === f.id;
+              return (
+                '<button type="button" data-dle-action="a4-filter" data-filter="' + f.id + '" ' +
+                  'class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ' +
+                    (active ? 'bg-ide-blue/20 text-ide-blue border-ide-blue/50' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white') + '">' +
+                  f.label +
+                '</button>'
+              );
+            }).join('') +
+          '</div>' +
+          '<div class="flex flex-wrap gap-1.5 pt-1">' +
+            filteredBlocks.map(function (b) {
               var on = savedSel.indexOf(b.id) !== -1;
               return (
                 '<button type="button" data-dle-action="toggle-a4-block" data-block-id="' + escHtml(b.id) + '" ' +
@@ -3233,6 +3297,13 @@
         if (typeof global.SubjectRegistry !== 'undefined' && global.SubjectRegistry.setActive) {
           global.SubjectRegistry.setActive(ui.subjectId);
         }
+        if (typeof global.selectSubject === 'function') {
+          global.selectSubject(ui.subjectId);
+        }
+        var bcSelect = document.querySelector('#workspace-breadcrumb-bar select');
+        if (bcSelect && bcSelect.value !== ui.subjectId) {
+          bcSelect.value = ui.subjectId;
+        }
         renderCurrent();
         return;
       }
@@ -3333,6 +3404,13 @@
       if (action === 'all-example-steps') {
         var wIdAll = btn.getAttribute('data-we-id');
         ui.exampleStepIdx[wIdAll] = Number(btn.getAttribute('data-total')) || 99;
+        renderCurrent();
+        return;
+      }
+
+      if (action === 'hide-example-steps') {
+        var wIdHide = btn.getAttribute('data-we-id');
+        ui.exampleStepIdx[wIdHide] = 1;
         renderCurrent();
         return;
       }
@@ -3630,6 +3708,26 @@
         return;
       }
 
+      if (action === 'a4-filter') {
+        ui.tools.a4Filter = btn.getAttribute('data-filter') || 'all';
+        renderCurrent();
+        return;
+      }
+
+      if (action === 'sim-open-topic-learn') {
+        var topic = (btn.getAttribute('data-topic') || '').toLowerCase();
+        var chapters = Array.isArray(hub.chapters) ? hub.chapters : [];
+        var matchCh = chapters.find(function (ch) {
+          return (ch.title || '').toLowerCase().indexOf(topic) !== -1 ||
+            topic.indexOf((ch.title || '').toLowerCase()) !== -1 ||
+            (Array.isArray(ch.tags) && ch.tags.some(function (t) { return String(t).toLowerCase() === topic; }));
+        }) || chapters[0];
+        if (matchCh) ui.activeChapterId = matchCh.id;
+        ui.mode = 'learn';
+        renderCurrent();
+        return;
+      }
+
       if (action === 'kv-toggle') {
         var kIdx = Number(btn.getAttribute('data-kv-idx'));
         ui.tools.kvCells[kIdx] = ((ui.tools.kvCells[kIdx] || 0) + 1) % 3;
@@ -3843,6 +3941,72 @@
         }
       }
     });
+
+    if (typeof document !== 'undefined' && !global.__dleKeydownBound) {
+      global.__dleKeydownBound = true;
+      document.addEventListener('keydown', function (e) {
+        if (!ui.container || ui.container.offsetParent === null) return;
+        var tgt = e.target;
+        if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.tagName === 'SELECT' || tgt.isContentEditable)) {
+          return;
+        }
+        var hub = getHubRegistry()[ui.subjectId];
+        if (!hub) return;
+
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          var dir = e.key === 'ArrowLeft' ? -1 : 1;
+          if (ui.mode === 'simulator' && ui.sim.running && ui.sim.questions.length) {
+            var nextQ = ui.sim.currentIdx + dir;
+            if (nextQ >= 0 && nextQ < ui.sim.questions.length) {
+              e.preventDefault();
+              ui.sim.currentIdx = nextQ;
+              renderCurrent();
+            }
+          } else if (ui.mode === 'learn' && Array.isArray(hub.chapters) && hub.chapters.length > 1) {
+            var chIdx = hub.chapters.findIndex(function (c) { return c.id === ui.activeChapterId; });
+            if (chIdx === -1) chIdx = 0;
+            var nextCh = chIdx + dir;
+            if (nextCh >= 0 && nextCh < hub.chapters.length) {
+              e.preventDefault();
+              ui.activeChapterId = hub.chapters[nextCh].id;
+              renderCurrent();
+            }
+          }
+          return;
+        }
+
+        if (e.key === ' ' && ui.mode === 'learn') {
+          var activeCh = (hub.chapters || []).find(function (c) { return c.id === ui.activeChapterId; }) || (hub.chapters || [])[0];
+          if (activeCh && Array.isArray(activeCh.workedExamples)) {
+            var openWe = activeCh.workedExamples.find(function (we) {
+              var steps = Array.isArray(we.steps) ? we.steps : [];
+              var vis = ui.exampleStepIdx[we.id] != null ? ui.exampleStepIdx[we.id] : 1;
+              return ui.revealedExamples[we.id] && vis < steps.length;
+            });
+            if (openWe) {
+              e.preventDefault();
+              var curStep = ui.exampleStepIdx[openWe.id] != null ? ui.exampleStepIdx[openWe.id] : 1;
+              ui.exampleStepIdx[openWe.id] = Math.min(openWe.steps.length, curStep + 1);
+              renderCurrent();
+            }
+          }
+          return;
+        }
+
+        if ((e.key === '1' || e.key === '2' || e.key === '3') && ui.mode === 'learn') {
+          var ch = (hub.chapters || []).find(function (c) { return c.id === ui.activeChapterId; }) || (hub.chapters || [])[0];
+          if (ch && Array.isArray(ch.feynmanChecks) && ch.feynmanChecks.length) {
+            var targetFc = ch.feynmanChecks.find(function (fc) { return ui.revealedFeynman[fc.id]; }) || ch.feynmanChecks[0];
+            if (targetFc) {
+              e.preventDefault();
+              var qVal = Number(e.key);
+              var rateBtn = ui.container.querySelector('[data-dle-action="rate-feynman"][data-fc-id="' + targetFc.id + '"][data-quality="' + qVal + '"]');
+              if (rateBtn) rateBtn.click();
+            }
+          }
+        }
+      });
+    }
   }
 
   /* -----------------------------------------------------------------------

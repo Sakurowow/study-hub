@@ -106,6 +106,36 @@
       }
     }
 
+    if (/\.nextChar\s*\(/.test(clean)) {
+      errors.push('Scanner hat in Java kein nextChar() — nutze sc.next().charAt(0).');
+    }
+
+    // char.equals(...) check
+    const charVars = [];
+    const charRe = /\bchar\s+([a-zA-Z_][A-Za-z0-9_]*)\b/g;
+    let cm;
+    while ((cm = charRe.exec(clean)) !== null) charVars.push(cm[1]);
+    for (let i = 0; i < charVars.length; i++) {
+      const eqRe = new RegExp('\\b' + charVars[i] + '\\s*\\.\\s*equals(?:IgnoreCase)?\\s*\\(');
+      if (eqRe.test(clean)) {
+        errors.push('Primitive char-Variable "' + charVars[i] + '" mit == vergleichen, nicht mit .equals(...).');
+        break;
+      }
+    }
+
+    // Scanner nextInt()/nextDouble() -> nextLine() buffer trap
+    if (/\.(?:nextInt|nextDouble|nextFloat|nextLong|nextShort|nextByte|next)\s*\([\s\S]*?\.nextLine\s*\(/.test(clean)) {
+      const hasFlush = /\.(?:nextInt|nextDouble|nextFloat|nextLong|nextShort|nextByte|next)\s*\([^)]*\)\s*;[\s\S]*?^\s*[a-zA-Z_]\w*\s*\.nextLine\s*\(\s*\)\s*;/m.test(clean);
+      if (!hasFlush) {
+        warnings.push('Scanner-Buffer-Falle: Nach nextInt()/nextDouble() vor nextLine() einmal sc.nextLine(); zum Leeren aufrufen.');
+      }
+    }
+
+    // System.out.print* inside pure return methods
+    if (task && task.returnType && task.returnType !== 'void' && /\bSystem\.out\.print(?:ln|f)?\s*\(/.test(clean)) {
+      warnings.push('JACK-2-Rückgabe-Falle: Aufgabe erwartet "' + task.returnType + '" per return — System.out.print*() in reinen return-Methoden vermeiden.');
+    }
+
     return { ok: errors.length === 0, errors, warnings };
   }
 
@@ -396,6 +426,8 @@
   }
 
   global.Jack2Pipeline = {
-    evaluate
+    evaluate,
+    runPhase1,
+    runPhase4
   };
 })(typeof window !== 'undefined' ? window : globalThis);

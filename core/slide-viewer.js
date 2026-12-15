@@ -108,6 +108,15 @@ const SlideViewer = (function () {
       } else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
         nextPage();
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        zoomIn();
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        zoomOut();
+      } else if (e.key === '0') {
+        e.preventDefault();
+        zoomFit();
       } else if (e.key === 'Escape' && pseudoFullscreen) {
         e.preventDefault();
         toggleFullscreen();
@@ -239,7 +248,10 @@ const SlideViewer = (function () {
               <div id="sv-stage" tabindex="0"
                 onmouseenter="SlideViewer._setHover(true)" onmouseleave="SlideViewer._setHover(false)"
                 class="relative bg-[#070510] ${pseudoFullscreen ? 'flex-1 overflow-auto' : 'min-h-[340px] max-h-[68vh] overflow-auto'} flex flex-col items-center justify-center p-2 sm:p-4 focus:outline-none select-none">
-                <div id="sv-loading" class="text-xs text-ide-muted font-mono py-16">⏳ Lade Original-Folien...</div>
+                <div id="sv-loading" class="flex flex-col items-center justify-center gap-2.5 py-16 text-xs text-ide-muted font-mono">
+                  <span class="w-6 h-6 rounded-full border-2 border-ide-blue/30 border-t-ide-blue animate-spin"></span>
+                  <span id="sv-loading-text">Lade Original-Folien...</span>
+                </div>
                 <div id="sv-canvas-wrap" class="hidden relative inline-flex items-center justify-center shadow-2xl rounded-lg overflow-hidden bg-white">
                   <canvas id="sv-canvas" class="block max-w-none"></canvas>
                   <!-- Left / Right Click Zones -->
@@ -296,8 +308,10 @@ const SlideViewer = (function () {
     if (src && src.url) {
       const iframeSrc = `${src.url}#page=${currentPage}`;
       fWrap.innerHTML = `
-        <div class="px-3 py-1.5 rounded-lg bg-ide-yellow/10 border border-ide-yellow/30 text-[11px] text-ide-yellow flex flex-wrap items-center justify-between gap-2">
+        <div class="px-3 py-2 rounded-lg bg-ide-yellow/10 border border-ide-yellow/30 text-[11px] text-ide-yellow flex flex-wrap items-center justify-between gap-2">
           <span>ℹ Browser-PDF-Fallback aktiv (${escapeHtml(fallbackReason || 'CORS/file:///')}) — für Folien-Klickzonen &amp; Slider nutze GitHub Pages oder „📂 Lokale PDF“.</span>
+          <a href="${escapeHtml(src.url)}" target="_blank" rel="noopener"
+            class="px-2.5 py-1 rounded-md bg-ide-blue/20 hover:bg-ide-blue/30 border border-ide-blue/50 text-ide-blue font-semibold shrink-0 transition">↗ PDF in neuem Tab öffnen</a>
         </div>
         <iframe id="sv-iframe" src="${escapeHtml(iframeSrc)}" class="w-full h-[500px] rounded-xl border border-ide-border bg-white" title="${escapeHtml(src.label)}"></iframe>
       `;
@@ -318,9 +332,13 @@ const SlideViewer = (function () {
     pdfDoc = null;
 
     const loading = document.getElementById('sv-loading');
+    const loadingText = document.getElementById('sv-loading-text');
     const cWrap = document.getElementById('sv-canvas-wrap');
     const fWrap = document.getElementById('sv-fallback-wrap');
-    if (loading) { loading.textContent = '⏳ Lade Original-Folien...'; loading.classList.remove('hidden'); }
+    if (loading) {
+      if (loadingText) loadingText.textContent = 'Lade Original-Folien...';
+      loading.classList.remove('hidden');
+    }
     if (cWrap) cWrap.classList.add('hidden');
     if (fWrap) fWrap.classList.add('hidden');
 

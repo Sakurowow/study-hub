@@ -1,6 +1,13 @@
-# Study Hub v2 — Changelog
+# Study Hub — Changelog
 
-## 1. Neue Deep-Learning-Lernbereiche & Fach-Audits (`9011`–`9016`)
+## v0.9.0 (15.12.2026) — Overdrive Feature Polish
+- Einheitliches Branding als **Study Hub** mit semantischer Vorab-Versionierung (`v0.9.0`).
+- Interaktiver Changelog direkt im Info-Bereich (`#view-info`, `#info-changelog-select`) mit Versionsauswahl (`v0.9.0`, `v0.8.0`, `v0.7.0`, `v0.6.0`, `v0.5.0`, `all`).
+- Feinschliff an Lern-Modi, UI-Übergängen und Hilfetexten.
+
+## v0.8.0 (15.12.2026) — Deep-Learning-Lernbereiche, WS2026/27-Kalender, Pflicht-Login & Auto-Sync, AES-256-GCM-Chat & Schwarzes Brett
+
+### 1. Neue Deep-Learning-Lernbereiche & Fach-Audits (`9011`–`9016`)
 - **Zentrale Lern-Engine (`core/deep-learning-engine.js`, `#view-learn`):**
   - 5 Lernmodi pro Fach: **Verstehen / Lernpfad** (Intuition → Formal → Beispiel → Klausurfalle, Worked Examples, Feynman-Checks), **Gezielt üben**, **Prüfungs-Simulator**, **Spaced-Repetition-Queue (SM-2)** und **Spickzettel & Fach-Trainer**.
   - Mastery-Übersicht (*Offen → Gelesen → Verstanden → Klausurready*), „Nächster 15-Minuten-Schritt“ auf dem Dashboard und transparente Quellen-Badges.
