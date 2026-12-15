@@ -1,0 +1,502 @@
+/* ==========================================================================
+   Study Hub v2 — Visual Polish, Layout Fixes & New View Styles
+   Uses existing theme CSS variables exclusively — zero redesign.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. Desktop Sidebar Collapse & Height Cap
+   ========================================================================== */
+main {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+aside.collapsed,
+#app-sidebar.collapsed {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+@media (min-width: 1280px) {
+  #app-sidebar {
+    max-height: calc(100vh - 5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+
+  #app-sidebar.xl\:hidden {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
+/* ==========================================================================
+   2. Toast vs. Floating Smart-Assistent (?) & Mobile Bottom Clearance
+   ========================================================================== */
+#toast-container > * {
+  max-width: 100%;
+  word-break: break-word;
+}
+
+@media (min-width: 768px) {
+  #smart-assistant-root {
+    bottom: 1.5rem;
+    right: 1.25rem;
+    z-index: 50;
+  }
+
+  #toast-container {
+    bottom: 5.5rem !important;
+    right: 1.25rem !important;
+    z-index: 60;
+    max-width: min(24rem, calc(100vw - 2.5rem));
+  }
+}
+
+@media (max-width: 767px) {
+  body {
+    padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  #smart-assistant-root {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)) !important;
+    right: 0.875rem !important;
+    z-index: 45;
+  }
+
+  #sa-popup {
+    max-width: calc(100vw - 1.75rem) !important;
+    max-height: calc(100dvh - 10.5rem) !important;
+  }
+
+  #toast-container {
+    bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    right: 0.875rem !important;
+    left: 0.875rem !important;
+    align-items: flex-end;
+    z-index: 60;
+  }
+}
+
+/* ==========================================================================
+   3. Profil-Manager, Modal Tab Wrapping & Mobile 390px Overflow Fixes
+   ========================================================================== */
+#pe-profile-modal-root > div > div,
+#tools-modal > div > div,
+#glossary-modal > div > div,
+#fc-create-modal > div > div,
+[role="dialog"] > div {
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#pe-profile-modal-root > div > div {
+  background: var(--bg-surface);
+  border-color: var(--border);
+  border-radius: var(--card-radius);
+}
+
+/* Prevent modal tab strips from wrapping onto two rows */
+#pe-profile-modal-root .border-b.pb-3.mb-4,
+#pe-profile-modal-root div:has(> [data-pe-tab]),
+.modal-tabs,
+[role="tablist"] {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 0.375rem;
+}
+
+#pe-profile-modal-root .border-b.pb-3.mb-4::-webkit-scrollbar,
+#pe-profile-modal-root div:has(> [data-pe-tab])::-webkit-scrollbar,
+.modal-tabs::-webkit-scrollbar,
+[role="tablist"]::-webkit-scrollbar {
+  display: none;
+}
+
+#pe-profile-modal-root [data-pe-tab],
+.modal-tabs > button,
+[role="tab"] {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Prevent input + button flex rows from clipping on 390px mobile */
+#pe-profile-modal-root input,
+#pe-profile-modal-root select,
+#pe-profile-modal-root textarea,
+[role="dialog"] input,
+[role="dialog"] select,
+[role="dialog"] textarea {
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+#pe-profile-modal-root .flex.gap-2,
+#pe-cloud-login-form .flex.gap-2,
+.modal-input-row {
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  #pe-profile-modal-root .flex.gap-2,
+  #pe-cloud-login-form .flex.gap-2,
+  .modal-input-row {
+    flex-wrap: wrap;
+  }
+
+  #pe-profile-modal-root .flex.gap-2 > input,
+  #pe-cloud-login-form .flex.gap-2 > input,
+  .modal-input-row > input {
+    flex: 1 1 11rem;
+    min-width: 0;
+  }
+
+  #pe-profile-modal-root .flex.gap-2 > button,
+  #pe-cloud-login-form .flex.gap-2 > button,
+  .modal-input-row > button {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+
+  #pe-profile-modal-root .grid-cols-8 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+/* ==========================================================================
+   4. System.in Textarea Height (fix clipped 3-line placeholder)
+   ========================================================================== */
+#stdin-input {
+  min-height: 4.5rem;
+  line-height: 1.45;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+/* ==========================================================================
+   5. Ultrawide Readability (3440px+)
+   ========================================================================== */
+@media (min-width: 1800px) {
+  body:has(#view-workspace:not(.hidden)) > div.flex-1 {
+    max-width: 1840px;
+  }
+
+  #view-learn,
+  #lecture-detail,
+  #view-cheatsheet,
+  #view-glossary,
+  #view-exams,
+  #view-klausuren,
+  #view-sheets,
+  #view-projects,
+  #view-community {
+    max-width: 1200px;
+    margin-inline: auto;
+  }
+
+  #view-learn .learning-prose,
+  #view-learn .concept-card p,
+  #view-learn .feynman-check p,
+  #lecture-detail p,
+  #lecture-detail li {
+    max-width: 72ch;
+  }
+}
+
+/* ==========================================================================
+   6. New v2 Views & Components (#auth-gate, #online-bar, #view-learn, #view-community)
+   ========================================================================== */
+
+/* --- #auth-gate (Mandatory Login / Registration Gate) --- */
+#auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(5, 7, 13, 0.86);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+#auth-gate.hidden {
+  display: none !important;
+}
+
+#auth-gate .auth-gate-card,
+#auth-gate > div {
+  width: 100%;
+  max-width: 28rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  color: var(--text-primary);
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+}
+
+#auth-gate input,
+#auth-gate select {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--btn-radius);
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+#auth-gate input:focus,
+#auth-gate select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+#auth-gate button[type="submit"] {
+  background-image: var(--cta-gradient);
+  color: var(--cta-text);
+  border-radius: var(--btn-radius);
+}
+
+/* --- #online-bar (Live Presence Strip) --- */
+#online-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.875rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#online-bar::-webkit-scrollbar {
+  display: none;
+}
+
+#online-bar .online-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+  flex-shrink: 0;
+}
+
+#online-bar .online-chip,
+#online-bar .presence-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+#online-bar .online-chip:hover,
+#online-bar .presence-pill:hover {
+  background: var(--bg-hover);
+  border-color: var(--hover-border);
+}
+
+/* --- #view-learn (Deep-Learning Hub) --- */
+#view-learn .learn-card,
+#view-learn .concept-card,
+#view-learn .worked-example-card,
+#view-learn .feynman-check {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#view-learn .learn-card:hover,
+#view-learn .concept-card:hover {
+  border-color: var(--hover-border);
+}
+
+#view-learn .exam-trap-box {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: var(--btn-radius);
+}
+
+#view-learn .intuition-box {
+  background: rgb(var(--ide-accent-rgb) / 0.08);
+  border: 1px solid rgb(var(--ide-accent-rgb) / 0.28);
+  border-radius: var(--btn-radius);
+}
+
+#view-learn .formal-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--btn-radius);
+}
+
+#view-learn .learn-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.5rem;
+}
+
+#view-learn .learn-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+#view-learn .learn-tabs > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  border-radius: var(--btn-radius);
+}
+
+/* --- #view-community (Pinnwand, Gruppen-Chats, 1:1 DMs) --- */
+#view-community .comm-card,
+#view-community .comm-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+
+#view-community .comm-msg-own {
+  background: rgb(var(--ide-accent-rgb) / 0.16);
+  border: 1px solid rgb(var(--ide-accent-rgb) / 0.35);
+  border-radius: var(--card-radius);
+}
+
+#view-community .comm-msg-peer {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+}
+
+#view-community .comm-composer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+#view-community .comm-composer input,
+#view-community .comm-composer textarea {
+  flex: 1 1 0%;
+  min-width: 0;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--btn-radius);
+  color: var(--text-primary);
+}
+
+/* ==========================================================================
+   7. @media print — Clean A4 Spickzettel Export
+   ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 11mm;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111827 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 9.5pt !important;
+    line-height: 1.35 !important;
+  }
+
+  body::before,
+  body::after {
+    display: none !important;
+  }
+
+  header,
+  aside,
+  #app-sidebar,
+  #mobile-bottom-nav,
+  #smart-assistant-root,
+  #toast-container,
+  #online-bar,
+  #auth-gate,
+  #drawer-backdrop,
+  #workspace-breadcrumb-bar,
+  #global-back-bar,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .a4-cheatsheet,
+  #a4-print-area,
+  #view-cheatsheet .cheatsheet-grid,
+  #view-learn .cheatsheet-grid {
+    display: block !important;
+    columns: 2;
+    column-gap: 6mm;
+  }
+
+  .sunset-card,
+  .a4-block,
+  .cheatsheet-block,
+  .learn-card,
+  .concept-card {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 4mm;
+    padding: 3mm !important;
+  }
+
+  h1, h2, h3, h4 {
+    color: #0f172a !important;
+    text-shadow: none !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  pre, code {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #e2e8f0 !important;
+    font-size: 8pt !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+  }
+}

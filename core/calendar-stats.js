@@ -14,8 +14,43 @@
     Klausur: { color: 'bg-ide-red', text: 'text-ide-red', border: 'border-ide-red/40', badge: 'bg-ide-red/15 text-ide-red' },
     Abgabe: { color: 'bg-ide-purple', text: 'text-ide-purple', border: 'border-ide-purple/40', badge: 'bg-ide-purple/15 text-ide-purple' },
     Lernblock: { color: 'bg-ide-blue', text: 'text-ide-blue', border: 'border-ide-blue/40', badge: 'bg-ide-blue/15 text-ide-blue' },
+    Lernmeilenstein: { color: 'bg-ide-cyan', text: 'text-ide-cyan', border: 'border-ide-cyan/40', badge: 'bg-ide-cyan/15 text-ide-cyan' },
     EvaExam: { color: 'bg-cyan-400', text: 'text-cyan-400', border: 'border-cyan-400/40', badge: 'bg-cyan-400/15 text-cyan-400' }
   };
+
+  var CODE_TO_SUBJECT = {
+    '9011': 'gdi',
+    '9012': 'soop-java',
+    '9013': 'mci',
+    '9014': 'egov',
+    '9015': 'bwl',
+    '9016': 'mathe',
+    'gdi': 'gdi',
+    'soop-java': 'soop-java',
+    'mci': 'mci',
+    'egov': 'egov',
+    'bwl': 'bwl',
+    'mathe': 'mathe',
+    'pruefungsausschuss': 'pruefungsausschuss'
+  };
+
+  var SUBJECT_COLORS = {
+    '9011': { label: '9011 GdI', dot: 'bg-ide-blue', text: 'text-ide-blue', border: 'border-ide-blue/40', badge: 'bg-ide-blue/15 text-ide-blue' },
+    'gdi': { label: '9011 GdI', dot: 'bg-ide-blue', text: 'text-ide-blue', border: 'border-ide-blue/40', badge: 'bg-ide-blue/15 text-ide-blue' },
+    '9012': { label: '9012 SOOP', dot: 'bg-ide-purple', text: 'text-ide-purple', border: 'border-ide-purple/40', badge: 'bg-ide-purple/15 text-ide-purple' },
+    'soop-java': { label: '9012 SOOP', dot: 'bg-ide-purple', text: 'text-ide-purple', border: 'border-ide-purple/40', badge: 'bg-ide-purple/15 text-ide-purple' },
+    '9013': { label: '9013 MCI', dot: 'bg-ide-cyan', text: 'text-ide-cyan', border: 'border-ide-cyan/40', badge: 'bg-ide-cyan/15 text-ide-cyan' },
+    'mci': { label: '9013 MCI', dot: 'bg-ide-cyan', text: 'text-ide-cyan', border: 'border-ide-cyan/40', badge: 'bg-ide-cyan/15 text-ide-cyan' },
+    '9014': { label: '9014 E-Gov', dot: 'bg-ide-green', text: 'text-ide-green', border: 'border-ide-green/40', badge: 'bg-ide-green/15 text-ide-green' },
+    'egov': { label: '9014 E-Gov', dot: 'bg-ide-green', text: 'text-ide-green', border: 'border-ide-green/40', badge: 'bg-ide-green/15 text-ide-green' },
+    '9015': { label: '9015 BWL', dot: 'bg-ide-yellow', text: 'text-ide-yellow', border: 'border-ide-yellow/40', badge: 'bg-ide-yellow/15 text-ide-yellow' },
+    'bwl': { label: '9015 BWL', dot: 'bg-ide-yellow', text: 'text-ide-yellow', border: 'border-ide-yellow/40', badge: 'bg-ide-yellow/15 text-ide-yellow' },
+    '9016': { label: '9016 Mathe', dot: 'bg-ide-red', text: 'text-ide-red', border: 'border-ide-red/40', badge: 'bg-ide-red/15 text-ide-red' },
+    'mathe': { label: '9016 Mathe', dot: 'bg-ide-red', text: 'text-ide-red', border: 'border-ide-red/40', badge: 'bg-ide-red/15 text-ide-red' },
+    'pruefungsausschuss': { label: 'Prüfungsausschuss', dot: 'bg-ide-orange', text: 'text-ide-orange', border: 'border-ide-orange/40', badge: 'bg-ide-orange/15 text-ide-orange' }
+  };
+
+  var WS2627_DATASET = {"deadlines":[{"id":"his-registration","subjectId":"all","title":"HIS-Prüfungsanmeldefrist","startDate":"2026-11-09","endDate":"2026-11-23","type":"registration","notes":"Verbindliche Anmeldung im HIS-Portal für alle Prüfungen (bei SOOP 90122 auch Bestandteil des Testats)."},{"id":"9011-evaexam-1","subjectId":"9011","title":"EvaExam-Online-Übung 1","date":"2026-10-19","time":"12:00","type":"exercise"},{"id":"9011-evaexam-2","subjectId":"9011","title":"EvaExam-Online-Übung 2","date":"2026-11-02","time":"12:00","type":"exercise"},{"id":"9011-evaexam-3","subjectId":"9011","title":"EvaExam-Online-Übung 3","date":"2026-11-23","time":"12:00","type":"exercise"},{"id":"9011-evaexam-4","subjectId":"9011","title":"EvaExam-Online-Übung 4","date":"2026-11-30","time":"12:00","type":"exercise"},{"id":"9011-evaexam-5","subjectId":"9011","title":"EvaExam-Online-Übung 5","date":"2026-12-14","time":"12:00","type":"exercise"},{"id":"9012-mp2","subjectId":"9012","title":"Abgabe Miniprojekt II (Jack)","date":"2026-11-27","time":"20:00","type":"project"},{"id":"9012-testat2","subjectId":"9012","title":"Testat II","date":"2026-12-01","type":"testat"},{"id":"9012-mp3","subjectId":"9012","title":"Abgabe Miniprojekt III (Jack)","date":"2026-12-18","time":"20:00","type":"project"},{"id":"9012-testat3","subjectId":"9012","title":"Testat III","date":"2027-01-05","type":"testat"},{"id":"9012-praktikum2","subjectId":"9012","title":"Abnahme Praktikumsaufgabe II","date":"2027-01-12","type":"exercise"},{"id":"9012-testat4","subjectId":"9012","title":"Testat IV","date":"2027-01-19","type":"testat"},{"id":"9012-mp4","subjectId":"9012","title":"Abgabe Miniprojekt IV (Jack)","date":"2027-01-22","time":"20:00","type":"project"},{"id":"9012-probeklausur-p3","subjectId":"9012","title":"VL Probeklausur \u0026 Abnahme Praktikumsaufgabe III","date":"2027-01-26","type":"exercise"},{"id":"9013-ex1","subjectId":"9013","title":"Übungsabgabe: Gute/Schlechte UX","date":"2026-10-15","type":"exercise"},{"id":"9013-ex3","subjectId":"9013","title":"Übung 3: Affinity Map","date":"2026-10-30","type":"exercise"},{"id":"9013-ex5","subjectId":"9013","title":"Übung 5: Acht Bilder KaLi-App","date":"2026-11-13","type":"exercise"},{"id":"9013-ex6","subjectId":"9013","title":"Klickbarer KaLi-Prototyp","date":"2026-11-20","type":"exercise"},{"id":"9013-ex7","subjectId":"9013","title":"Übung 7: Fragebogen","date":"2026-11-27","type":"exercise"},{"id":"9013-persona","subjectId":"9013","title":"Persona","date":"2026-12-04","type":"exercise"},{"id":"9013-storyboard","subjectId":"9013","title":"Storyboard","date":"2026-12-11","type":"exercise"},{"id":"9013-ex10","subjectId":"9013","title":"Übung 10: Papierprototyp","date":"2026-12-18","type":"exercise"},{"id":"9014-probetestat-xmas","subjectId":"9014","title":"Probetestat in der Weihnachtsvorlesung","date":"2026-12-17","type":"testat"},{"id":"9014-probetestat-moodle","subjectId":"9014","title":"Probetestat auf Moodle (14 Tage vor Prüfung)","date":"2027-01-20","type":"testat"},{"id":"9016-testat-reg","subjectId":"9016","title":"Testat 90162: Kurzvorstellung Projektidee \u0026 Abstract (Regulärer Termin)","date":"2026-12-07","type":"testat"},{"id":"9016-testat-nachhol","subjectId":"9016","title":"Testat 90162: Nachholtermin","date":"2026-12-14","time":"08:15-09:45","type":"testat"},{"id":"9016-proj-pres-1","subjectId":"9016","title":"Projekt-Abschlusspräsentation / Fachgespräche (Termin 1)","date":"2027-01-18","type":"project"},{"id":"9016-proj-pres-2","subjectId":"9016","title":"Projekt-Abschlusspräsentation / Fachgespräche (Termin 2)","date":"2027-01-25","type":"project"}],"examRules":{"source":"Infos_Pr_flinge_dt_Januar_26.pdf (Stand Januar 2026)","arrival":"Spätestens 15 Minuten vor dem geplanten Prüfungstermin erscheinen.","identification":"Amtlicher Lichtbildausweis im Original (Personalausweis, Reisepass, Identity Card oder Aufenthaltsgenehmigung) gut einsehbar auf den Tisch legen. Scans oder Fotos auf dem Handy reichen nicht aus.","belongingsAndDevices":["Taschen und Jacken im Gang oder vorne im Raum deponieren (nicht am Platz).","Mobile Endgeräte (Smartphones, Smartwatches, Brillen etc.) ausschalten; dürfen nicht am Platz oder am Körper verbleiben.","Ohrstöpsel und Kopfhörer sind nicht erlaubt.","Keine Bearbeitung mit Bleistift zulässig.","Nur zugelassene Hilfsmittel auf dem Tisch."],"duringExam":["Klausuren liegen zunächst umgekehrt auf den Tischen; Umdrehen vor Freigabe gilt als Täuschungsversuch.","Gespräche und Austausch jeder Art sind verboten.","Raum nur mit ausdrücklicher Erlaubnis der Aufsichtsperson verlassen."],"illness":["Bei Fernbleiben oder Abbruch: unverzüglich (noch am Tag der Prüfung) beim Prüfungsservice schriftlich, persönlich, per E-Mail oder telefonisch melden.","Original-Attest über Prüfungsunfähigkeit (keine Arbeitsunfähigkeitsbescheinigung!) zusammen mit Formular \u0027Nachweis einer krankheitsbedingten Prüfungsunfähigkeit\u0027 unverzüglich im Original beim Prüfungsservice einreichen oder in den Fristenbriefkasten an Gebäude 4 (Straßenseite) einwerfen."],"cheatingAttempt":"Mutmaßlicher Täuschungsversuch wird dokumentiert; Prüfling wird informiert und darf Klausur zu Ende schreiben (keine Diskussion während der Prüfung). Prüfungsausschuss entscheidet abschließend.","serviceHours":{"source":"Zeiten_6_.docx","note":"Zeiten_6_.docx enthält keinen extrahierbaren Text in word/document.xml (vermutlich eingebettetes Bild oder leeres Dokument)."}},"exams":[{"subjectId":"9016","courseCode":"EG 1.06","examNumber":"90161","title":"Grundlagen der Mathematik: Diskrete Mathematik und Analysis","date":"2027-02-01","time":null,"durationMinutes":60,"location":"On campus","format":"Geteilte Prüfung: Klausur (50%) + Projektarbeit inkl. Fachgespräch (50%); Testat 90162 vorab","permittedMaterials":"Taschenrechner","examiners":["Prof. Dr. Frank Zimmer (1. Prüfer)","Prof. Dr. Ido Iurgel (2. Prüfer)"],"notes":"Mathe 50/50 Klausur+Projekt: Zum Bestehen insgesamt 50% erforderlich, davon mindestens 10 Punkte in der Klausur. Testat 90162 (Kurzvorstellung Projektidee max. 3 Min. + Abstract) ist zwingende Klausurvoraussetzung."},{"subjectId":"9014","courseCode":"EG 1.04","examNumber":"90141","title":"Einführung E-Government","date":"2027-02-03","time":null,"durationMinutes":60,"location":"PC-Pool (am Computer)","format":"Unbenotetes Testat (E-Klausur in Präsenz, 50 Single-Choice-Fragen, je 2 Pkt., bestanden ab 50/100 Pkt., beliebig oft wiederholbar)","permittedMaterials":"Keine","examiners":["Prof. Dr. Matthias Reintjes (1. Prüfer)","Christoph Borbe (2. Prüfer)"],"notes":"Probetestat 14 Tage vor der Prüfung auf Moodle sowie in der Weihnachtsvorlesung am 17.12.2026."},{"subjectId":"9012","courseCode":"EG 1.02","examNumber":"90121","title":"Strukturierte und Objektorientierte Programmierung (SOOP)","date":"2027-02-04","time":null,"durationMinutes":90,"location":"PC-Pool (am Computer)","format":"Geteilte Prüfung: Testat (90122) + Klausur in Präsenz (90121)","permittedMaterials":"1 Seite A4, beidseitig handschriftlich beschrieben (sowie eingeschränkte DuckDuckGo-StackOverflow-Seitenleiste ohne Wechsel auf StackOverflow)","examiners":["Prof. Dr. Thomas Richter (1. Prüfer)","Prof. Dr. Ulrich Greveler (2. Prüfer)"],"notes":"SOOP Testat+Klausur: Testat 90122 umfasst Vor-Ort-Testate, Miniprojekte via Jack, Praktikumsabnahmen sowie HIS-Anmeldung. Im Testat kein handschriftlicher Zettel erlaubt (nur Offline-Java-API \u0026 \u0027Java ist auch eine Insel\u0027). Bis zu 5 Sonderpunkte (5%) durch Präsentation eigener Übungslösungen."},{"subjectId":"9015","courseCode":"EG 1.05","examNumber":"90151","title":"Betriebswirtschaftslehre (BWL)","date":"2027-02-10","time":null,"durationMinutes":120,"location":"On campus","format":"Einzelprüfung, Klausur in Präsenz","permittedMaterials":"Taschenrechner, Lineal","examiners":["Christoph Borbe (1. Prüfer)","Prof. Dr. Oliver Kahl (2. Prüfer)"],"notes":"BWL 120 Min. laut offiziellem Prüfungsangebot (Stand 19.11.) vs. 90 Min. laut Moodle-Begrüßungstext — ggf. beim Dozenten verifizieren."},{"subjectId":"9011","courseCode":"EG 1.01","examNumber":"90111","title":"Grundlagen der Informatik","date":"2027-02-15","time":null,"durationMinutes":90,"location":"PC-Pool","format":"Einzelprüfung, Klausur in Präsenz","permittedMaterials":"1 Seite A4, beidseitig handschriftlich beschrieben","examiners":["Prof. Dr. Ulrich Greveler (1. Prüfer)","Prof. Dr. Thomas Richter (2. Prüfer)"],"notes":"Bis zu 10 Bonuspunkte im Semester (voraussichtlich 5% Sonderpunkte für die Klausur) über 5 EvaExam-Online-Übungen (bis zu 5 Pkt.) und Präsenz-Übungspräsentationen (bis zu 5 Pkt.)."},{"subjectId":"9013","courseCode":"EG 1.03","examNumber":"90131","title":"Mensch-Computer Interaktion und Usability Engineering","date":"2027-02-28","time":null,"durationMinutes":null,"location":"On campus","format":"Testat: Projektarbeit inklusive Präsentation","permittedMaterials":"Keine Angabe","examiners":["Prof. Dr. Kai Essig (1. Prüfer)","Prof. Dr. Ido Iurgel (2. Prüfer)"],"notes":"Laufende Übungsabgaben über Moodle (mod/assign) im Semesterverlauf."}],"semesterWeeks":{"semesterStart":"2026-09-01","semesterEnd":"2027-02-28","lecturePeriod":{"startDate":"2026-09-28","endDate":"2027-02-12"},"freshersWeek":{"kw":40,"startDate":"2026-09-28","endDate":"2026-10-02","note":"Freshers\u0027 Week und Vorlesungsfrei"},"lectureBlocks":[{"label":"Vorlesungsblock 1","startKW":41,"endKW":51,"startDate":"2026-10-05","endDate":"2026-12-18"},{"label":"Vorlesungsblock 2","startKW":1,"endKW":4,"startDate":"2027-01-04","endDate":"2027-01-29"}],"christmasBreak":{"startKW":52,"endKW":53,"startDate":"2026-12-21","endDate":"2027-01-01","note":"Vorlesungsfrei (Weihnachtspause)"},"rosenmontag":{"kw":6,"date":"2027-02-08","note":"Rosenmontag frei"},"fkuExamWeeks":[{"kw":5,"startDate":"2027-02-01","endDate":"2027-02-05","note":"Prüfungswoche und Vorlesungsfrei"},{"kw":6,"startDate":"2027-02-09","endDate":"2027-02-12","note":"Prüfungswoche und Vorlesungsfrei (08.02. Rosenmontag frei)"},{"kw":7,"startDate":"2027-02-15","endDate":"2027-02-15","note":"Prüfungswoche und Vorlesungsfrei (16.02.–19.02. Vorlesungsfrei)"}]}};
 
   var SEMESTER_DATES = [
     { id: 'eva_2026_10_19', title: 'EvaExam 1 (Prof. Greveler)', type: 'EvaExam', subjectId: 'gdi', date: '2026-10-19', time: '10:00', note: '1. Semester EvaExam (Übungstest, kein Testat)' },
@@ -46,6 +81,8 @@
   var calState = {
     year: new Date().getFullYear(),
     month: new Date().getMonth(),
+    view: 'month',
+    weekAnchor: '',
     editingEventId: null,
     formOpen: false,
     formDate: ''
@@ -153,13 +190,347 @@
     };
   }
 
+  function shiftIsoDate(dateStr, deltaDays) {
+    var parts = String(dateStr || '').split('-');
+    if (parts.length !== 3) return dateStr;
+    var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + deltaDays);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function getSubjectColor(subjectId, type) {
+    var key = String(subjectId || '');
+    if (SUBJECT_COLORS[key]) return SUBJECT_COLORS[key];
+    var mapped = CODE_TO_SUBJECT[key];
+    if (mapped && SUBJECT_COLORS[mapped]) return SUBJECT_COLORS[mapped];
+    var et = EVENT_TYPES[type] || EVENT_TYPES.Lernblock;
+    return { label: type || 'Termin', dot: et.color, text: et.text, border: et.border, badge: et.badge };
+  }
+
+  function computeStudyMilestones() {
+    var exams = (WS2627_DATASET && Array.isArray(WS2627_DATASET.exams)) ? WS2627_DATASET.exams : [];
+    var phases = [
+      { offset: -28, label: 'Lernstart (-28d)', note: 'Phase 1: Skript durcharbeiten, Konzepte verstehen & Lernplan starten.' },
+      { offset: -14, label: 'Intensivphase (-14d)', note: 'Phase 2: Übungen, Altklausuren & Testat-Aufgaben gezielt trainieren.' },
+      { offset: -3, label: 'Generalprobe (-3d)', note: 'Phase 3: Probeklausur unter Zeitdruck & A4-Spickzettel finalisieren.' }
+    ];
+    var milestones = [];
+    exams.forEach(function (ex) {
+      phases.forEach(function (ph) {
+        milestones.push({
+          id: 'ms_' + ex.subjectId + '_' + Math.abs(ph.offset) + 'd',
+          title: ph.label + ': ' + ex.title,
+          type: 'Lernmeilenstein',
+          subjectId: CODE_TO_SUBJECT[ex.subjectId] || ex.subjectId,
+          rawSubjectId: ex.subjectId,
+          date: shiftIsoDate(ex.date, ph.offset),
+          time: '',
+          durationMinutes: null,
+          location: 'Selbststudium',
+          examiners: ex.examiners || [],
+          permittedMaterials: ex.permittedMaterials || '',
+          note: ph.note + ' (Prüfung am ' + ex.date + ')',
+          isEmbedded: true,
+          isMilestone: true
+        });
+      });
+    });
+    return milestones;
+  }
+
+  function getEmbeddedWs2627Events() {
+    var list = [];
+    var exams = (WS2627_DATASET && Array.isArray(WS2627_DATASET.exams)) ? WS2627_DATASET.exams : [];
+    var deadlines = (WS2627_DATASET && Array.isArray(WS2627_DATASET.deadlines)) ? WS2627_DATASET.deadlines : [];
+
+    exams.forEach(function (ex) {
+      var mappedSubj = CODE_TO_SUBJECT[ex.subjectId] || ex.subjectId;
+      var isTestat = /testat/i.test(ex.format || '');
+      list.push({
+        id: 'ws2627_exam_' + ex.examNumber,
+        title: ex.examNumber + ' ' + ex.title,
+        type: isTestat ? 'Testat' : 'Klausur',
+        subjectId: mappedSubj,
+        rawSubjectId: ex.subjectId,
+        examNumber: ex.examNumber,
+        courseCode: ex.courseCode,
+        date: ex.date,
+        time: ex.time || '',
+        durationMinutes: ex.durationMinutes,
+        location: ex.location || 'On campus',
+        format: ex.format || '',
+        permittedMaterials: ex.permittedMaterials || 'Keine Angabe',
+        examiners: Array.isArray(ex.examiners) ? ex.examiners : [],
+        note: ex.notes || '',
+        isEmbedded: true,
+        isExam: true
+      });
+    });
+
+    deadlines.forEach(function (dl) {
+      var mappedSubj = CODE_TO_SUBJECT[dl.subjectId] || dl.subjectId;
+      var mappedType = dl.type === 'exam' ? 'Klausur' : (dl.type === 'testat' || dl.type === 'evaexam' ? 'Testat' : (dl.type === 'submission' ? 'Abgabe' : 'Lernblock'));
+      list.push({
+        id: 'ws2627_dl_' + dl.id,
+        title: dl.title,
+        type: dl.type === 'evaexam' ? 'EvaExam' : mappedType,
+        subjectId: mappedSubj,
+        rawSubjectId: dl.subjectId,
+        date: dl.date,
+        time: dl.time || '',
+        durationMinutes: null,
+        location: dl.location || '',
+        examiners: [],
+        permittedMaterials: '',
+        note: dl.notes || '',
+        isEmbedded: true
+      });
+    });
+
+    computeStudyMilestones().forEach(function (ms) {
+      list.push(ms);
+    });
+
+    return list;
+  }
+
+  function getAllCalendarEvents() {
+    var data = getProfileDataSafe();
+    var userEvents = normalizeEvaEvents(Array.isArray(data.calendarEvents) ? data.calendarEvents : []);
+    var embedded = getEmbeddedWs2627Events();
+    var seen = {};
+    var merged = [];
+    userEvents.forEach(function (ev) {
+      if (ev && ev.id) seen[ev.id] = true;
+      merged.push(ev);
+    });
+    embedded.forEach(function (ev) {
+      if (!seen[ev.id]) {
+        seen[ev.id] = true;
+        merged.push(ev);
+      }
+    });
+    return merged;
+  }
+
+  function navigateToSubjectLearn(subjectId) {
+    var mapped = CODE_TO_SUBJECT[subjectId] || subjectId;
+    if (!mapped || mapped === 'pruefungsausschuss') return;
+    if (typeof global.openSubjectView === 'function') {
+      var hasLearn = !!document.getElementById('view-learn');
+      global.openSubjectView(mapped, hasLearn ? 'learn' : 'lectures');
+    } else if (typeof global.showToast === 'function') {
+      global.showToast('Fachansicht nicht verfügbar', 'info');
+    }
+  }
+
+  function openEventDetailModal(ev, containerId) {
+    if (!ev) return;
+    var existing = document.getElementById('cs-event-detail-modal');
+    if (existing) existing.remove();
+
+    var sc = getSubjectColor(ev.rawSubjectId || ev.subjectId, ev.type);
+    var days = diffDaysFromToday(ev.date);
+    var rules = (WS2627_DATASET && WS2627_DATASET.examRules) ? WS2627_DATASET.examRules : null;
+    var examinersHtml = (Array.isArray(ev.examiners) && ev.examiners.length > 0)
+      ? ev.examiners.map(function (p) { return '<div>• ' + escHtml(p) + '</div>'; }).join('')
+      : '<span class="text-ide-muted">—</span>';
+
+    var rulesHtml = '';
+    if (ev.isExam && rules) {
+      rulesHtml =
+        '<div class="mt-3 p-3 rounded-xl bg-ide-bg/70 border border-ide-border text-[11px] text-ide-muted space-y-1">' +
+          '<div class="font-bold text-ide-text">📋 Prüfungsregeln (Prüfungsausschuss)</div>' +
+          '<div>• <strong>Erscheinen:</strong> ' + escHtml(rules.arrival || '') + '</div>' +
+          '<div>• <strong>Ausweis:</strong> ' + escHtml(rules.identification || '') + '</div>' +
+          '<div>• <strong>Geräte:</strong> ' + escHtml(rules.belongingsAndDevices || '') + '</div>' +
+        '</div>';
+    }
+
+    var canLearn = ev.subjectId && ev.subjectId !== 'pruefungsausschuss';
+    var modal = document.createElement('div');
+    modal.id = 'cs-event-detail-modal';
+    modal.className = 'fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4';
+    modal.innerHTML =
+      '<div class="sunset-card max-w-lg w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">' +
+        '<div class="flex items-start justify-between gap-3 mb-4">' +
+          '<div class="min-w-0">' +
+            '<div class="flex items-center gap-2 flex-wrap mb-1">' +
+              '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold ' + sc.badge + '">' + escHtml(sc.label) + '</span>' +
+              '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-ide-bg border border-ide-border text-ide-text">' + escHtml(ev.type || 'Termin') + '</span>' +
+              '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-ide-blue/15 text-ide-blue">' + formatDaysBadge(days) + '</span>' +
+            '</div>' +
+            '<h3 class="text-lg font-bold text-ide-text leading-snug">' + escHtml(ev.title) + '</h3>' +
+          '</div>' +
+          '<button type="button" id="cs-modal-close" class="text-ide-muted hover:text-ide-text text-lg leading-none px-1">✕</button>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">' +
+          '<div class="p-2.5 rounded-xl bg-ide-bg/60 border border-ide-border"><div class="text-ide-muted">Datum</div><div class="font-semibold text-ide-text mt-0.5">' + escHtml(ev.date) + '</div></div>' +
+          '<div class="p-2.5 rounded-xl bg-ide-bg/60 border border-ide-border"><div class="text-ide-muted">Uhrzeit</div><div class="font-semibold text-ide-text mt-0.5">' + escHtml(ev.time || 'tba (siehe HIS/Moodle)') + '</div></div>' +
+          '<div class="p-2.5 rounded-xl bg-ide-bg/60 border border-ide-border"><div class="text-ide-muted">Dauer</div><div class="font-semibold text-ide-text mt-0.5">' + (ev.durationMinutes ? escHtml(ev.durationMinutes + ' Min.') : 'Keine Angabe') + '</div></div>' +
+          '<div class="p-2.5 rounded-xl bg-ide-bg/60 border border-ide-border"><div class="text-ide-muted">Raum / PC-Pool</div><div class="font-semibold text-ide-text mt-0.5">' + escHtml(ev.location || 'On campus / siehe Aushang') + '</div></div>' +
+        '</div>' +
+        '<div class="mt-3 space-y-2 text-xs">' +
+          '<div class="p-2.5 rounded-xl bg-ide-bg/60 border border-ide-border"><div class="text-ide-muted mb-0.5">Prüfer</div><div class="text-ide-text font-medium">' + examinersHtml + '</div></div>' +
+          '<div class="p-2.5 rounded-xl bg-ide-bg/60 border border-ide-border"><div class="text-ide-muted mb-0.5">Erlaubte Hilfsmittel</div><div class="text-ide-text font-medium">' + escHtml(ev.permittedMaterials || 'Keine Angabe') + '</div></div>' +
+          (ev.note ? '<div class="p-2.5 rounded-xl bg-ide-bg/60 border border-ide-border"><div class="text-ide-muted mb-0.5">Hinweise</div><div class="text-ide-text">' + escHtml(ev.note) + '</div></div>' : '') +
+        '</div>' +
+        rulesHtml +
+        '<div class="mt-5 flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex gap-2">' +
+            (!ev.isEmbedded ? '<button type="button" id="cs-modal-edit" class="px-3 py-2 rounded-xl bg-ide-bg border border-ide-border text-xs font-semibold text-ide-text hover:bg-ide-hover">✏️ Bearbeiten</button>' : '') +
+            (!ev.isEmbedded ? '<button type="button" id="cs-modal-del" class="px-3 py-2 rounded-xl bg-ide-red/15 border border-ide-red/40 text-xs font-semibold text-ide-red hover:bg-ide-red/25">🗑️ Löschen</button>' : '') +
+          '</div>' +
+          '<div class="flex gap-2 ml-auto">' +
+            '<button type="button" id="cs-modal-close-btn" class="px-3 py-2 rounded-xl bg-ide-bg border border-ide-border text-xs font-semibold text-ide-muted hover:text-ide-text">Schließen</button>' +
+            (canLearn ? '<button type="button" id="cs-modal-learn" class="btn-cta px-4 py-2 text-xs font-bold">Jetzt lernen →</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+    var closeModal = function () { modal.remove(); };
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+    document.getElementById('cs-modal-close').addEventListener('click', closeModal);
+    document.getElementById('cs-modal-close-btn').addEventListener('click', closeModal);
+    if (canLearn) {
+      document.getElementById('cs-modal-learn').addEventListener('click', function () {
+        closeModal();
+        navigateToSubjectLearn(ev.subjectId);
+      });
+    }
+    if (!ev.isEmbedded) {
+      document.getElementById('cs-modal-edit').addEventListener('click', function () {
+        closeModal();
+        calState.editingEventId = ev.id;
+        calState.formOpen = true;
+        if (containerId) renderCalendarView(containerId);
+      });
+      document.getElementById('cs-modal-del').addEventListener('click', function () {
+        closeModal();
+        var data = getProfileDataSafe();
+        var next = (Array.isArray(data.calendarEvents) ? data.calendarEvents : []).filter(function (item) { return item.id !== ev.id; });
+        saveProfileDataSafe({ calendarEvents: next });
+        if (containerId) renderCalendarView(containerId);
+      });
+    }
+  }
+
+  function formatIcsEscape(str) {
+    return String(str == null ? '' : str)
+      .replace(/\\/g, '\\\\')
+      .replace(/\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;');
+  }
+
+  function exportIcs() {
+    var events = getAllCalendarEvents();
+    var now = new Date();
+    var stamp = now.getUTCFullYear() +
+      String(now.getUTCMonth() + 1).padStart(2, '0') +
+      String(now.getUTCDate()).padStart(2, '0') + 'T' +
+      String(now.getUTCHours()).padStart(2, '0') +
+      String(now.getUTCMinutes()).padStart(2, '0') +
+      String(now.getUTCSeconds()).padStart(2, '0') + 'Z';
+
+    var lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Study Hub//WS2026-27//DE',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH'
+    ];
+
+    events.forEach(function (ev) {
+      if (!ev || !ev.date) return;
+      var dateCompact = String(ev.date).replace(/-/g, '');
+      if (dateCompact.length !== 8) return;
+      lines.push('BEGIN:VEVENT');
+      lines.push('UID:' + formatIcsEscape((ev.id || 'ev') + '@studyhub.local'));
+      lines.push('DTSTAMP:' + stamp);
+      if (ev.time && /^\d{2}:\d{2}$/.test(ev.time)) {
+        var timeCompact = ev.time.replace(':', '') + '00';
+        lines.push('DTSTART:' + dateCompact + 'T' + timeCompact);
+      } else {
+        lines.push('DTSTART;VALUE=DATE:' + dateCompact);
+      }
+      lines.push('SUMMARY:' + formatIcsEscape(ev.title || 'Termin'));
+      var descParts = [];
+      if (ev.type) descParts.push('Typ: ' + ev.type);
+      if (ev.permittedMaterials) descParts.push('Hilfsmittel: ' + ev.permittedMaterials);
+      if (ev.note) descParts.push(ev.note);
+      if (descParts.length > 0) {
+        lines.push('DESCRIPTION:' + formatIcsEscape(descParts.join(' | ')));
+      }
+      if (ev.location) {
+        lines.push('LOCATION:' + formatIcsEscape(ev.location));
+      }
+      lines.push('END:VEVENT');
+    });
+
+    lines.push('END:VCALENDAR');
+    var icsContent = lines.join('\r\n');
+
+    if (typeof document !== 'undefined' && typeof Blob !== 'undefined') {
+      var blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'study-hub-ws2627.ics';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      if (typeof global.showToast === 'function') {
+        global.showToast('Kalender als .ics exportiert (' + events.length + ' Termine)', 'success');
+      }
+    }
+    return icsContent;
+  }
+
+  function renderDashboardCountdownHtml() {
+    var exams = getEmbeddedWs2627Events()
+      .filter(function (ev) { return ev.isExam; })
+      .map(function (ev) { return { ev: ev, days: diffDaysFromToday(ev.date) }; })
+      .filter(function (x) { return x.days >= 0; })
+      .sort(function (a, b) { return a.days - b.days; });
+
+    if (exams.length === 0) {
+      return '<div class="sunset-card p-4 text-xs text-ide-muted">Alle WS 2026/27 Prüfungen abgeschlossen.</div>';
+    }
+
+    return '<div class="sunset-card p-4">' +
+      '<div class="flex items-center justify-between mb-3">' +
+        '<h3 class="text-sm font-bold text-ide-text">⏳ Prüfungs-Countdown WS 26/27</h3>' +
+        '<span class="text-[11px] text-ide-muted">' + exams.length + ' ausstehend</span>' +
+      '</div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' +
+        exams.slice(0, 3).map(function (item) {
+          var sc = getSubjectColor(item.ev.rawSubjectId || item.ev.subjectId, item.ev.type);
+          return '<div class="p-3 rounded-xl bg-ide-bg/60 border ' + sc.border + '">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ' + sc.badge + '">' + escHtml(sc.label) + '</span>' +
+              '<span class="text-xs font-bold text-ide-blue">' + formatDaysBadge(item.days) + '</span>' +
+            '</div>' +
+            '<div class="text-xs font-semibold text-ide-text mt-1.5 truncate">' + escHtml(item.ev.title) + '</div>' +
+            '<div class="text-[11px] text-ide-muted mt-0.5">' + escHtml(item.ev.date) + (item.ev.location ? ' • ' + escHtml(item.ev.location) : '') + '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+  }
+
   // --- A) CALENDAR VIEW ---
   function renderCalendarView(containerId) {
     var container = document.getElementById(containerId);
     if (!container) return;
 
     var data = getProfileDataSafe();
-    var events = normalizeEvaEvents(Array.isArray(data.calendarEvents) ? data.calendarEvents : []);
+    var userEvents = normalizeEvaEvents(Array.isArray(data.calendarEvents) ? data.calendarEvents : []);
+    var events = getAllCalendarEvents();
+    var eventById = {};
+    events.forEach(function (ev) { if (ev && ev.id) eventById[ev.id] = ev; });
+
     var subjects = getSubjectsSafe();
     var subjectMap = {};
     subjects.forEach(function (s) { subjectMap[s.id] = s; });
@@ -177,34 +548,121 @@
       eventsByDate[ev.date].push(ev);
     });
 
-    var gridCells = '';
-    for (var i = 0; i < startOffset; i++) {
-      gridCells += '<div class="min-h-[48px] sm:min-h-[72px] min-w-0 overflow-hidden rounded-xl bg-ide-bg/20 border border-ide-border/30"></div>';
-    }
-    for (var d = 1; d <= daysInMonth; d++) {
-      var iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-      var dayEvents = eventsByDate[iso] || [];
-      var isToday = iso === today;
-      gridCells +=
-        '<div data-cs-day="' + iso + '" class="min-h-[48px] sm:min-h-[72px] min-w-0 overflow-hidden p-1 sm:p-1.5 rounded-xl border cursor-pointer transition flex flex-col justify-between ' +
-          (isToday ? 'border-ide-blue bg-ide-blue/10' : 'border-ide-border bg-ide-bg/40 hover:bg-ide-bg/80') + '">' +
-          '<div class="flex items-center justify-between">' +
-            '<span class="text-xs font-semibold ' + (isToday ? 'text-ide-blue' : 'text-ide-text') + '">' + d + '</span>' +
-            (dayEvents.length > 0 ? '<span class="text-[10px] text-ide-muted">' + dayEvents.length + '</span>' : '') +
+    var mainViewHtml = '';
+    if (calState.view === 'month') {
+      var gridCells = '';
+      for (var i = 0; i < startOffset; i++) {
+        gridCells += '<div class="min-h-[48px] sm:min-h-[76px] min-w-0 overflow-hidden rounded-xl bg-ide-bg/20 border border-ide-border/30"></div>';
+      }
+      for (var d = 1; d <= daysInMonth; d++) {
+        var iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        var dayEvents = eventsByDate[iso] || [];
+        var isToday = iso === today;
+        gridCells +=
+          '<div data-cs-day="' + iso + '" class="min-h-[48px] sm:min-h-[76px] min-w-0 overflow-hidden p-1 sm:p-1.5 rounded-xl border cursor-pointer transition flex flex-col justify-between ' +
+            (isToday ? 'border-ide-blue bg-ide-blue/10' : 'border-ide-border bg-ide-bg/40 hover:bg-ide-bg/80') + '">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="text-xs font-semibold ' + (isToday ? 'text-ide-blue' : 'text-ide-text') + '">' + d + '</span>' +
+              (dayEvents.length > 0 ? '<span class="text-[10px] text-ide-muted">' + dayEvents.length + '</span>' : '') +
+            '</div>' +
+            '<div class="sm:hidden flex flex-wrap gap-0.5 mt-1">' +
+              dayEvents.slice(0, 4).map(function (ev) {
+                var sc = getSubjectColor(ev.rawSubjectId || ev.subjectId, ev.type);
+                return '<span data-cs-ev="' + escHtml(ev.id) + '" class="w-2 h-2 rounded-full ' + sc.dot + '"></span>';
+              }).join('') +
+            '</div>' +
+            '<div class="hidden sm:block space-y-0.5 mt-1 overflow-hidden">' +
+              dayEvents.slice(0, 2).map(function (ev) {
+                var sc = getSubjectColor(ev.rawSubjectId || ev.subjectId, ev.type);
+                return '<div data-cs-ev="' + escHtml(ev.id) + '" class="text-[10px] px-1 py-0.5 rounded truncate cursor-pointer hover:opacity-85 ' + sc.badge + '">' + escHtml(ev.title) + '</div>';
+              }).join('') +
+              (dayEvents.length > 2 ? '<div class="text-[9px] text-ide-muted">+' + (dayEvents.length - 2) + ' mehr</div>' : '') +
+            '</div>' +
+          '</div>';
+      }
+      mainViewHtml =
+        '<div class="flex items-center justify-between mb-4">' +
+          '<div class="flex items-center gap-2">' +
+            '<button type="button" id="cs-prev-m" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-sm text-ide-text">◀</button>' +
+            '<span class="min-w-[110px] sm:min-w-[150px] text-sm sm:text-base font-bold text-ide-text text-center">' + MONTHS_DE[m] + ' ' + y + '</span>' +
+            '<button type="button" id="cs-next-m" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-sm text-ide-text">▶</button>' +
           '</div>' +
-          '<div class="sm:hidden flex flex-wrap gap-0.5 mt-1">' +
-            dayEvents.slice(0, 4).map(function (ev) {
-              var st = EVENT_TYPES[ev.type] || EVENT_TYPES.Lernblock;
-              return '<span class="w-1.5 h-1.5 rounded-full ' + st.badge + '"></span>';
-            }).join('') +
+          '<button type="button" id="cs-today-btn" class="px-3 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-xs font-semibold text-ide-text">Heute</button>' +
+        '</div>' +
+        '<div class="grid grid-cols-7 gap-1.5 mb-1.5 text-center">' +
+          DAYS_DE.map(function (dn) { return '<div class="text-[11px] font-semibold text-ide-muted py-1">' + dn + '</div>'; }).join('') +
+        '</div>' +
+        '<div class="grid grid-cols-7 gap-1.5">' + gridCells + '</div>';
+    } else if (calState.view === 'week') {
+      var anchorStr = calState.weekAnchor || today;
+      var ap = anchorStr.split('-');
+      var anchorDate = new Date(Number(ap[0]), Number(ap[1]) - 1, Number(ap[2]));
+      var wd = (anchorDate.getDay() + 6) % 7;
+      var monday = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() - wd);
+      var weekDays = [];
+      for (var w = 0; w < 7; w++) {
+        var cur = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + w);
+        var wIso = cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0');
+        weekDays.push({ iso: wIso, label: DAYS_DE[w] + ' ' + cur.getDate() + '.' + (cur.getMonth() + 1) + '.' });
+      }
+      mainViewHtml =
+        '<div class="flex items-center justify-between mb-4">' +
+          '<div class="flex items-center gap-2">' +
+            '<button type="button" id="cs-prev-w" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-sm text-ide-text">◀</button>' +
+            '<span class="text-sm font-bold text-ide-text">' + escHtml(weekDays[0].label) + ' – ' + escHtml(weekDays[6].label) + '</span>' +
+            '<button type="button" id="cs-next-w" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-sm text-ide-text">▶</button>' +
           '</div>' +
-          '<div class="hidden sm:block space-y-0.5 mt-1 overflow-hidden">' +
-            dayEvents.slice(0, 2).map(function (ev) {
-              var st = EVENT_TYPES[ev.type] || EVENT_TYPES.Lernblock;
-              return '<div class="text-[10px] px-1 py-0.5 rounded truncate ' + st.badge + '">' + escHtml(ev.title) + '</div>';
-            }).join('') +
-            (dayEvents.length > 2 ? '<div class="text-[9px] text-ide-muted">+' + (dayEvents.length - 2) + ' mehr</div>' : '') +
-          '</div>' +
+          '<button type="button" id="cs-today-w" class="px-3 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-xs font-semibold text-ide-text">Diese Woche</button>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-7 gap-2">' +
+          weekDays.map(function (wdObj) {
+            var wEvs = eventsByDate[wdObj.iso] || [];
+            var isT = wdObj.iso === today;
+            return '<div data-cs-day="' + wdObj.iso + '" class="p-2 rounded-xl border min-h-[140px] cursor-pointer ' + (isT ? 'border-ide-blue bg-ide-blue/10' : 'border-ide-border bg-ide-bg/40') + '">' +
+              '<div class="text-xs font-bold mb-2 ' + (isT ? 'text-ide-blue' : 'text-ide-text') + '">' + escHtml(wdObj.label) + '</div>' +
+              '<div class="space-y-1.5">' +
+                (wEvs.length === 0 ? '<div class="text-[10px] text-ide-muted">—</div>' : wEvs.map(function (ev) {
+                  var sc = getSubjectColor(ev.rawSubjectId || ev.subjectId, ev.type);
+                  return '<div data-cs-ev="' + escHtml(ev.id) + '" class="p-1.5 rounded-lg border text-[11px] cursor-pointer hover:opacity-90 ' + sc.badge + ' ' + sc.border + '">' +
+                    '<div class="font-semibold truncate">' + escHtml(ev.title) + '</div>' +
+                    (ev.time ? '<div class="text-[10px] opacity-80">' + escHtml(ev.time) + '</div>' : '') +
+                  '</div>';
+                }).join('')) +
+              '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+    } else {
+      var examEvents = events
+        .filter(function (ev) { return ev.isExam; })
+        .map(function (ev) { return { ev: ev, days: diffDaysFromToday(ev.date) }; })
+        .sort(function (a, b) { return a.days - b.days; });
+
+      mainViewHtml =
+        '<div class="space-y-3">' +
+          examEvents.map(function (item) {
+            var ev = item.ev;
+            var sc = getSubjectColor(ev.rawSubjectId || ev.subjectId, ev.type);
+            var pct = item.days <= 0 ? 100 : Math.max(5, Math.min(100, Math.round(((60 - Math.min(60, item.days)) / 60) * 100)));
+            return '<div data-cs-ev="' + escHtml(ev.id) + '" class="p-3.5 rounded-xl bg-ide-bg/60 border ' + sc.border + ' cursor-pointer hover:bg-ide-bg transition">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold ' + sc.badge + '">' + escHtml(sc.label) + '</span>' +
+                  '<span class="text-sm font-bold text-ide-text">' + escHtml(ev.title) + '</span>' +
+                '</div>' +
+                '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-ide-blue/15 text-ide-blue">' + formatDaysBadge(item.days) + '</span>' +
+              '</div>' +
+              '<div class="text-xs text-ide-muted mt-1.5 flex flex-wrap gap-x-3 gap-y-1">' +
+                '<span>📅 ' + escHtml(ev.date) + '</span>' +
+                '<span>⏱️ ' + (ev.durationMinutes ? ev.durationMinutes + ' Min.' : 'k.A.') + '</span>' +
+                '<span>📍 ' + escHtml(ev.location || 'On campus') + '</span>' +
+                '<span>🧰 ' + escHtml(ev.permittedMaterials || 'k.A.') + '</span>' +
+              '</div>' +
+              '<div class="mt-2.5 h-1.5 rounded-full bg-ide-bg overflow-hidden">' +
+                '<div class="h-full ' + sc.dot + '" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</div>';
+          }).join('') +
         '</div>';
     }
 
@@ -214,15 +672,15 @@
       .sort(function (a, b) { return a.days - b.days; });
 
     var upcomingHtml = upcoming.length === 0
-      ? '<div class="text-xs text-ide-muted py-4 text-center">Keine anstehenden Termine. Klicke auf einen Tag oder "+ Termin eintragen".</div>'
-      : upcoming.slice(0, 12).map(function (item) {
+      ? '<div class="text-xs text-ide-muted py-4 text-center">Keine anstehenden Termine.</div>'
+      : upcoming.slice(0, 14).map(function (item) {
           var ev = item.ev;
-          var st = EVENT_TYPES[ev.type] || EVENT_TYPES.Lernblock;
+          var sc = getSubjectColor(ev.rawSubjectId || ev.subjectId, ev.type);
           var subj = subjectMap[ev.subjectId];
-          return '<div class="p-3 rounded-xl bg-ide-bg/50 border ' + st.border + ' flex items-start justify-between gap-2">' +
+          return '<div data-cs-ev="' + escHtml(ev.id) + '" class="p-3 rounded-xl bg-ide-bg/50 border ' + sc.border + ' flex items-start justify-between gap-2 cursor-pointer hover:bg-ide-bg/80 transition">' +
             '<div class="min-w-0">' +
               '<div class="flex items-center gap-1.5 flex-wrap">' +
-                '<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ' + st.badge + '">' + escHtml(ev.type) + '</span>' +
+                '<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ' + sc.badge + '">' + escHtml(sc.label) + '</span>' +
                 '<span class="text-[10px] px-1.5 py-0.5 rounded bg-ide-blue/15 text-ide-blue font-bold">' + formatDaysBadge(item.days) + '</span>' +
               '</div>' +
               '<div class="text-sm font-semibold text-ide-text mt-1 truncate">' + escHtml(ev.title) + '</div>' +
@@ -230,16 +688,17 @@
                 escHtml(ev.date) + (ev.time ? ' • ' + escHtml(ev.time) : '') +
                 (subj ? ' • ' + escHtml(subj.name || subj.id) : '') +
               '</div>' +
-              (ev.note ? '<div class="text-[11px] text-ide-muted/80 mt-0.5 truncate">' + escHtml(ev.note) + '</div>' : '') +
             '</div>' +
-            '<div class="flex gap-1 shrink-0">' +
-              '<button type="button" data-cs-edit="' + escHtml(ev.id) + '" class="p-1 rounded hover:bg-ide-bg text-xs text-ide-muted hover:text-ide-text" title="Bearbeiten">✏️</button>' +
-              '<button type="button" data-cs-del="' + escHtml(ev.id) + '" class="p-1 rounded hover:bg-ide-red/20 text-xs text-ide-muted hover:text-ide-red" title="Löschen">🗑️</button>' +
-            '</div>' +
+            (!ev.isEmbedded ? (
+              '<div class="flex gap-1 shrink-0">' +
+                '<button type="button" data-cs-edit="' + escHtml(ev.id) + '" class="p-1 rounded hover:bg-ide-bg text-xs text-ide-muted hover:text-ide-text" title="Bearbeiten">✏️</button>' +
+                '<button type="button" data-cs-del="' + escHtml(ev.id) + '" class="p-1 rounded hover:bg-ide-red/20 text-xs text-ide-muted hover:text-ide-red" title="Löschen">🗑️</button>' +
+              '</div>'
+            ) : '') +
           '</div>';
         }).join('');
 
-    var editingEv = calState.editingEventId ? events.find(function (e) { return e.id === calState.editingEventId; }) : null;
+    var editingEv = calState.editingEventId ? userEvents.find(function (e) { return e.id === calState.editingEventId; }) : null;
     var formHtml = '';
     if (calState.formOpen) {
       var fTitle = editingEv ? editingEv.title : '';
@@ -279,33 +738,32 @@
         '</div>';
     }
 
+    var viewBtnCls = function (v) {
+      return 'px-3 py-1.5 rounded-xl text-xs font-semibold transition ' +
+        (calState.view === v ? 'bg-ide-blue text-white' : 'bg-ide-bg text-ide-muted hover:text-ide-text border border-ide-border');
+    };
+
     container.innerHTML =
       '<div class="space-y-5">' +
         '<div class="flex flex-wrap items-center justify-between gap-3">' +
           '<div>' +
-            '<h2 class="text-xl font-bold text-ide-text">📅 Klausur- & Testat-Kalender</h2>' +
-            '<p class="text-xs text-ide-muted">Plane deine Testate, Klausuren, Abgaben & Lernblöcke</p>' +
+            '<h2 class="text-xl font-bold text-ide-text">📅 Klausur- & Testat-Kalender (WS 2026/27)</h2>' +
+            '<p class="text-xs text-ide-muted">6 Prüfungen, 28 Fristen & 18 Lernmeilensteine (-28d, -14d, -3d) integriert</p>' +
           '</div>' +
           '<div class="flex flex-wrap gap-2">' +
-            '<button type="button" id="cs-load-eva" class="px-3 py-2 rounded-xl bg-ide-purple/15 hover:bg-ide-purple/25 border border-ide-purple/40 text-ide-purple text-xs font-semibold transition">📥 Semester-Termine WS 26/27 laden</button>' +
+            '<button type="button" id="cs-export-ics" class="px-3 py-2 rounded-xl bg-ide-bg hover:bg-ide-hover border border-ide-border text-ide-text text-xs font-semibold transition">📤 .ics Export</button>' +
             '<button type="button" id="cs-add-btn" class="px-3 py-2 rounded-xl bg-ide-blue hover:bg-blue-600 text-white text-xs font-semibold transition">+ Termin eintragen</button>' +
           '</div>' +
+        '</div>' +
+        '<div class="flex flex-wrap items-center gap-2">' +
+          '<button type="button" data-cs-view="month" class="' + viewBtnCls('month') + '">Monatsansicht</button>' +
+          '<button type="button" data-cs-view="week" class="' + viewBtnCls('week') + '">Wochenansicht</button>' +
+          '<button type="button" data-cs-view="countdown" class="' + viewBtnCls('countdown') + '">Prüfungs-Countdown</button>' +
         '</div>' +
         formHtml +
         '<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">' +
           '<div class="lg:col-span-2 bg-ide-surface border border-ide-border rounded-2xl p-3 sm:p-4">' +
-            '<div class="flex items-center justify-between mb-4">' +
-              '<div class="flex items-center gap-2">' +
-                '<button type="button" id="cs-prev-m" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-sm text-ide-text">◀</button>' +
-                '<span class="min-w-[110px] sm:min-w-[150px] text-sm sm:text-base font-bold text-ide-text text-center">' + MONTHS_DE[m] + ' ' + y + '</span>' +
-                '<button type="button" id="cs-next-m" class="px-2.5 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-sm text-ide-text">▶</button>' +
-              '</div>' +
-              '<button type="button" id="cs-today-btn" class="px-3 py-1 rounded-lg bg-ide-bg hover:bg-ide-border text-xs font-semibold text-ide-text">Heute</button>' +
-            '</div>' +
-            '<div class="grid grid-cols-7 gap-1.5 mb-1.5 text-center">' +
-              DAYS_DE.map(function (dn) { return '<div class="text-[11px] font-semibold text-ide-muted py-1">' + dn + '</div>'; }).join('') +
-            '</div>' +
-            '<div class="grid grid-cols-7 gap-1.5">' + gridCells + '</div>' +
+            mainViewHtml +
           '</div>' +
           '<div class="bg-ide-surface border border-ide-border rounded-2xl p-3 sm:p-4">' +
             '<h3 class="text-sm font-bold text-ide-text mb-3">⏳ Nächste Termine</h3>' +
@@ -314,46 +772,64 @@
         '</div>' +
       '</div>';
 
-    // Wire events
-    document.getElementById('cs-prev-m').addEventListener('click', function () {
-      calState.month -= 1;
-      if (calState.month < 0) { calState.month = 11; calState.year -= 1; }
-      renderCalendarView(containerId);
+    container.querySelectorAll('[data-cs-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        calState.view = btn.getAttribute('data-cs-view');
+        renderCalendarView(containerId);
+      });
     });
-    document.getElementById('cs-next-m').addEventListener('click', function () {
-      calState.month += 1;
-      if (calState.month > 11) { calState.month = 0; calState.year += 1; }
-      renderCalendarView(containerId);
+
+    if (document.getElementById('cs-prev-m')) {
+      document.getElementById('cs-prev-m').addEventListener('click', function () {
+        calState.month -= 1;
+        if (calState.month < 0) { calState.month = 11; calState.year -= 1; }
+        renderCalendarView(containerId);
+      });
+      document.getElementById('cs-next-m').addEventListener('click', function () {
+        calState.month += 1;
+        if (calState.month > 11) { calState.month = 0; calState.year += 1; }
+        renderCalendarView(containerId);
+      });
+      document.getElementById('cs-today-btn').addEventListener('click', function () {
+        var now = new Date();
+        calState.year = now.getFullYear();
+        calState.month = now.getMonth();
+        renderCalendarView(containerId);
+      });
+    }
+
+    if (document.getElementById('cs-prev-w')) {
+      document.getElementById('cs-prev-w').addEventListener('click', function () {
+        calState.weekAnchor = shiftIsoDate(calState.weekAnchor || today, -7);
+        renderCalendarView(containerId);
+      });
+      document.getElementById('cs-next-w').addEventListener('click', function () {
+        calState.weekAnchor = shiftIsoDate(calState.weekAnchor || today, 7);
+        renderCalendarView(containerId);
+      });
+      document.getElementById('cs-today-w').addEventListener('click', function () {
+        calState.weekAnchor = todayIso();
+        renderCalendarView(containerId);
+      });
+    }
+
+    document.getElementById('cs-export-ics').addEventListener('click', function () {
+      exportIcs();
     });
-    document.getElementById('cs-today-btn').addEventListener('click', function () {
-      var now = new Date();
-      calState.year = now.getFullYear();
-      calState.month = now.getMonth();
-      renderCalendarView(containerId);
-    });
+
     document.getElementById('cs-add-btn').addEventListener('click', function () {
       calState.editingEventId = null;
       calState.formDate = todayIso();
       calState.formOpen = true;
       renderCalendarView(containerId);
     });
-    document.getElementById('cs-load-eva').addEventListener('click', function () {
-      var existingIds = {};
-      events.forEach(function (e) { existingIds[e.id] = true; });
-      var added = 0;
-      SEMESTER_DATES.forEach(function (eva) {
-        if (!existingIds[eva.id]) {
-          events.push(Object.assign({}, eva));
-          added++;
-        }
+
+    container.querySelectorAll('[data-cs-ev]').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var evId = el.getAttribute('data-cs-ev');
+        if (eventById[evId]) openEventDetailModal(eventById[evId], containerId);
       });
-      if (added > 0) {
-        saveProfileDataSafe({ calendarEvents: events });
-      }
-      if (typeof global.showToast === 'function') {
-        global.showToast(added > 0 ? added + ' Semester-Termine importiert' : 'Alle Semester-Termine sind bereits im Kalender', added > 0 ? 'success' : 'info');
-      }
-      renderCalendarView(containerId);
     });
 
     container.querySelectorAll('[data-cs-day]').forEach(function (el) {
@@ -366,7 +842,8 @@
     });
 
     container.querySelectorAll('[data-cs-edit]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
         calState.editingEventId = btn.getAttribute('data-cs-edit');
         calState.formOpen = true;
         renderCalendarView(containerId);
@@ -374,9 +851,10 @@
     });
 
     container.querySelectorAll('[data-cs-del]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
         var id = btn.getAttribute('data-cs-del');
-        var next = events.filter(function (e) { return e.id !== id; });
+        var next = userEvents.filter(function (ev) { return ev.id !== id; });
         saveProfileDataSafe({ calendarEvents: next });
         renderCalendarView(containerId);
       });
@@ -405,9 +883,9 @@
         };
         var updated;
         if (calState.editingEventId) {
-          updated = events.map(function (item) { return item.id === calState.editingEventId ? evObj : item; });
+          updated = userEvents.map(function (item) { return item.id === calState.editingEventId ? evObj : item; });
         } else {
-          updated = events.concat([evObj]);
+          updated = userEvents.concat([evObj]);
         }
         saveProfileDataSafe({ calendarEvents: updated });
         calState.formOpen = false;
@@ -906,6 +1384,8 @@
     getCoreMetrics: getCoreMetrics,
     renderActivityGridHtml: renderActivityGridHtml,
     getUpcomingEvents: getUpcomingEvents,
-    getStatusBadge: getStatusBadge
+    getStatusBadge: getStatusBadge,
+    exportIcs: exportIcs,
+    renderDashboardCountdownHtml: renderDashboardCountdownHtml
   };
 })(window);

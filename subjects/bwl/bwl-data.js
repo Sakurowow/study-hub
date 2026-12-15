@@ -2128,11 +2128,103 @@ const BWL_EXERCISES = [
 ];
 
 const BWL_DIFF_MAP = { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' };
+const BWL_DIFF_LEVEL_MAP = { leicht: 1, easy: 1, mittel: 2, medium: 2, schwer: 3, hard: 3 };
+
+const BWL_SECTION_META = {
+  '1. Ökonomie & Grundlagen': {
+    sourceRef: 'BWL_Einf._Ökonomie_I.pdf · BWL_Einf._Ökonomie_II.pdf · BWL_Einf._Ökonomie_Übung.pdf',
+    examRelevance: 'high',
+    commonMistakes: [
+      'Maximalprinzip (fixer Input) und Minimalprinzip (fixer Output) verwechseln.',
+      'Wirtschaftlichkeit (Ertrag/Aufwand, einheitenlos) mit Produktivität (Outputmenge/Inputmenge) verwechseln.'
+    ],
+    defaultHints: [
+      'Prüfe zuerst, ob Input oder Output fest vorgegeben ist (Ökonomisches Prinzip).',
+      'Achte bei Kennzahlen auf die Einheiten: Mengen → Produktivität, Euro → Wirtschaftlichkeit, % → Rentabilität.'
+    ]
+  },
+  '2. Privat vs. Öffentlich & Rechtsformen': {
+    sourceRef: 'BWL_Privat_Öffl_I.pdf · BWL_Privat_Öff_II.pdf',
+    examRelevance: 'high',
+    commonMistakes: [
+      'Regiebetrieb (unselbstständig, im Haushalt) mit Eigenbetrieb (Sondervermögen) oder AöR (eigene Rechtspersönlichkeit) verwechseln.',
+      'Bei der KG die Haftung von Komplementär (unbeschränkt) und Kommanditist (beschränkt auf Einlage) vertauschen.'
+    ],
+    defaultHints: [
+      'Unterscheide Erwerbswirtschaftliches Prinzip (Privat) vs. Bedarfsdeckung/Daseinsvorsorge (Öffentlich).',
+      'Prüfe rechtliche Selbstständigkeit, Haftung und Mindestkapital der Rechtsform.'
+    ]
+  },
+  '3. Ziele, Standort & Strategie': {
+    sourceRef: 'BWL_Strategie.pdf · 23_10_2026_BWL_Musikschule_SMART.pptx · BWL_Übung_Standortanalyse_-_Shanghai.pptx',
+    examRelevance: 'high',
+    commonMistakes: [
+      'Bei PESTEL politische (P) und rechtliche (L) Faktoren nicht sauber trennen.',
+      'Bei der Nutzwertanalyse vergessen, die Gewichte mit den Punkten zu multiplizieren und aufzusummieren.'
+    ],
+    defaultHints: [
+      'SMART: Spezifisch, Messbar, Akzeptiert/Attraktiv, Realistisch, Terminiert.',
+      'PESTEL = Makroumfeld (Political, Economic, Social, Technological, Ecological, Legal); SWOT = Intern (S/W) × Extern (O/T).'
+    ]
+  },
+  '4. Produktion & Break-Even': {
+    sourceRef: 'BWL_Produktion_VL.pdf · BWL_Produktion_Übung.pdf · BWL_Produktion_Übung_Lösung.pdf',
+    examRelevance: 'high',
+    commonMistakes: [
+      'Break-Even-Menge mit Stückdeckungsbeitrag verwechseln: x_BEP = K_f / (p - k_v).',
+      'Bei Engpassplanung nach absolutem statt nach relativem Deckungsbeitrag (db / Engpassminute) priorisieren.'
+    ],
+    defaultHints: [
+      'Berechne zuerst den Stückdeckungsbeitrag db = p − k_v.',
+      'Setze für den Break-Even-Punkt Erlös = Gesamtkosten: p · x = K_f + k_v · x.'
+    ]
+  },
+  '5. Lager & Logistik': {
+    sourceRef: 'BWL_Lager_Logistik.pdf · BWL_Lager_Logistik_Übung_Lösung.pdf · ABC-Analyse Transkript (HHOMvSEFfyU)',
+    examRelevance: 'high',
+    commonMistakes: [
+      'Bei der ABC-Analyse nach Stückzahl statt nach wertmäßigem Verbrauchsanteil (Menge × Preis) klassifizieren.',
+      'In der Andler-Formel den Lagerhaltungskostensatz (z + l) als Prozentzahl statt als Dezimalzahl (z. B. 0,20) einsetzen.'
+    ],
+    defaultHints: [
+      'ABC-Analyse: Zuerst Verbrauchswert = Menge × Preis berechnen, absteigend sortieren, kumulierte %-Anteile bilden.',
+      'Andler-Formel: x_opt = √((2 · M · K_B) / (p · (z + l))).'
+    ]
+  },
+  '6. Rechnungswesen & Controlling': {
+    sourceRef: 'BWL_ReWe_Controlling (Vorlesungsfolien) · 07_Prozessmanagement_26_1_2.pdf',
+    examRelevance: 'medium',
+    commonMistakes: [
+      'Aktivtausch/Passivtausch (Bilanzsumme unverändert) mit Bilanzverlängerung/-verkürzung verwechseln.',
+      'Herstellkosten (inkl. MGK + FGK) mit Selbstkosten (inkl. VerwGK + VertrGK) verwechseln.'
+    ],
+    defaultHints: [
+      'Bilanz: Aktiva = Mittelverwendung (AV + UV), Passiva = Mittelherkunft (EK + FK).',
+      'Zuschlagskalkulation: MEK + MGK + FEK + FGK = HK; HK + VerwGK + VertrGK = SK.'
+    ]
+  },
+  '7. Finanzierung, Marketing & Führung': {
+    sourceRef: 'BWL_FIN_VL.pdf · BWL_Marketing_VLI.pdf · BWL_Marketing_VLII.pdf · Einfluss_auf_den_Betrieblichen_Zielbildungsprozess.pdf',
+    examRelevance: 'high',
+    commonMistakes: [
+      'Außen- vs. Innenfinanzierung mit Eigen- vs. Fremdfinanzierung vermischen.',
+      'Bei den 4 Ps (Product, Price, Place, Promotion) Place (Distributionspolitik) mit Standort verwechseln.'
+    ],
+    defaultHints: [
+      'Finanzierungsmatrix: Rechtsstellung (EK vs. FK) × Mittelherkunft (Außen vs. Innen).',
+      'Marketing-Mix: 4 Ps (Product, Price, Place, Promotion); Führung: Einlinien- vs. Mehrliniensystem.'
+    ]
+  }
+};
+
 BWL_EXERCISES.forEach((e) => {
+  const rawDiff = String(e.difficulty || '').toLowerCase();
+  const secMeta = BWL_SECTION_META[e.section] || {};
   e.kind = e.kind || 'theory';
   e.qType = e.qType || e.type || 'text';
   e.description = e.description || e.question || '';
-  e.difficulty = BWL_DIFF_MAP[String(e.difficulty || '').toLowerCase()] || e.difficulty || 'Mittel';
+  e.difficulty = BWL_DIFF_MAP[rawDiff] || e.difficulty || 'Mittel';
+  e.difficultyLevel = e.difficultyLevel || BWL_DIFF_LEVEL_MAP[rawDiff] || 2;
   e.correctIndices = Array.isArray(e.correctIndices)
     ? e.correctIndices
     : (typeof e.correct === 'number' ? [e.correct] : []);
@@ -2140,11 +2232,24 @@ BWL_EXERCISES.forEach((e) => {
   e.className = e.className || 'BWL';
   e.category = e.category || e.section || 'BWL';
   e.options = e.options || [];
+  e.tags = Array.isArray(e.tags) ? e.tags : [];
+  e.sourceRef = e.sourceRef || secMeta.sourceRef || '9015_Betriebswirtschaftslehre';
+  e.examRelevance = e.examRelevance || secMeta.examRelevance || 'medium';
+  e.hints = Array.isArray(e.hints) && e.hints.length > 0
+    ? e.hints
+    : [
+        e.hint || (secMeta.defaultHints && secMeta.defaultHints[0]) || 'Siehe BWL-Lernzettel & Vorlesungsfolien.',
+        (secMeta.defaultHints && secMeta.defaultHints[1]) || 'Prüfe die passende Formel bzw. Definition aus dem Skript.'
+      ];
+  e.hint = e.hint || e.hints[0];
+  e.workedSolution = e.workedSolution || e.explanation || e.sampleAnswer || 'Siehe Musterlösung.';
+  e.commonMistakes = Array.isArray(e.commonMistakes) && e.commonMistakes.length > 0
+    ? e.commonMistakes
+    : (secMeta.commonMistakes || ['Fachbegriffe und Formeln sauber abgrenzen.']);
   e.signature = e.signature || (e.qType === 'mc' ? 'Multiple-Choice' : 'Freitext- / Rechenaufgabe');
   e.mainRequirement = e.mainRequirement || (e.qType === 'mc'
     ? 'Wähle die fachlich zutreffende Antwort.'
     : 'Begründe bzw. berechne mit den passenden BWL-Kennzahlen und Formeln.');
-  e.hint = e.hint || 'Siehe BWL-Lernzettel & Vorlesungsfolien.';
 });
 
 const BWL_CARD_COLORS = ['blue', 'purple', 'green', 'yellow', 'red'];

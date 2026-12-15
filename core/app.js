@@ -190,7 +190,7 @@ function uiIcon(name, cls = 'w-[18px] h-[18px] shrink-0') {
   return '';
 }
 
-const RESUMABLE_VIEWS = new Set(['lectures', 'cheatsheet', 'glossary', 'pinnwand', 'studio', 'exercises', 'sheets', 'projects', 'exams', 'klausuren']);
+const RESUMABLE_VIEWS = new Set(['learn', 'lectures', 'cheatsheet', 'glossary', 'pinnwand', 'studio', 'exercises', 'sheets', 'projects', 'exams', 'klausuren']);
 
 function saveLastVisited(subjectId, view) {
   if (!subjectId || !RESUMABLE_VIEWS.has(view)) return;
@@ -276,11 +276,12 @@ function updateGlobalBadges() {
 /* =========================================================================
    SUBJECT SWITCHING, COLLAPSIBLE SIDEBAR ACCORDION & BREADCRUMB NAVIGATION
    ========================================================================= */
-const OVERVIEW_VIEWS = new Set(['home', 'flashcards', 'calendar', 'stats', 'evaexam']);
+const OVERVIEW_VIEWS = new Set(['home', 'flashcards', 'calendar', 'stats', 'evaexam', 'community']);
 
 function getSubjectMenuItems(subj) {
   if (!subj) return [];
   const items = [
+    { view: 'learn', label: 'Lernbereich' },
     { view: 'lectures', label: 'Vorlesungen & Folien' },
     { view: 'cheatsheet', label: 'Spickzettel' },
   ];
@@ -634,8 +635,8 @@ function onSubjectChange(id) {
 }
 
 function getSidebarSectionForView(view) {
-  if (view === 'home' || view === 'stats') return 'home';
-  if (['lectures', 'cheatsheet', 'glossary', 'pinnwand', 'studio'].includes(view)) return 'verstehen';
+  if (view === 'home' || view === 'stats' || view === 'community') return 'home';
+  if (['learn', 'lectures', 'cheatsheet', 'glossary', 'pinnwand', 'studio'].includes(view)) return 'verstehen';
   if (['exercises', 'sheets', 'flashcards', 'projects'].includes(view)) return 'ueben';
   if (['exams', 'klausuren'].includes(view)) return 'pruefen';
   if (view === 'calendar') return 'calendar';
@@ -647,7 +648,7 @@ function renderSectionSubtabs() {
   if (!container) return;
 
   const view = state.mainView;
-  if (['home', 'calendar', 'stats', 'workspace'].includes(view)) {
+  if (['home', 'calendar', 'stats', 'workspace', 'learn', 'community'].includes(view)) {
     container.classList.add('hidden');
     container.innerHTML = '';
     return;
@@ -832,7 +833,7 @@ function switchMainView(view) {
   }
   document.getElementById('global-back-bar')?.classList.add('hidden');
 
-  ['home', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'studio', 'calendar', 'stats', 'workspace', 'evaexam'].forEach(v => {
+  ['home', 'learn', 'cheatsheet', 'lectures', 'flashcards', 'glossary', 'exercises', 'exams', 'klausuren', 'sheets', 'projects', 'pinnwand', 'studio', 'calendar', 'stats', 'workspace', 'evaexam', 'community'].forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.toggle('hidden', v !== view);
   });
@@ -843,7 +844,7 @@ function switchMainView(view) {
   const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2.5 shrink-0 text-ide-muted hover:text-white hover:bg-ide-elevated border border-transparent';
 
   // Top overview buttons in collapsible sidebar
-  ['home', 'flashcards', 'calendar', 'stats', 'evaexam'].forEach(v => {
+  ['home', 'learn', 'flashcards', 'calendar', 'stats', 'evaexam', 'community'].forEach(v => {
     const btn = document.getElementById(`nav-${v}`);
     if (btn) btn.className = navHighlightView === v ? activeCls : idleCls;
   });
@@ -881,6 +882,9 @@ function switchMainView(view) {
   renderSectionSubtabs();
 
   if (view === 'home') renderHomeView();
+  if (view === 'learn' && typeof DeepLearningEngine !== 'undefined' && typeof DeepLearningEngine.render === 'function') {
+    DeepLearningEngine.render(null, curSubj ? curSubj.id : null);
+  }
   if (view === 'cheatsheet') renderCheatsheetCards();
   if (view === 'lectures') renderLecturesView();
   if (view === 'flashcards' && typeof FlashcardsHub !== 'undefined') FlashcardsHub.render();
@@ -893,11 +897,22 @@ function switchMainView(view) {
   if (view === 'pinnwand' && typeof MathePinnwand !== 'undefined') MathePinnwand.render('mathe-pinnwand-root', curSubj ? curSubj.id : 'mathe');
   if (view === 'studio' && typeof MciFigmaStudio !== 'undefined') MciFigmaStudio.render('mci-studio-root');
   if (view === 'evaexam' && typeof EvaExamPage !== 'undefined') EvaExamPage.render('evaexam-root');
+  if (view === 'community' && typeof SocialHub !== 'undefined' && typeof SocialHub.renderCommunityView === 'function') {
+    SocialHub.renderCommunityView();
+  }
   if (view === 'workspace' && typeof JavaConsole !== 'undefined') JavaConsole.mount('panel-terminal');
   if (view === 'calendar' && typeof CalendarStats !== 'undefined') CalendarStats.renderCalendarView('calendar-root');
   if (view === 'stats' && typeof CalendarStats !== 'undefined') CalendarStats.renderStatsView('stats-root');
   if (view === 'sync' && typeof ContentSync !== 'undefined') ContentSync.renderSyncView();
   if (view === 'info') renderInfoView();
+
+  if (typeof SocialHub !== 'undefined') {
+    if (typeof SocialHub.setActiveActivity === 'function') {
+      SocialHub.setActiveActivity(curSubj ? curSubj.id : '', view);
+    } else if (typeof SocialHub.sendHeartbeat === 'function') {
+      SocialHub.sendHeartbeat(true);
+    }
+  }
 }
 
 /* =========================================================================
@@ -1377,7 +1392,7 @@ function renderSheetsView() {
   const sDrop = document.getElementById('sheet-dropdown');
   if (sDrop) sDrop.innerHTML = sheets.map(s => `<option value="${s.id}" ${s.id === state.activeSheetId ? 'selected' : ''}>${escapeHtml(s.title)}</option>`).join('');
   const cur = sheets.find(s => s.id === state.activeSheetId) || sheets[0];
-  document.getElementById('sheet-header').innerHTML = `<h3 class="text-base font-bold text-white">${escapeHtml(cur.title)}</h3><p class="text-xs text-ide-muted mt-1">${escapeHtml(cur.summary)}</p>`;
+  document.getElementById('sheet-header').innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-base font-bold text-white">${escapeHtml(cur.title)}</h3><p class="text-xs text-ide-muted mt-1">${escapeHtml(cur.summary)}</p></div>${cur.pdfUrl ? `<a href="${encodeURI(cur.pdfUrl)}" target="_blank" rel="noopener" class="shrink-0 px-3 py-1.5 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-ide-blue transition">📄 Original-PDF öffnen ↗</a>` : ''}</div>`;
 
   document.getElementById('sheet-tasks-grid').innerHTML = cur.tasks.map((t, idx) => `
     <div class="rounded-2xl bg-ide-surface border ${state.solvedIds[t.id] ? 'border-ide-green/50' : 'border-ide-border hover:border-ide-blue/60'} p-4 flex flex-col justify-between gap-3">
@@ -3218,6 +3233,7 @@ function renderHomeView() {
   const last = getLastVisited();
   const lastSubj = SubjectRegistry.getById(last.subjectId) || activeSubject();
   const viewLabels = {
+    learn: 'Lernbereich',
     lectures: 'Vorlesungen & Folien',
     cheatsheet: 'Spickzettel',
     glossary: 'Glossar',
@@ -3318,6 +3334,12 @@ function renderHomeView() {
     : (dueCount > 0 ? `Heute fällig: ${dueCount} Karten` : 'Alles erledigt für heute');
   const nextStepHtml = (typeof LearningPath !== 'undefined' && typeof LearningPath.renderNextStepWidget === 'function')
     ? (LearningPath.renderNextStepWidget(activeSubject()?.id) || '')
+    : '';
+  const deepNextStepHtml = (typeof DeepLearningEngine !== 'undefined' && typeof DeepLearningEngine.renderDashboardNextStepHtml === 'function')
+    ? (DeepLearningEngine.renderDashboardNextStepHtml(activeSubject()?.id) || '')
+    : '';
+  const countdownHtml = (typeof CalendarStats !== 'undefined' && typeof CalendarStats.renderDashboardCountdownHtml === 'function')
+    ? (CalendarStats.renderDashboardCountdownHtml() || '')
     : '';
 
   root.innerHTML = `
@@ -3421,6 +3443,8 @@ function renderHomeView() {
           </div>
         </button>
       </div>
+      ${deepNextStepHtml}
+      ${countdownHtml}
       ${nextStepHtml}
 
       <!-- 3-Column Bento Grid -->
@@ -3477,6 +3501,13 @@ function renderHomeView() {
       </div>
     </div>
   `;
+
+  if (typeof SocialHub !== 'undefined' && typeof SocialHub.renderOnlineBar === 'function') {
+    SocialHub.renderOnlineBar();
+  }
+  if (typeof CloudSync !== 'undefined' && typeof CloudSync.renderStatusPill === 'function') {
+    CloudSync.renderStatusPill('cloud-sync-pill');
+  }
 }
 
 document.addEventListener('keydown', (e) => {
@@ -3497,8 +3528,18 @@ function onProfileActivated(profile) {
   if (typeof FlashcardsHub !== 'undefined' && FlashcardsHub.reloadFromProfile) {
     FlashcardsHub.reloadFromProfile();
   }
+  if (typeof DeepLearningEngine !== 'undefined' && DeepLearningEngine.reloadFromProfile) {
+    DeepLearningEngine.reloadFromProfile();
+  }
   if (typeof ProfileEngine !== 'undefined' && ProfileEngine.renderHeaderBadge) {
     ProfileEngine.renderHeaderBadge('header-profile-btn');
+  }
+  if (typeof SocialHub !== 'undefined') {
+    if (typeof SocialHub.onProfileActivated === 'function') SocialHub.onProfileActivated(profile);
+    else if (typeof SocialHub.init === 'function') SocialHub.init();
+  }
+  if (typeof CloudSync !== 'undefined' && typeof CloudSync.renderStatusPill === 'function') {
+    CloudSync.renderStatusPill('cloud-sync-pill');
   }
   updateHeaderNextEvent();
   updateGlobalBadges();
@@ -3508,6 +3549,9 @@ function onProfileActivated(profile) {
 window.addEventListener('DOMContentLoaded', () => {
   if (typeof ThemeEngine !== 'undefined' && ThemeEngine.init) {
     ThemeEngine.init();
+  }
+  if (typeof CloudSync !== 'undefined' && typeof CloudSync.renderStatusPill === 'function') {
+    CloudSync.renderStatusPill('cloud-sync-pill');
   }
   if (typeof ProfileEngine !== 'undefined' && ProfileEngine.init) {
     ProfileEngine.init(onProfileActivated);

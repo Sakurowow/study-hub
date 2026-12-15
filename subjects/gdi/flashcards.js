@@ -2549,5 +2549,275 @@ const GDI_FLASHCARDS = [
     "front": "Was ist der Unterschied zwischen > und >> sowie zwischen rm -r und rmdir in der Bash?",
     "back": "> überschreibt eine Datei (ohne Rückfrage), >> hängt an. rmdir löscht nur leere Verzeichnisse; rm -r löscht Verzeichnisse rekursiv samt Inhalt (ohne Papierkorb!).",
     "isCustom": false
+  },
+  {
+    "id": "fc-gdi-256",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computergrafik & Kompression",
+    "difficulty": "Mittel",
+    "front": "Wie berechnet sich der unkomprimierte Speicherbedarf eines 100×100-Bildes mit 256-Farben-Palette (je 8 Bit R, G, B, Alpha)?",
+    "back": "10.000 Pixel × 1 Byte (8-Bit-Index) + 256 × 4 Bytes (Palette = 1.024 B) = 11.024 Bytes.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-257",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computergrafik & Kompression",
+    "difficulty": "Schwer",
+    "front": "Wie viele Läufe/Bytes braucht einfache RLE ohne Escape-Byte (0x00 = 256) für ein 16×16-schwarzes Quadrat mittig auf 100×100 weiß?",
+    "back": "65 Läufe × 2 Bytes = 130 Bytes (4242 weiß = 17, 15×(16 schwarz + 84 weiß) = 30, 16 schwarz = 1, 4242 weiß = 17).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-258",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computergrafik & Kompression",
+    "difficulty": "Mittel",
+    "front": "Wie groß ist ein komplett schwarzes 100×100-Bild per RLE (0x00 = 256) vs. Worst-Case ohne gleiche Nachbarpixel?",
+    "back": "Komplett schwarz: 10.000 = 39×256 + 16 -> 40 Läufe = 80 Bytes. Worst-Case: 10.000 × 2 = 20.000 Bytes (Verdopplung!).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-259",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computergrafik & Kompression",
+    "difficulty": "Mittel",
+    "front": "Warum liefert `head -c 10000 /dev/urandom | gzip | wc -c` mehr als 10.000 Bytes?",
+    "back": "Zufallsdaten haben maximale Entropie (nicht komprimierbar) — durch gzip-Header und -Footer wird die Ausgabe sogar größer als 10.000 Bytes.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-260",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computergrafik & Kompression",
+    "difficulty": "Mittel",
+    "front": "Wie animiert man in reinem SVG (SMIL) ein blinzelndes Auge ohne JavaScript?",
+    "back": "Mit `<animate attributeName=\"ry\" values=\"15;15;0;15\" keyTimes=\"0;0.9;0.95;1\" dur=\"4s\" repeatCount=\"indefinite\"/>` auf der Pupille.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-261",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Zahlensysteme & Hexspeak",
+    "difficulty": "Mittel",
+    "front": "Was ergibt `0xC0DE00 / (0xFF + 0x01)` und `0x10000 - 0x4111`?",
+    "back": "`0xC0DE` (Division durch 0x100 = 256 verschiebt um 2 Hex-Stellen) und `0xBEEF` (Hexspeak!).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-262",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Zahlensysteme & Hexspeak",
+    "difficulty": "Mittel",
+    "front": "Was ist die Magic Number am Anfang jeder kompilierten Java-`.class`-Datei?",
+    "back": "`0xCAFEBABE` (4 Bytes Hexspeak-Header).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-263",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Zahlensysteme & Hexspeak",
+    "difficulty": "Mittel",
+    "front": "Was ergibt `0x6 · 0xA + 0x6` und `(0xF0)^2` im Hexadezimalsystem?",
+    "back": "`0x42` (6·10+6 = 66 = 4·16+2) und `0xE100` (15^2 = 225 = 0xE1, mal 16^2 = 0xE100).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-264",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Zahlensysteme & Hexspeak",
+    "difficulty": "Leicht",
+    "front": "Was ergibt `777_8 + 1_8` und `1234_8 · 2` im Oktalsystem?",
+    "back": "`1000_8` und `2470_8` (4·2 = 8 = 10_8 -> Übertrag 1, 3·2+1 = 7).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-265",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Hardware & CPU",
+    "difficulty": "Mittel",
+    "front": "Wie weit kommt Licht in der Zeit, die eine 2,4-GHz-CPU für die Summe von 11 Integern (1 Takt pro Addition) braucht?",
+    "back": "10 Additionen = 10 Takte -> `10 / (2,4·10^9) s ≈ 4,167 ns` -> `3·10^8 m/s · 4,167 ns = 1,25 m`.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-266",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Zahlensysteme & Kryptographie",
+    "difficulty": "Mittel",
+    "front": "Wie viele Dezimalstellen hat die RSA-Zahl `2^2048`?",
+    "back": "`⌊2048 · log10(2)⌋ + 1 = 617` Dezimalstellen (Speicherbedarf: 256 Bytes bzw. 2049 Bits für exakt `2^2048`).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-267",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Zahlensysteme & Kryptographie",
+    "difficulty": "Leicht",
+    "front": "Wie viele Bits hat maximal das Produkt zweier 1024-Bit-Zahlen?",
+    "back": "Maximal `1024 + 1024 = 2048` Bits.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-268",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computergrafik & Hardware",
+    "difficulty": "Mittel",
+    "front": "Wie viel Video-RAM braucht ein 1-Chip-Computer für `256 × 192` Pixel (4 Bit/Pixel) + 16-Farben-Palette aus `2^12` Farben?",
+    "back": "Palette: `16 × 12 Bit = 24 Bytes`; Pixel: `256 × 192 × 0,5 B = 24.576 Bytes (24 KiB)` -> Gesamt: `24.600 Bytes`.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-269",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computergrafik & Hardware",
+    "difficulty": "Schwer",
+    "front": "Wie kann ein Retro-Computer mit 16-Farben-Hardwarepalette dennoch mehr als 16 Farben gleichzeitig bei 50 Hz darstellen?",
+    "back": "Durch Raster-Interrupt (zeilenweises Umschalten der Palette während des Bildaufbaus) oder Temporal Dithering.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-270",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Computergrafik & Kompression",
+    "difficulty": "Leicht",
+    "front": "Welches Element erzeugt in SVG abgerundete Ecken bei einem Rechteck?",
+    "back": "Das Attribut `rx` (und optional `ry`) am `<rect>`-Element.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-271",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "UPN & Stack",
+    "difficulty": "Mittel",
+    "front": "Welchen Wert hat der UPN-Ausdruck `2 100 4 20 10 / * - +`?",
+    "back": "94 (`20/10 = 2 -> 4*2 = 8 -> 100-8 = 92 -> 2+92 = 94`).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-272",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "UPN & Stack",
+    "difficulty": "Mittel",
+    "front": "Wie lautet der Infix-Ausdruck `z + 1 / ((a+b)*(c+d))` in UPN?",
+    "back": "`z 1 a b + c d + * / +`",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-273",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Rekursion & Berechenbarkeit",
+    "difficulty": "Schwer",
+    "front": "Was passiert in Java beim Aufruf der Ackermann-Funktion `f(4, 2)`?",
+    "back": "Sofortiger `StackOverflowError` (und Integer-Überlauf), da `f(4,2) = 2^65536 - 3` (~19.729 Dezimalstellen) hyperexponentiell wächst.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-274",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Reguläre Ausdrücke",
+    "difficulty": "Mittel",
+    "front": "Welche Besonderheiten müssen bei einem technischen Regex für deutsche KFZ-Kennzeichen berücksichtigt werden?",
+    "back": "Umlaute (`ÄÖÜ`), Saison/H/E-Suffixe sowie Behörden-/Bund-Kürzel (`BD`, `BP`, `BW`, `THW`, `Y`, `X`) ohne regulären Mittelbuchstaben.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-275",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Kompression (LZW)",
+    "difficulty": "Mittel",
+    "front": "Wie viele 12-Bit-Codezeichen und welche Einsparung ergibt LZW für `Info1Info2Info3Info4abaabaaabaaaabaaabaaInformatik` (50 ASCII-Zeichen = 400 Bits)?",
+    "back": "30 12-Bit-Codezeichen = 360 Bits -> 10 % Einsparung.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-276",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "Kompression (Entropie)",
+    "difficulty": "Schwer",
+    "front": "Warum sinkt die Gesamteinsparung bei präfixfreier Entropie-Codierung von `\"Wettbewerbsstress\"` von 80,88 % (nur Daten: 52 statt 272 Bits) auf 39,71 %?",
+    "back": "Weil die Häufigkeits-/Codetabelle als Meta-Information (`7 × 16 Bit = 112 Bits`) mitgespeichert werden muss (`52 + 112 = 164 Bits`).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-277",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Original (Kompression & Grafik)",
+    "difficulty": "Leicht",
+    "front": "Was garantiert eine verlustfreie Komprimierung?",
+    "back": "Sie ermöglicht die identische Wiederherstellung der unkomprimierten Originaldatei.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-278",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Original (Kompression & Grafik)",
+    "difficulty": "Leicht",
+    "front": "Welche Farbe beschreibt der RGB-Wert `(FF, 00, FF)`?",
+    "back": "Magenta bzw. helles Purpur (Rot max + Blau max, Grün 0).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-279",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Original (Kompression & Grafik)",
+    "difficulty": "Mittel",
+    "front": "Wie lautet die RLE-Codierung (Anzahl, Byte) für ein komplett schwarzes `12 × 12`-Pixel-Bild (`00` = schwarz)?",
+    "back": "`90 00` (144 Pixel = `0x90`, Farbwert `00`).",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-280",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Original (Kompression & Grafik)",
+    "difficulty": "Mittel",
+    "front": "Welches Muster erzeugt die RLE-Folge `30 00 04 ff 08 00 04 ff 08 00 04 ff 08 00 04 ff 38 00` auf einem `12 × 12`-Raster?",
+    "back": "Ein `4 × 4` weißes Quadrat (16 weiße Pixel) in den Zeilen 5–8, Spalten 1–4 auf schwarzem Grund.",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-281",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Original (Kompression & Grafik)",
+    "difficulty": "Mittel",
+    "front": "Welches Wort ergibt die präfixfreie Bitfolge `101001100010000100010000001001` mit `s=1, i=01, m=001, a=0001, l=00001, b=00000`?",
+    "back": "`simsalabim`",
+    "isCustom": false
+  },
+  {
+    "id": "fc-gdi-282",
+    "subjectId": "gdi",
+    "subjectName": "Grundlagen der Informatik",
+    "topic": "EvaExam-Original (Kompression & Grafik)",
+    "difficulty": "Leicht",
+    "front": "Was passiert in SVG, wenn `<circle fill=\"yellow\"/>` vor `<path stroke=\"blue\"/>` steht?",
+    "back": "Es wird eine blaue Kurve vor einem gelben Kreis dargestellt (SVG zeichnet Elemente in Dokumentreihenfolge).",
+    "isCustom": false
   }
 ];

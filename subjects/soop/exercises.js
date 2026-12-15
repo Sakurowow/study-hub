@@ -1,19 +1,23 @@
 /* =========================================================================
-   SUBJECTS/SOOP/EXERCISES.JS — 208 ÜBUNGSAUFGABEN (INKL. MULTI-VALUE SCANNER)
+   SUBJECTS/SOOP/EXERCISES.JS — 220 ÜBUNGSAUFGABEN (INKL. MULTI-VALUE SCANNER)
    ========================================================================= */
 
 const EXERCISE_SECTIONS = [
-  { id: 'all', label: 'Alle (208)', icon: '📚' },
+  { id: 'all', label: 'Alle (220)', icon: '📚' },
   { id: 'testat1', label: 'Testat 1 (46)', icon: '1️⃣' },
   { id: 'testat2', label: 'Testat 2 (42)', icon: '2️⃣' },
   { id: 'testat3', label: 'Testat 3 (40)', icon: '3️⃣' },
   { id: 'testat4', label: 'Testat 4 (40)', icon: '4️⃣' },
-  { id: 'klausur', label: 'Klausur (40)', icon: '🎓' },
+  { id: 'klausur', label: 'Klausur (52)', icon: '🎓' },
 ];
 
 function toJavaLiteral(val) {
   if (Array.isArray(val)) {
     if (val.length > 0 && Array.isArray(val[0])) {
+      if (val[0].length > 0 && Array.isArray(val[0][0])) {
+        const inner3d = val.map(mat => '{' + mat.map(row => '{' + row.map(toJavaLiteral).join(', ') + '}').join(', ') + '}').join(', ');
+        return `new int[][][]{${inner3d}}`;
+      }
       const inner = val.map(row => '{' + row.map(toJavaLiteral).join(', ') + '}').join(', ');
       const elemType = typeof val[0][0] === 'string' ? (val[0][0].length === 1 ? 'char' : 'String')
         : (typeof val[0][0] === 'number' && !Number.isInteger(val[0][0]) ? 'double' : 'int');
@@ -85,10 +89,35 @@ function mkEx(section, idx, diff, className, methodName, retType, sig, title, de
   const solution = fmt(rawSolution);
   const resolvedStdin = opts.exampleStdin || (opts.mainTests && opts.mainTests[0] ? opts.mainTests[0].stdin : '') || formatArgsToStdin(tests && tests[0] ? tests[0].args : null);
 
+  const resolvedHints = Array.isArray(opts.hints) && opts.hints.length > 0
+    ? opts.hints
+    : [hint, `Achte auf die exakte Signatur (${sig}) und alle Randfälle.`];
+  const diffLevel = diff === 'Leicht' ? 1 : (diff === 'Schwer' ? 3 : 2);
+  const exType = opts.type || (opts.mode === 'main' || opts.mode === 'harness' ? 'code' : 'code');
+  const sourceRef = opts.sourceRef || (
+    section === 'testat1' ? 'Skript Kap. 02–03 · Übung 02–03' :
+    section === 'testat2' ? 'Skript Kap. 04–05 · Übung 04–05' :
+    section === 'testat3' ? 'Skript Kap. 06–07 · Übung 06–08' :
+    section === 'testat4' ? 'Skript Kap. 08 · Übung 09' :
+    'Probeklausur / Altklausur SOOP'
+  );
+  const examRelevance = opts.examRelevance || (section === 'klausur' || diff === 'Schwer' ? 'high' : (diff === 'Mittel' ? 'medium' : 'low'));
+  const workedSolution = opts.workedSolution || `1. Signatur & Datentypen prüfen: ${sig}\n2. Kernlogik implementieren:\n${body ? body.trim() : '// Siehe Musterlösung'}\n3. Randfälle (0, negative Werte, leere Arrays/Strings) testen.`;
+  const commonMistakes = Array.isArray(opts.commonMistakes) && opts.commonMistakes.length > 0
+    ? opts.commonMistakes
+    : [
+        retType === 'double' ? 'Ganzzahldivision (int / int) statt Gleitkommadivision (double).' : 'Rückgabetyp oder Methodenname weicht von der Vorgabe ab.',
+        'Randfälle (leeres Array, null, Grenzwerte <= vs. <) nicht abgedeckt.'
+      ];
+
   return {
     id: `ex-${section}-${idx}`,
     section,
     difficulty: diff,
+    difficultyLevel: diffLevel,
+    sourceRef,
+    examRelevance,
+    type: exType,
     className,
     methodName,
     returnType: retType,
@@ -96,7 +125,10 @@ function mkEx(section, idx, diff, className, methodName, retType, sig, title, de
     title,
     description: desc,
     mainRequirement: opts.mainReq || `Implementiere ${methodName}(...) exakt nach Signatur. Du kannst deine Methode in main() testen.`,
-    hint,
+    hint: resolvedHints[0],
+    hints: resolvedHints,
+    workedSolution,
+    commonMistakes,
     exampleStdin: resolvedStdin,
     template,
     solution,
@@ -526,6 +558,178 @@ function buildAll200Exercises() {
     }
   }
 
+  const extraExamTasks = [
+    {
+      diff: 'Schwer', cls: 'ReiseVerwaltung', method: 'gesamtPreis', ret: 'double', sig: 'class ReiseVerwaltung (Reise, Bahnreise, Flugreise)',
+      title: 'Polymorphie & späte Bindung: Reise-Hierarchie (VL OOP)',
+      desc: 'Gegeben ist Reise(double grundpreis) mit preis() -> grundpreis. Leite Bahnreise (20% Rabatt: 0.8 * grundpreis) und Flugreise (mit zuschlag -> grundpreis + zuschlag) ab. Implementiere in ReiseVerwaltung die Methode gesamtPreis(Reise[] reisen), die polymorph alle Preise summiert.',
+      provided: `class Reise {\n    protected double grundpreis;\n    public Reise(double grundpreis) { this.grundpreis = grundpreis; }\n    public double preis() { return this.grundpreis; }\n}`,
+      tpl: `public class ReiseVerwaltung {\n    public static double gesamtPreis(Reise[] reisen) {\n        return 0.0;\n    }\n}\n\nclass Bahnreise extends Reise {\n    public Bahnreise(double grundpreis) { super(grundpreis); }\n    public double preis() { return 0.0; }\n}\n\nclass Flugreise extends Reise {\n    private double zuschlag;\n    public Flugreise(double grundpreis, double zuschlag) { super(grundpreis); this.zuschlag = zuschlag; }\n    public double preis() { return 0.0; }\n}`,
+      sol: `public class ReiseVerwaltung {\n    public static double gesamtPreis(Reise[] reisen) {\n        double sum = 0.0;\n        for (int i = 0; i < reisen.length; i++) {\n            if (reisen[i] != null) sum += reisen[i].preis();\n        }\n        return sum;\n    }\n}\n\nclass Bahnreise extends Reise {\n    public Bahnreise(double grundpreis) { super(grundpreis); }\n    public double preis() { return this.grundpreis * 0.8; }\n}\n\nclass Flugreise extends Reise {\n    private double zuschlag;\n    public Flugreise(double grundpreis, double zuschlag) { super(grundpreis); this.zuschlag = zuschlag; }\n    public double preis() { return this.grundpreis + this.zuschlag; }\n}`,
+      ht: [
+        { name: 'Bahnreise(100) + Flugreise(200, 50) + Reise(40) = 370.0', fn: c => Math.abs(c.ReiseVerwaltung.gesamtPreis([new c.Bahnreise(100), new c.Flugreise(200, 50), new c.Reise(40)]) - 370.0) < 0.01 },
+        { name: 'null-Einträge im Array werden sicher übersprungen', fn: c => Math.abs(c.ReiseVerwaltung.gesamtPreis([new c.Bahnreise(50), null]) - 40.0) < 0.01 }
+      ],
+      sourceRef: 'VL OOP · java-quellcode-soop-vorlesung/vl/oop/reise/Reise.java',
+      hints: ['Rufe super(grundpreis) im Konstruktor der Unterklassen auf.', 'Durch späte Bindung ruft reisen[i].preis() automatisch die überschriebene Methode des dynamischen Typs auf.', 'Prüfe reisen[i] != null vor dem Methodenaufruf.'],
+      commonMistakes: ['instanceof-Kaskaden statt Polymorphie (späte Bindung) verwenden.', 'NullPointerException bei null-Elementen im Reise[]-Array.'],
+      tags: ['Klausur', 'OOP', 'Vererbung', 'Polymorphie', 'Späte Bindung']
+    },
+    {
+      diff: 'Schwer', cls: 'KoerperRechner', method: 'gesamtVolumen', ret: 'double', sig: 'class KoerperRechner (Koerper, Kugel, Wuerfel)',
+      title: 'OOP & Vererbung: Körper, Kugel & Würfel (Übung 09)',
+      desc: 'Gegeben ist die Basisklasse Koerper mit double volumen() { return 0.0; }. Implementiere Kugel(double radius) mit V = (4.0 / 3.0) * Math.PI * r^3, Wuerfel(double laenge) mit V = laenge^3 sowie KoerperRechner.gesamtVolumen(Koerper[] arr).',
+      provided: `class Koerper {\n    public double volumen() { return 0.0; }\n}`,
+      tpl: `public class KoerperRechner {\n    public static double gesamtVolumen(Koerper[] arr) {\n        return 0.0;\n    }\n}\n\nclass Kugel extends Koerper {\n    private double radius;\n    public Kugel(double radius) { this.radius = radius; }\n    public double volumen() { return 0.0; }\n}\n\nclass Wuerfel extends Koerper {\n    private double laenge;\n    public Wuerfel(double laenge) { this.laenge = laenge; }\n    public double volumen() { return 0.0; }\n}`,
+      sol: `public class KoerperRechner {\n    public static double gesamtVolumen(Koerper[] arr) {\n        double sum = 0.0;\n        for (int i = 0; i < arr.length; i++) {\n            if (arr[i] != null) sum += arr[i].volumen();\n        }\n        return sum;\n    }\n}\n\nclass Kugel extends Koerper {\n    private double radius;\n    public Kugel(double radius) { this.radius = radius; }\n    public double volumen() { return (4.0 / 3.0) * Math.PI * this.radius * this.radius * this.radius; }\n}\n\nclass Wuerfel extends Koerper {\n    private double laenge;\n    public Wuerfel(double laenge) { this.laenge = laenge; }\n    public double volumen() { return this.laenge * this.laenge * this.laenge; }\n}`,
+      ht: [
+        { name: 'Wuerfel(2) + Kugel(1) = 8 + (4/3)*PI', fn: c => Math.abs(c.KoerperRechner.gesamtVolumen([new c.Wuerfel(2), new c.Kugel(1)]) - (8 + (4.0 / 3.0) * Math.PI)) < 0.01 },
+        { name: 'Beide erben von Koerper', fn: c => (new c.Kugel(1) instanceof c.Koerper) && (new c.Wuerfel(2) instanceof c.Koerper) }
+      ],
+      sourceRef: 'Übung 09 · Aufgaben 3–5 (Koerper, Kugel, Wuerfel)',
+      hints: ['Achte bei der Kugel auf 4.0 / 3.0 statt 4 / 3 (Integer-Division ergäbe 1!).', 'Nutze arr[i].volumen() für späte Bindung.'],
+      commonMistakes: ['4 / 3 * Math.PI ergibt 1 * Math.PI statt 4.18879!', 'Kugel oder Wuerfel vergessen extends Koerper.'],
+      tags: ['Klausur', 'OOP', 'Vererbung', 'Polymorphie', 'Späte Bindung']
+    },
+    {
+      diff: 'Mittel', cls: 'Bruch', method: 'Bruch', ret: 'void', sig: 'class Bruch (addiere, kuerze, wert, toString)',
+      title: 'OOP: Klasse Bruch mit ggT-Kürzung (Übung 09 A1)',
+      desc: 'Implementiere die Klasse Bruch(int zaehler, int nenner) mit wert() (double), kuerze() (mittels privatem Euklidischem ggT), addiere(Bruch b) (verändert this und kürzt!) und toString() ("z / n").',
+      tpl: `public class Bruch {\n    private int zaehler;\n    private int nenner;\n    public Bruch(int zaehler, int nenner) { this.zaehler = zaehler; this.nenner = nenner; }\n    public double wert() { return 0.0; }\n    public void kuerze() {}\n    public void addiere(Bruch b) {}\n    public String toString() { return this.zaehler + " / " + this.nenner; }\n}`,
+      sol: `public class Bruch {\n    private int zaehler;\n    private int nenner;\n    public Bruch(int zaehler, int nenner) { this.zaehler = zaehler; this.nenner = nenner; }\n    public double wert() { return (double) this.zaehler / this.nenner; }\n    private int ggt(int a, int b) {\n        a = Math.abs(a); b = Math.abs(b);\n        while (b != 0) { int t = a % b; a = b; b = t; }\n        return a == 0 ? 1 : a;\n    }\n    public void kuerze() {\n        int g = ggt(this.zaehler, this.nenner);\n        this.zaehler /= g;\n        this.nenner /= g;\n    }\n    public void addiere(Bruch b) {\n        this.zaehler = this.zaehler * b.nenner + b.zaehler * this.nenner;\n        this.nenner = this.nenner * b.nenner;\n        kuerze();\n    }\n    public String toString() { return this.zaehler + " / " + this.nenner; }\n}`,
+      ht: [
+        { name: '1/3 + 1/6 = 1/2 (gekürzt!)', fn: c => { const a = new c.Bruch(1, 3); a.addiere(new c.Bruch(1, 6)); return a.toString() === '1 / 2' && Math.abs(a.wert() - 0.5) < 0.001; } },
+        { name: '2/4 gekürzt -> 1 / 2', fn: c => { const b = new c.Bruch(2, 4); b.kuerze(); return b.toString() === '1 / 2'; } }
+      ],
+      sourceRef: 'Übung 09 · Aufgabe 1 (Bruch)',
+      hints: ['In wert() unbedingt (double) this.zaehler / this.nenner casten.', 'Addition: z = z1*n2 + z2*n1, n = n1*n2, danach kuerze() aufrufen.'],
+      commonMistakes: ['Ganzzahldivision in wert() liefert 0.0 für 1/2.', 'kuerze() nach addiere() vergessen.'],
+      tags: ['Klausur', 'OOP', 'Methoden', 'Mathe & Zahlen']
+    },
+    {
+      diff: 'Leicht', cls: 'KlausurAufg44', method: 'harmonischeReihe', ret: 'double', sig: 'public static double harmonischeReihe(int n)',
+      title: 'Rekursion: Harmonische Reihe 1 + 1/2 + ... + 1/n (Ü08 A2)',
+      desc: 'Berechne rekursiv m(n) = 1 + 1/2 + 1/3 + ... + 1/n für n >= 1 (für n <= 0 gib 0.0 zurück). Runde das Ergebnis nicht, aber achte auf Gleitkommadivision 1.0 / n!',
+      body: 'if (n <= 0) return 0.0;\n        if (n == 1) return 1.0;\n        return harmonischeReihe(n - 1) + 1.0 / n;',
+      tests: [[1, 1.0], [2, 1.5], [4, 2.0833333]],
+      sourceRef: 'Übung 08 · Aufgabe 2 (Rekursive Reihe)',
+      hints: ['Basisfall: n == 1 liefert 1.0.', 'Rekursionsschritt: harmonischeReihe(n - 1) + 1.0 / n.'],
+      commonMistakes: ['1 / n statt 1.0 / n ergibt 0 durch Integer-Division!', 'Basisfall n <= 0 fehlt -> StackOverflowError.'],
+      tags: ['Klausur', 'Rekursion', 'Mathe & Zahlen']
+    },
+    {
+      diff: 'Mittel', cls: 'KlausurAufg45', method: 'reiheBruch', ret: 'double', sig: 'public static double reiheBruch(int i)',
+      title: 'Rekursion: Reihe 1/2 + 2/3 + ... + i/(i+1) (Ü08 A3)',
+      desc: 'Berechne rekursiv m(i) = 1/2 + 2/3 + ... + i/(i+1) für i >= 1 (für i <= 0 gib 0.0 zurück).',
+      body: 'if (i <= 0) return 0.0;\n        return reiheBruch(i - 1) + (double) i / (i + 1);',
+      tests: [[1, 0.5], [2, 1.1666666], [3, 1.9166666]],
+      sourceRef: 'Übung 08 · Aufgabe 3 (Rekursive Reihe)',
+      hints: ['Basisfall: i <= 0 liefert 0.0.', 'Rekursionsschritt: reiheBruch(i - 1) + (double) i / (i + 1).'],
+      commonMistakes: ['i / (i + 1) ohne (double)-Cast ergibt immer 0!'],
+      tags: ['Klausur', 'Rekursion', 'Mathe & Zahlen']
+    },
+    {
+      diff: 'Mittel', cls: 'KlausurAufg46', method: 'collatzSchritte', ret: 'int', sig: 'public static int collatzSchritte(int n)',
+      title: 'Rekursion: Collatz-Schritte bis 1 (Skript 01 & 07)',
+      desc: 'Berechne rekursiv die Anzahl Schritte der Collatz-Folge bis n == 1: Ist n gerade, halbiere (n / 2); ist n ungerade, berechne 3 * n + 1. Für n <= 1 gib 0 zurück.',
+      body: 'if (n <= 1) return 0;\n        if (n % 2 == 0) return 1 + collatzSchritte(n / 2);\n        return 1 + collatzSchritte(3 * n + 1);',
+      tests: [[1, 0], [6, 8], [27, 111]],
+      sourceRef: 'Skript Kap. 01 (Collatz.java) · Kap. 07 Rekursion',
+      hints: ['Basisfall: n <= 1 -> 0 Schritte.', 'Sonst 1 + collatzSchritte(naechstesN).'],
+      commonMistakes: ['+ 1 im rekursiven Rückgabewert vergessen.', 'Endlosschleife bei n <= 0 nicht abgefangen.'],
+      tags: ['Klausur', 'Rekursion', 'Mathe & Zahlen']
+    },
+    {
+      diff: 'Mittel', cls: 'Buch', method: 'Buch', ret: 'void', sig: 'class Buch (setJahr mit IllegalArgumentException)',
+      title: 'Exceptions: Buch-Validierung mit throw (VL Exceptions)',
+      desc: 'In Anlehnung an Buch.java aus der Vorlesung: Implementiere setJahr(int jahr). Wenn jahr <= 1452 (vor dem Buchdruck), wirf eine IllegalArgumentException("Ungueltiges Jahr"); sonst speichere this.jahr = jahr. getJahr() liefert jahr.',
+      tpl: `public class Buch {\n    private int jahr;\n    public void setJahr(int jahr) {\n        // Bei jahr <= 1452 IllegalArgumentException werfen\n    }\n    public int getJahr() { return this.jahr; }\n}`,
+      sol: `public class Buch {\n    private int jahr;\n    public void setJahr(int jahr) {\n        if (jahr <= 1452) {\n            throw new IllegalArgumentException("Ungueltiges Jahr: " + jahr);\n        }\n        this.jahr = jahr;\n    }\n    public int getJahr() { return this.jahr; }\n}`,
+      ht: [
+        { name: 'setJahr(2024) setzt jahr auf 2024', fn: c => { const b = new c.Buch(); b.setJahr(2024); return b.getJahr() === 2024; } },
+        { name: 'setJahr(1400) wirft IllegalArgumentException', fn: c => { const b = new c.Buch(); try { b.setJahr(1400); return false; } catch (e) { return e.name === 'IllegalArgumentException' || String(e).includes('Ungueltiges'); } } }
+      ],
+      sourceRef: 'VL 12 · vl/exception/Buch.java & UngueltigesJahrException.java',
+      hints: ['Nutze throw new IllegalArgumentException("..."); für ungültige Eingaben.', 'Vergleiche mit <= 1452 (1452 selbst ist auch ungültig).'],
+      commonMistakes: ['Exception nur erzeugt (new ...) statt mit throw geworfen.', 'boolean zurückgegeben statt Exception geworfen.'],
+      tags: ['Klausur', 'OOP', 'Exceptions']
+    },
+    {
+      diff: 'Leicht', cls: 'KlausurAufg48', method: 'parseOderDefault', ret: 'int', sig: 'public static int parseOderDefault(String s, int fallback)',
+      title: 'Exceptions: Sicheres Integer.parseInt mit try-catch',
+      desc: 'Wandle den String s mittels Integer.parseInt(s) in ein int um. Tritt beim Parsen eine Exception auf (z. B. NumberFormatException bei "abc" oder null), fange sie mit try-catch ab und gib fallback zurück.',
+      body: 'try {\n            return Integer.parseInt(s);\n        } catch (Exception e) {\n            return fallback;\n        }',
+      tests: [['42', -1, 42], ['abc', -1, -1], ['-7', 0, -7]],
+      sourceRef: 'VL 12 · vl12-exceptions.pdf (try-catch)',
+      hints: ['Packe Integer.parseInt(s) in einen try-Block.', 'Gib im catch-Block fallback zurück.'],
+      commonMistakes: ['Exception nicht abgefangen -> Programmabsturz bei "abc".'],
+      tags: ['Klausur', 'Exceptions', 'Strings']
+    },
+    {
+      diff: 'Mittel', cls: 'KlausurAufg49', method: 'teileSicher', ret: 'double', sig: 'public static double teileSicher(int a, int b)',
+      title: 'Exceptions: Sichere Division (throw IllegalArgumentException)',
+      desc: 'Berechne den exakten Quotienten (double) a / b. Falls b == 0 ist, wirf eine IllegalArgumentException("Division durch 0").',
+      body: 'if (b == 0) {\n            throw new IllegalArgumentException("Division durch 0");\n        }\n        return (double) a / b;',
+      tests: [[10, 4, 2.5], [9, 3, 3.0]],
+      sourceRef: 'VL 12 · vl12-exceptions.pdf (throw)',
+      hints: ['Prüfe if (b == 0) vor der Division.', 'Caste (double) a / b für exakte Nachkommastellen.'],
+      commonMistakes: ['a / b ohne (double)-Cast liefert Ganzzahlergebnis.', 'Bei b == 0 wird Infinity statt Exception geliefert.'],
+      tags: ['Klausur', 'Exceptions', 'Mathe & Zahlen']
+    },
+    {
+      diff: 'Leicht', cls: 'KlausurAufg50', method: 'notenDurchschnittFix', ret: 'double', sig: 'public static double notenDurchschnittFix(int[] noten)',
+      title: 'Debugger-Fix: Notenrechner Integer-Division (Praktikum)',
+      desc: 'Aus Praktikum Debugger Aufgabe 1: Der fehlerhafte Code berechnete double schnitt = summe / anzahl; und lieferte bei {1, 2, 3, 4} fälschlich 2.0 statt 2.5. Implementiere die korrigierte Berechnung für beliebige int[] noten (bei leerem Array 0.0).',
+      body: 'if (noten == null || noten.length == 0) return 0.0;\n        int summe = 0;\n        for (int i = 0; i < noten.length; i++) summe += noten[i];\n        return (double) summe / noten.length;',
+      tests: [[[1, 2, 3, 4], 2.5], [[1, 2, 2], 1.6666666], [[], 0.0]],
+      sourceRef: 'Praktikum Debugger · Aufgabe-1-Notenrechner.md',
+      hints: ['Zuerst int summe aufsummieren.', 'Erst beim Teilen (double) summe / noten.length casten — nicht (double)(summe / noten.length)!'],
+      commonMistakes: ['(double)(summe / anzahl) castet zu spät, nachdem Nachkommastellen schon abgeschnitten wurden!'],
+      tags: ['Klausur', 'Debugger', 'Arrays', 'Mathe & Zahlen']
+    },
+    {
+      diff: 'Mittel', cls: 'KlausurAufg51', method: 'summeGeradeBisInkl', ret: 'int', sig: 'public static int summeGeradeBisInkl(int bis)',
+      title: 'Debugger-Fix: Off-by-one Schleifengrenze (Praktikum)',
+      desc: 'Aus Praktikum Debugger Aufgabe 2: summeGerade(10) lieferte 20 statt 30, weil die Schleife i < bis statt i <= bis prüfte. Implementiere die korrigierte Summe aller geraden Zahlen von 1 bis einschließlich bis.',
+      body: 'int summe = 0;\n        for (int i = 1; i <= bis; i++) {\n            if (i % 2 == 0) summe += i;\n        }\n        return summe;',
+      tests: [[10, 30], [4, 6], [1, 0]],
+      sourceRef: 'Praktikum Debugger · Aufgabe-2-Fehlersuche.md',
+      hints: ['Nutze i <= bis statt i < bis, damit bis selbst mitgeprüft wird.', 'Prüfe i % 2 == 0.'],
+      commonMistakes: ['Off-by-one-Fehler: i < bis vergisst die obere Grenze 10.'],
+      tags: ['Klausur', 'Debugger', 'Schleifen']
+    },
+    {
+      diff: 'Schwer', cls: 'KlausurAufg52', method: 'zaehleSymbolUebergaenge', ret: 'int', sig: 'public static int zaehleSymbolUebergaenge(int[][][] gameboard, int symbol)',
+      title: 'Praktikum II (Adventure-Game): 3D-Array Übergänge zählen',
+      desc: 'Im Adventure-Game (Praktikum II) hat gameboard n+1 Zeilen und n Spalten. Die Zeilen 0..n-1 enthalten Übergänge gameboard[von][nach] als int[] von Symbol-Indizes (0=Alien..6=Kristall). Zeile n (letzte Zeile) kodiert Start/Endzustände und darf NICHT als Übergang gezählt werden! Zähle, wie oft symbol auf allen Übergängen vorkommt.',
+      body: 'int count = 0;\n        for (int von = 0; von < gameboard.length - 1; von++) {\n            for (int nach = 0; nach < gameboard[von].length; nach++) {\n                for (int k = 0; k < gameboard[von][nach].length; k++) {\n                    if (gameboard[von][nach][k] == symbol) count++;\n                }\n            }\n        }\n        return count;',
+      tests: [
+        [[[[], [0], []], [[], [], [2, 0]], [[1], [], []], [[1], [0], [2]]], 0, 2],
+        [[[[], [0], []], [[], [], [2]], [[1], [], []], [[1], [0], [2]]], 2, 1]
+      ],
+      sourceRef: 'Praktikum II · Adventure-Game (gameAFS_praII 3D-Array)',
+      hints: ['Die letzte Zeile gameboard[gameboard.length - 1] enthält Zustands-Marker ({1}=Start, {2}=Ende) — Schleife nur bis gameboard.length - 1!', 'Drei verschachtelte Schleifen: von, nach, k.'],
+      commonMistakes: ['Letzte Zeile versehentlich mitgezählt -> Start/End-Marker {1}/{0}/{2} verfälschen das Ergebnis!', 'Zustand 1..n (Folien) mit Index 0..n-1 verwechselt.'],
+      tags: ['Klausur', 'Adventure-Game', '2D-Arrays', 'Arrays', 'Schleifen']
+    }
+  ];
+
+  extraExamTasks.forEach((t, idx) => {
+    const exNum = 41 + idx;
+    if (t.ht) {
+      list.push(mkEx('klausur', exNum, t.diff, t.cls, t.method, t.ret, t.sig, t.title, t.desc, t.hints[0], '', [], {
+        mode: 'harness', template: t.tpl, solution: t.sol, harnessTests: t.ht, providedCode: t.provided || '',
+        sourceRef: t.sourceRef, examRelevance: 'high', hints: t.hints, commonMistakes: t.commonMistakes, tags: t.tags
+      }));
+    } else {
+      const tests = t.tests.map((row, ti) => ({ args: row.slice(0, -1), expected: row[row.length - 1], visible: ti < 2 }));
+      list.push(mkEx('klausur', exNum, t.diff, t.cls, t.method, t.ret, t.sig, t.title, t.desc, t.hints[0], `        ${t.body}`, tests, {
+        imports: 'import java.util.Arrays;',
+        sourceRef: t.sourceRef, examRelevance: 'high', hints: t.hints, commonMistakes: t.commonMistakes, tags: t.tags
+      }));
+    }
+  });
+
   return list;
 }
 
@@ -551,13 +755,58 @@ function computeSoopTags(ex) {
   if (/scanner|system\.in/.test(hay)) tags.add('Scanner');
   if (/if\s*\(|fallunterscheidung|intervall|rabatt|steuer|porto|maut|tarif/.test(hay)) tags.add('if/else');
   if (/switch\s*\(/.test(hay)) tags.add('switch');
-  if (/rekursiv|rekursion|fibonacci/.test(hay)) tags.add('Rekursion');
-  if (ex.mode === 'harness' || /\bclass\b/.test(ex.signature || '') || /konto|bank|produkt|figur|mitarbeiter|manager|warenkorb|bruch|punkt|kugel|wuerfel/.test(hay)) tags.add('OOP');
+  if (/rekursiv|rekursion|fibonacci|collatz|harmonisch/.test(hay)) tags.add('Rekursion');
+  if (/exception|illegalargument|try|catch|throw/.test(hay)) tags.add('Exceptions');
+  if (/debugger|notenrechner|off-by-one/.test(hay)) tags.add('Debugger');
+  if (/adventure|gameboard|gameafs/.test(hay)) tags.add('Adventure-Game');
+  if (ex.mode === 'harness' || /\bclass\b/.test(ex.signature || '') || /konto|bank|produkt|figur|mitarbeiter|manager|warenkorb|bruch|punkt|kugel|wuerfel|reise|buch/.test(hay)) tags.add('OOP');
   if (/extends|vererb|super\(/.test(hay)) { tags.add('Vererbung'); tags.add('OOP'); }
-  if (/polymorph|koerper|figur/.test(hay)) { tags.add('Polymorphie'); tags.add('OOP'); }
+  if (/polymorph|koerper|figur|späte bindung|reise/.test(hay)) { tags.add('Polymorphie'); tags.add('OOP'); }
   if (/ziffer|quersumme|prim|teiler|faktor|prozent|zins|pi|math\.|berechne|abstand|flaeche|volumen/.test(hay)) tags.add('Mathe & Zahlen');
   if (ex.tags && Array.isArray(ex.tags)) ex.tags.forEach(t => tags.add(t));
   return Array.from(tags);
 }
 
-EXERCISES.forEach(ex => { ex.tags = computeSoopTags(ex); });
+const SOOP_SOURCE_OVERRIDES = {
+  'ex-testat1-1': { sourceRef: 'Übung 02 · Aufgabe 1 (Rechteck)', examRelevance: 'medium' },
+  'ex-testat1-2': { sourceRef: 'Übung 02 · Aufgabe 1 (Rechteck)', examRelevance: 'medium' },
+  'ex-testat1-7': { sourceRef: 'Miniprojekt 1 · Kugelvolumen', examRelevance: 'medium' },
+  'ex-testat1-20': { sourceRef: 'Testat 1 (WS26/27) · BMI-Einstufung', examRelevance: 'high' },
+  'ex-testat1-23': { sourceRef: 'SOOP Klausur 2025 · Aufgabe 1 (Wetter)', examRelevance: 'high' },
+  'ex-testat1-24': { sourceRef: 'Probeklausur (Richter) · Aufgabe 1 (Klausurnoten)', examRelevance: 'high' },
+  'ex-testat1-32': { sourceRef: 'SOOP Klausur 2024 · Aufgabe 1 (LKW-Maut)', examRelevance: 'high' },
+  'ex-testat1-33': { sourceRef: 'Übung 03 · Sortieren ohne Array', examRelevance: 'medium' },
+  'ex-testat2-10': { sourceRef: 'Miniprojekt 2 · Dynamische Zahlenpyramide', examRelevance: 'high' },
+  'ex-testat2-16': { sourceRef: 'Miniprojekt 2 · Mittlere Ziffernsumme', examRelevance: 'medium' },
+  'ex-testat3-14': { sourceRef: 'Probeklausur (Richter) · Aufgabe 2 (ArrayDelete)', examRelevance: 'high' },
+  'ex-testat3-17': { sourceRef: 'Übung 06 · Quadratzahlen filtern', examRelevance: 'medium' },
+  'ex-testat3-18': { sourceRef: 'Übung 07 · Aufgabe 3 (filtereMehrfache)', examRelevance: 'high' },
+  'ex-testat3-29': { sourceRef: 'SOOP Klausur 2025 · 2D-Max-Position', examRelevance: 'high' },
+  'ex-testat3-35': { sourceRef: 'Übung 08 · Aufgabe 4 (Fibonacci)', examRelevance: 'high' },
+  'ex-testat3-36': { sourceRef: 'Übung 08 · Aufgabe 5 (Quersumme rekursiv)', examRelevance: 'high' },
+  'ex-testat3-37': { sourceRef: 'Übung 08 · Aufgabe 6 (String reverse rekursiv)', examRelevance: 'high' },
+  'ex-testat3-40': { sourceRef: 'Übung 08 · Aufgabe 1 (f(n) = f(n-1)+2n-1)', examRelevance: 'high' },
+  'ex-testat4-5': { sourceRef: 'SOOP Klausur 2024 · Parkhaus OOP', examRelevance: 'high' },
+  'ex-testat4-6': { sourceRef: 'Probeklausur (Richter) · Aufgabe 4g (Guthabenkonto)', examRelevance: 'high' },
+  'ex-testat4-7': { sourceRef: 'Übung 09 · Quadrat extends Rechteck', examRelevance: 'high' },
+  'ex-testat4-8': { sourceRef: 'SOOP Klausur 2024/2025 · Figuren Polymorphie', examRelevance: 'high' },
+  'ex-klausur-1': { sourceRef: 'Probeklausur (Richter) · Aufgabe 1 (Klausurnoten)', examRelevance: 'high' },
+  'ex-klausur-2': { sourceRef: 'SOOP Klausur 2025 · Aufgabe 1 (Wetter)', examRelevance: 'high' },
+  'ex-klausur-3': { sourceRef: 'SOOP Klausur 2024 · Aufgabe 1 (LKW-Maut)', examRelevance: 'high' },
+  'ex-klausur-4': { sourceRef: 'Probeklausur (Richter) · Aufgabe 2 (ArrayDelete)', examRelevance: 'high' },
+  'ex-klausur-5': { sourceRef: 'SOOP Klausur 2025 · Aufgabe 2 (Split-Paare)', examRelevance: 'high' },
+  'ex-klausur-6': { sourceRef: 'SOOP Klausur 2024 · Aufgabe 2a (Gesamtanstieg)', examRelevance: 'high' },
+  'ex-klausur-7': { sourceRef: 'SOOP Klausur 2024 · Aufgabe 2b (Bergspitzen)', examRelevance: 'high' },
+  'ex-klausur-8': { sourceRef: 'SOOP Klausur 2024 · Aufgabe 2c (Steilster Anstieg)', examRelevance: 'high' },
+  'ex-klausur-9': { sourceRef: 'SOOP Klausur 2024 · Bonus (2D-Schneckenhaus)', examRelevance: 'high' },
+  'ex-klausur-10': { sourceRef: 'SOOP Klausur 2025 · Bonus (Pyramiden-Pfad)', examRelevance: 'high' },
+};
+
+EXERCISES.forEach(ex => {
+  const ov = SOOP_SOURCE_OVERRIDES[ex.id];
+  if (ov) {
+    if (ov.sourceRef) ex.sourceRef = ov.sourceRef;
+    if (ov.examRelevance) ex.examRelevance = ov.examRelevance;
+  }
+  ex.tags = computeSoopTags(ex);
+});

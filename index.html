@@ -7,6 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
@@ -262,8 +264,12 @@
       background-color: #141024 !important;
       border-right: 1px solid var(--border) !important;
     }
+    #online-bar.hidden {
+      display: none !important;
+    }
   </style>
   <link rel="stylesheet" href="core/themes.css?v=40" />
+  <link rel="stylesheet" href="core/v2-polish.css?v=1" />
 </head>
 <body class="text-ide-text font-sans antialiased min-h-screen flex flex-col selection:bg-ide-purple/35 selection:text-white pb-16 md:pb-0">
 
@@ -312,6 +318,7 @@
           </svg>
           <span class="hidden lg:inline">Erklärmodus (Strg)</span>
         </button>
+        <div id="cloud-sync-pill" class="hidden sm:flex items-center shrink-0"></div>
         <button id="btn-theme-toggle" type="button" onclick="ThemeEngine.openPicker()" title="Theme & Farben anpassen" aria-label="Farbschema wechseln"
           class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-ide-elevated hover:bg-ide-hover text-ide-text border border-ide-border transition inline-flex items-center gap-1.5 shrink-0">
           <span data-theme-dot class="w-2.5 h-2.5 rounded-full shrink-0" style="background: linear-gradient(135deg, #FF7A59 0%, #FF4FA0 55%, #8A4FFF 100%);"></span>
@@ -353,6 +360,12 @@
             </svg>
             <span>Start</span>
           </button>
+          <button id="nav-learn" onclick="switchMainView('learn')" class="nav-btn">
+            <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+            <span>Lernbereich</span>
+          </button>
           <button id="nav-flashcards" onclick="switchMainView('flashcards')" class="nav-btn">
             <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2" y="6" width="16" height="12" rx="2"/><path d="M6 10h8"/><path d="M6 14h5"/><path d="M18 8h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2"/>
@@ -377,6 +390,13 @@
             </svg>
             <span>EvaExam</span>
           </button>
+          <button id="nav-community" onclick="switchMainView('community')" class="nav-btn">
+            <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span class="truncate">Community &amp; Chat</span>
+            <span id="nav-community-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-ide-red text-white leading-none">0</span>
+          </button>
         </nav>
       </div>
 
@@ -400,6 +420,9 @@
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 min-w-0">
+
+      <!-- Live Presence Strip (populated by SocialHub) -->
+      <div id="online-bar" class="hidden mb-4"></div>
 
       <!-- Clean Breadcrumb + Quick-Dropdown Bar (populated by app.js) -->
       <div id="workspace-breadcrumb-bar" class="hidden mb-5 flex flex-wrap items-center gap-2 text-xs"></div>
@@ -719,10 +742,6 @@
 
       <!-- VIEW 7: WORKSPACE (CODE IDE + EVA EXAM / THEORY QUIZ — MOBILE/SPLIT-SCREEN READY) -->
       <section id="view-workspace" class="hidden space-y-4">
-      </section>
-      <section id="view-evaexam" class="hidden space-y-5">
-        <div id="evaexam-root"></div>
-      </section>
         <div class="rounded-2xl bg-ide-surface border border-ide-border p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <button onclick="exitWorkspace()" class="px-3 py-1.5 rounded-xl bg-ide-hover hover:bg-ide-border text-xs font-semibold text-ide-text border border-ide-border transition shrink-0">← Zurück</button>
@@ -930,6 +949,20 @@
           </div>
         </div>
         <div id="ws-group-notes" class="mt-2"></div>
+      </section>
+
+      <section id="view-evaexam" class="hidden space-y-5">
+        <div id="evaexam-root"></div>
+      </section>
+
+      <!-- VIEW 8: DEEP-LEARNING HUB -->
+      <section id="view-learn" class="hidden space-y-5">
+        <div id="learn-hub-root"></div>
+      </section>
+
+      <!-- VIEW 9: COMMUNITY & CHAT -->
+      <section id="view-community" class="hidden space-y-5">
+        <div id="community-root"></div>
       </section>
     </main>
   </div>
@@ -1216,7 +1249,7 @@
   <script src="core/debugger.js?v=13"></script>
   <script src="core/formatter.js"></script>
   <script src="core/lectures-data.js"></script>
-  <script src="core/glossary-data.js?v=37"></script>
+  <script src="core/glossary-data.js?v=38"></script>
   <script src="core/podcast-player.js"></script>
   <script src="core/slide-viewer.js?v=26"></script>
   <script src="core/glossary-engine.js?v=36"></script>
@@ -1233,35 +1266,42 @@
   <script src="subjects/soop/flashcards.js"></script>
   <script src="subjects/soop/lectures.js"></script>
   <script src="subjects/soop/module.js"></script>
+  <script src="subjects/soop/learning-hub.js?v=1"></script>
 
-  <script src="subjects/gdi/gdi-data.js?v=37"></script>
+  <script src="subjects/gdi/gdi-data.js?v=39"></script>
   <script src="subjects/gdi/flashcards.js"></script>
   <script src="subjects/gdi/lectures.js"></script>
   <script src="subjects/gdi/module.js"></script>
+  <script src="subjects/gdi/learning-hub.js?v=1"></script>
 
   <script src="subjects/mathe/mathe-data.js?v=35"></script>
   <script src="subjects/mathe/flashcards.js"></script>
   <script src="subjects/mathe/lectures.js"></script>
+  <script src="subjects/mathe/learning-hub.js?v=1"></script>
 
   <script src="subjects/bwl/bwl-data.js?v=33"></script>
   <script src="subjects/bwl/flashcards.js"></script>
   <script src="subjects/bwl/lectures.js"></script>
+  <script src="subjects/bwl/learning-hub.js?v=1"></script>
 
-  <script src="subjects/egov/egov-data.js?v=37"></script>
+  <script src="subjects/egov/egov-data.js?v=38"></script>
   <script src="subjects/egov/flashcards.js"></script>
   <script src="subjects/egov/lectures.js"></script>
   <script src="subjects/egov/glossary.js"></script>
+  <script src="subjects/egov/learning-hub.js?v=1"></script>
 
-  <script src="subjects/mci/mci-data.js?v=33"></script>
+  <script src="subjects/mci/mci-data.js?v=34"></script>
   <script src="subjects/mci/flashcards.js"></script>
   <script src="subjects/mci/lectures.js"></script>
   <script src="subjects/mci/glossary.js"></script>
+  <script src="subjects/mci/learning-hub.js?v=1"></script>
 
   <script src="core/flashcards-engine.js?v=33"></script>
   <script src="core/ui-icons.js?v=29"></script>
   <script src="core/avatars.js?v=16"></script>
   <script src="core/cloud-sync.js?v=29"></script>
   <script src="core/profile-engine.js?v=29"></script>
+  <script src="core/social-hub.js?v=1"></script>
   <script src="core/calendar-stats.js?v=36"></script>
   <script src="core/mathe-pinnwand.js?v=39"></script>
   <script src="core/java-console.js?v=23"></script>
@@ -1273,12 +1313,13 @@
   <script src="core/theme-engine.js?v=40"></script>
   <script src="core/group-notes.js?v=30"></script>
   <script src="core/learning-path.js?v=30"></script>
+  <script src="core/deep-learning-engine.js?v=1"></script>
   <script src="core/subject-checkers.js?v=37"></script>
   <script src="core/subject-workspaces.js?v=37"></script>
   <script src="core/smart-assistant.js?v=37"></script>
   <script src="core/mci-figma-studio.js?v=40"></script>
   <script src="core/gemini-bridge.js?v=37"></script>
-  <script src="core/evaexam-page.js?v=40"></script>
-  <script src="core/app.js?v=40"></script>
+  <script src="core/evaexam-page.js?v=41"></script>
+  <script src="core/app.js?v=41"></script>
 </body>
 </html>

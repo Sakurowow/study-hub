@@ -55,6 +55,20 @@ const MCI_CARDS = [
     title: 'WCAG (POUR), BITV 2.0, Lernspiel Museum, KaLi-App & WGFlow',
     htmlBefore: '<p class="text-xs text-ide-muted mb-3">WCAG 2.1 (POUR: Perceivable, Operable, Understandable, Robust; AA: Kontrast ≥4,5:1 / ≥3:1; BITV 2.0 / BFSG). Praxisprojekte: Lernspiel Naturkundemuseum (QR-Codes, gestufte Hilfestellung, Solo/Gruppe), KaLi-App (4 Kategorien × 3 Angebote × Detail + Zurück-Kreuz), WGApp/WGFlow (Putzplan-Tausch mit Zustimmung, Einkaufsliste, Ausgaben 24 € / 4 = 6 €).</p>',
     code: `WCAG POUR: Wahrnehmbar · Bedienbar · Verständlich · Robust (AA ≥ 4,5:1)\nRedundante Kodierung: Farbe + Icon + Text (für 8 % farbfehlsichtige Männer)`
+  },
+  {
+    badge: 'VL 09–10 · Modelle, Buxton, Murphy & Gedächtnis',
+    badgeColor: 'blue',
+    title: 'Woodworth, Pie Menu, Buxton’s/Murphy’s Law, Sperling & Miller (7±2)',
+    htmlBefore: '<p class="text-xs text-ide-muted mb-3">Hick-Hyman gilt nur bei bekannter/geordneter Struktur logarithmisch (unbekannt = linear!). Woodworth: Initialbewegung (D) + Zielkorrektur (W); Pie Menu > Rectangular > Linear. Buxton’s Law: Threshold of complexity (Less is more). Murphy’s Law: Fehlertoleranz, Undo & Live-Demo-Backup. Gedächtnis: Sperling (12 Buchst./50 ms, Zerfall >2,5 s), KZG (20 s–min, 30–100 ms), Primacy-Recency (Ebbinghaus), Miller (7±2 Chunks).</p>',
+    code: `Sperling (1960): 12 Buchst. / 50 ms → Ganzbericht 4–5 · Zerfall > 2,5 s\nKZG: 20 s – Min. · Recognize-and-act 30–100 ms · Miller (1956): 7 ± 2 Chunks`
+  },
+  {
+    badge: 'Üb Gesetze · Üb 09–10 · Sketch & Rapid Prototyping',
+    badgeColor: 'green',
+    title: 'Interaktionsgesetze-Rechnung, Storyboard, Crazy 8s & Discount Usability',
+    htmlBefore: '<p class="text-xs text-ide-muted mb-3">Üb Gesetze: Hick Museum (896,58 ms → ≤627,6 ms), Fitts ADAS (875,49 ms → ≤525,29 ms), Steering Fossilien (4800 ms → ≤2400 ms), Excel =100+150*LOG(1+A2/B2;2). Üb 09 Storyboard: Kontext → Handlung → Konsequenz (Mealicious, Public Transit, Storyboarder). Üb 10: Crazy 8s, Rapid Prototyping (Gossamer Condor), 2D-Matrix, Nielsen 10 Heuristiken & Discount Usability (4–5 Tester).</p>',
+    code: `Excel Fitts: =100+150*LOG(1+A2/B2;2) | Crazy 8s: 8 Skizzen in 8 Min.\nSteering Fossilien: 200 + 100·(552/12) = 4800 ms (Ziel ≤ 2400 ms)`
   }
 ];
 
@@ -1899,8 +1913,441 @@ const MCI_EXERCISES = [
      '„Wie viele Pixel hat die Kamera?“'],
     0, 'Ausnahmen & Störungen im realen Nutzungskontext (Fehlerfall & Barrierefreiheit).',
     'Üb 8 (Folie 45).',
-    'Ausnahmen & Lärm.', ['Praxis-Transfer', 'Storyboard', 'Multiple-Choice'])
+    'Ausnahmen & Lärm.', ['Praxis-Transfer', 'Storyboard', 'Multiple-Choice']),
+
+  // ==================== 9. Phase-2 Ergänzungen (30 Aufgaben: mci-193 .. mci-222) ====================
+  mkMciQ('mci-193', 'Auge, Farbe & Täuschungen', 'Leicht', 'mc', '3 Faktoren erschwerter Farbunterscheidung',
+    'Welche drei Faktoren erschweren laut VL 09 die Farbunterscheidung im UI-Design besonders?',
+    ['Geringe Sättigung (Colorlessness), kleine/dünne Objekte (Size) und großer räumlicher Abstand (Separation)',
+     'Hohe Sättigung, große Flächen und geringe Entfernung',
+     'Fettschrift, hohe Kontraste und Icons',
+     'Ausschließlich die Bildschirmgröße'],
+    0, 'Geringe Sättigung, kleine/dünne Objekte und großer Abstand.',
+    'VL 09: Farben werden bei Blässe, geringer Größe und weitem Abstand schlechter unterschieden.',
+    'Colorlessness, Size, Separation.', ['Farbe', 'Multiple-Choice']),
+
+  mkMciQ('mci-194', 'Auge, Farbe & Täuschungen', 'Mittel', 'mc', '4 HCI-Synthese-Erkenntnisse (Leitfrage)',
+    'Wie lautet die zentrale Leitfrage der 4 HCI-Synthese-Erkenntnisse in VL 09?',
+    ['Nicht nur „Was zeigen wir?“, sondern „Was nehmen Nutzer wahr?“',
+     'Wie viele Pixel passen auf ein 4K-Display?',
+     'Welche Programmiersprache ist am schnellsten?',
+     'Wie versteckt man möglichst viele Menüs?'],
+    0, 'Nicht nur „Was zeigen wir?“, sondern „Was nehmen Nutzer wahr?“.',
+    'VL 09: Entdecken, richtig interpretieren, Wissen/Erwartungen berücksichtigen, mit echten Nutzern prüfen.',
+    'Wahrnehmung statt reiner Darstellung.', ['Wahrnehmung', 'Multiple-Choice']),
+
+  mkMciQ('mci-195', 'Motorik & Interaktion', 'Mittel', 'mc', 'Hick-Hyman-Grenze (bekannt vs. unbekannt)',
+    'Wann wächst die Entscheidungszeit laut VL 09 beim Hick-Hyman-Gesetz NICHT logarithmisch, sondern linear?',
+    ['Bei völlig unbekannten oder ungeordneten Items',
+     'Bei alphabetisch sortierten Listen',
+     'Bei 2-Optionen-Dialogen',
+     'Bei trainierten Experten'],
+    0, 'Bei unbekannten oder ungeordneten Items (lineare Suche erforderlich).',
+    'VL 09: Logarithmisches Wachstum setzt eine bekannte/geordnete Struktur voraus.',
+    'Ungeordnet = linear.', ['Hick-Hyman', 'Multiple-Choice']),
+
+  mkMciQ('mci-196', 'Motorik & Interaktion', 'Mittel', 'mc', 'Woodworth Zwei-Komponenten-Modell',
+    'Aus welchen zwei Phasen besteht Woodworths Zwei-Komponenten-Modell zur Erklärung von Fitts’ Law?',
+    ['Grobe Initialbewegung (abhängig von D) und präzise Zielkorrektur per visuellem Feedback (abhängig von W)',
+     'Klick und Doppelklick',
+     'Lesen und Schreiben',
+     'Sakkade und Blinzeln'],
+    0, 'Grobe Initialbewegung (D) + präzise Zielkorrektur (W).',
+    'VL 09: Erklärt, warum sowohl Distanz D als auch Zielbreite W die Bewegungszeit bestimmen.',
+    'Initialbewegung + Korrektur.', ['Fitts Law', 'Multiple-Choice']),
+
+  mkMciQ('mci-197', 'Motorik & Interaktion', 'Leicht', 'mc', 'Pie Menu vs. Rectangular vs. Linear Menu',
+    'Welche Menüform schneidet laut Fitts’ Law in VL 09 am schnellsten ab?',
+    ['Pie Menu (radial) > Rectangular Menu > Linear Menu',
+     'Linear Menu > Rectangular Menu > Pie Menu',
+     'Alle drei sind exakt gleich schnell',
+     'Kaskadierendes 5-Ebenen-Menü'],
+    0, 'Pie Menu > Rectangular Menu > Linear Menu.',
+    'VL 09: Im Pie Menu liegen alle Optionen nah am Cursor und bieten große Zielwinkel.',
+    'Radial schlägt linear.', ['Fitts Law', 'Multiple-Choice']),
+
+  mkMciQ('mci-198', 'Motorik & Interaktion', 'Mittel', 'text', 'Hick-Hyman Museum-Übung berechnen',
+    'Berechne im Übungsblatt Interaktionsgesetze die Entscheidungszeit für 25 Museumskategorien (a = 200 ms, b = 150 ms) und nenne das Ziel nach Reduktion auf ≤ 70 %.',
+    [], null,
+    'RT = 200 + 150 · log2(25) ≈ 896,58 ms. Ziel (≤ 70 %): ≤ 627,6 ms (z.B. durch Gruppierung auf ≤ 7 Kategorien).',
+    'Üb Interaktionsgesetze: 200 + 150 * 4,643856 = 896,58 ms.',
+    'RT = 200 + 150·log2(25).', ['Hick-Hyman', 'Rechnung'],
+    ['896', '627', 'log2', '25']),
+
+  mkMciQ('mci-199', 'Motorik & Interaktion', 'Mittel', 'text', 'Fitts’ Law ADAS-Übung berechnen',
+    'Berechne im Übungsblatt Interaktionsgesetze die Bewegungszeit für ein ADAS-Touchziel (D = 350 px, W = 10 px, a = 100 ms, b = 150 ms) und das Ziel (≤ 60 %).',
+    [], null,
+    'MT = 100 + 150 · log2(1 + 350/10) = 100 + 150 · log2(36) ≈ 875,49 ms. Ziel (≤ 60 %): ≤ 525,29 ms.',
+    'Üb Interaktionsgesetze: Excel-Formel =100+150*LOG(1+A2/B2;2).',
+    'MT = 100 + 150·log2(36).', ['Fitts Law', 'Rechnung'],
+    ['875', '525', '36']),
+
+  mkMciQ('mci-200', 'Motorik & Interaktion', 'Mittel', 'text', 'Steering Law Fossilien-Übung berechnen',
+    'Berechne im Übungsblatt Interaktionsgesetze die Steuerzeit für einen Fossilien-Pfad (W = 552 px, H = 12 px, a = 200 ms, b = 100 ms) und das Ziel (≤ 50 %).',
+    [], null,
+    'T = 200 + 100 · (552 / 12) = 200 + 4600 = 4800 ms. Ziel (≤ 50 %): ≤ 2400 ms.',
+    'Üb Interaktionsgesetze: Lineares Wachstum mit W/H.',
+    'T = 200 + 100·(552/12).', ['Steering Law', 'Rechnung'],
+    ['4800', '2400', '552', '12']),
+
+  mkMciQ('mci-201', 'Motorik & Interaktion', 'Leicht', 'mc', 'Excel-Formel für Fitts’ Law',
+    'Welche Excel-Formel berechnet Fitts’ Law (a = 100, b = 150, D in A2, W in B2)?',
+    ['=100+150*LOG(1+A2/B2;2)', '=100+150*(A2/B2)', '=100+150*LN(A2*B2)', '=A2+B2'],
+    0, '=100+150*LOG(1+A2/B2;2)',
+    'Üb Interaktionsgesetze: LOG(Zahl; Basis) mit Basis 2.',
+    'LOG(...;2).', ['Fitts Law', 'Multiple-Choice']),
+
+  mkMciQ('mci-202', 'Grundlagen & ISO', 'Leicht', 'mc', 'DARPA Grand Challenge 2004 vs. 2005',
+    'Was änderte sich zwischen der DARPA Grand Challenge 2004 und 2005?',
+    ['2004 erreichte kein Fahrzeug das 240-km-Ziel (CMU Sandstorm 11,78 km); 2005 erreichten 5 Fahrzeuge das Ziel (Sieger Stanley/Stanford in 6:54 h)',
+     '2004 gewannen 10 Fahrzeuge, 2005 keines',
+     'Beide fanden in Paris statt',
+     'Es nahmen nur Schiffe teil'],
+    0, '2004: 0 im Ziel; 2005: 5 im Ziel (Stanley/Stanford).',
+    'VL 10: 2007 folgte die Urban Challenge (Boss/CMU, Ø 14 mph).',
+    '0 vs. 5 Finisher.', ['Intelligente Maschinen', 'Multiple-Choice']),
+
+  mkMciQ('mci-203', 'Grundlagen & ISO', 'Mittel', 'mc', 'Ernst Dickmanns & PROMETHEUS',
+    'Welche Pionierleistung gelang Ernst Dickmanns (UniBwM) 1987 bzw. 1994?',
+    ['Autonomes Fahren auf der Autobahn (~90 km/h, 1987) und PROMETHEUS-Fahrt in Paris mit VaMP/VITA-1/2 (1994)',
+     'Erfindung der Computermaus',
+     'Entwicklung von HTML',
+     'Bau von HitchBOT'],
+    0, 'Autobahn ~90 km/h (1987) & PROMETHEUS Paris VaMP/VITA-1/2 (1994).',
+    'VL 10: Meilenstein der deutschen Robotik/Autonomie.',
+    'UniBwM & PROMETHEUS.', ['Intelligente Maschinen', 'Multiple-Choice']),
+
+  mkMciQ('mci-204', 'Grundlagen & ISO', 'Leicht', 'mc', 'HitchBOT-Experiment (2014/2015)',
+    'Was zeigte das soziale Roboter-Experiment HitchBOT?',
+    ['Er trampte 2014 erfolgreich durch Kanada, NL und DE, wurde 2015 aber in Philadelphia zerstört',
+     'Er fuhr autonom 240 km durch die Mojave-Wüste',
+     'Er gewann die DARPA Urban Challenge',
+     'Er war ein reines Software-Plugin'],
+    0, '2014 erfolgreich in Kanada/NL/DE, 2015 in Philadelphia zerstört.',
+    'VL 10: Kulturelle/soziale Akzeptanz von Robotern.',
+    'Tramproboter.', ['Intelligente Maschinen', 'Multiple-Choice']),
+
+  mkMciQ('mci-205', 'Grundlagen & ISO', 'Mittel', 'mc', 'Sami Haddadin (TUM): Embodiment',
+    'Welche Konzepte vertritt Sami Haddadin (TUM) in der modernen Robotik (VL 10)?',
+    ['Embodiment und First-Order Principle Networks für sichere Mensch-Roboter-Interaktion',
+     'Reine Text-Chatbots ohne Körper',
+     'Abschaffung aller Sensoren',
+     'Ausschließlich 2D-Webdesign'],
+    0, 'Embodiment & First-Order Principle Networks.',
+    'VL 10: Physische Intelligenz und sichere Kooperation.',
+    'Embodiment.', ['Intelligente Maschinen', 'Multiple-Choice']),
+
+  mkMciQ('mci-206', 'Wahrnehmung & Kognition', 'Mittel', 'mc', 'Maschinelle Wahrnehmungsgrenzen (Sinha 2002)',
+    'Welche drei Probleme erschweren maschinelle Objekterkennung (z.B. Gesichtserkennung Flughafen < 50 %, Sinha 2002)?',
+    ['Inverse Projektion, Verdeckung & Rauschen sowie fehlende Blickwinkelinvarianz',
+     'Zu hohe Bildschirmauflösung, zu viel RAM, zu schnelle CPUs',
+     'Zu viele Farben im RGB-Raum',
+     'Fehlende Tastatur'],
+    0, 'Inverse Projektion, Verdeckung & Rauschen, Blickwinkelinvarianz.',
+    'VL 10: 2D-Projektion lässt unendlich viele 3D-Interpretationen zu.',
+    '3 Wahrnehmungsprobleme.', ['Wahrnehmung', 'Multiple-Choice']),
+
+  mkMciQ('mci-207', 'Grundlagen & ISO', 'Leicht', 'mc', 'Buxton’s Law & Threshold of Complexity',
+    'Was beschreibt Buxton’s Law im Zusammenspiel mit Moore’s Law und God’s Law (VL 10)?',
+    ['Technische Möglichkeiten wachsen exponentiell, menschliche Kapazität (God’s Law) bleibt flach → ab dem Threshold of complexity sinkt die Nutzbarkeit („Less is more“)',
+     'Menschen werden alle 18 Monate doppelt so schlau',
+     'Mehr Features führen immer zu besserer UX',
+     'Hardware wird immer langsamer'],
+    0, 'Threshold of complexity: „Less is more“.',
+    'VL 10: Warnung vor Feature-Overload.',
+    'Threshold of complexity.', ['Grundlagen', 'Multiple-Choice']),
+
+  mkMciQ('mci-208', 'Grundlagen & ISO', 'Leicht', 'mc', 'Murphy’s Law in der MCI',
+    'Welche Design- und Demo-Regel leitet VL 10 aus Murphy’s Law (1949) ab?',
+    ['Fehlertoleranz, Eingabevalidierung, Undo — und bei Live-Demos trotz 99 % Tests immer ein Backup-Video bereithalten!',
+     'Auf Tests verzichten, wenn der Code kompiliert',
+     'Undo-Funktionen entfernen',
+     'Live-Demos niemals absichern'],
+    0, 'Fehlertoleranz, Validierung, Undo & Backup-Video bei Live-Demos.',
+    'VL 10: Inkl. ASR-Beispiel „Zwei Schotten im Aufzug“ und Hyper Reality.',
+    'Everything that can go wrong...', ['Grundlagen', 'Multiple-Choice']),
+
+  mkMciQ('mci-209', 'Wahrnehmung & Kognition', 'Mittel', 'mc', 'George Sperling (1960): Teilbericht',
+    'Was bewies George Sperling (1960) mit 12 Buchstaben für 50 ms und Tonhöhe-Hinweis?',
+    ['Alle 12 Buchstaben sind kurzzeitig im ikonischen Register gespeichert (Ganzbericht nur 4–5 Items; Zerfall nach > 2,5 s)',
+     'Menschen können maximal 2 Buchstaben sehen',
+     'Das ikonische Register speichert 30 Minuten lang',
+     'Töne verhindern das Sehen'],
+    0, 'Vollständige kurzzeitige Speicherung im ikonischen Register, Zerfall > 2,5 s.',
+    'VL 10: Klassiker zum sensorischen Register.',
+    '50 ms, 4–5 Ganzbericht, >2,5 s.', ['Gedächtnis', 'Multiple-Choice']),
+
+  mkMciQ('mci-210', 'Wahrnehmung & Kognition', 'Mittel', 'mc', 'Kurzzeitgedächtnis (KZG) Kennwerte',
+    'Welche Kennwerte gelten laut VL 10 für das Kurzzeitgedächtnis (KZG)?',
+    ['Behaltensdauer 20 s bis wenige Minuten, Recognize-and-act-Zyklus 30–100 ms, Recognition leichter als Free Recall',
+     'Behaltensdauer 10 Jahre, Zyklus 5 Sekunden',
+     'Free Recall ist leichter als Recognition',
+     'Unbegrenzte Kapazität'],
+    0, '20 s–wenige Min., 30–100 ms Zyklus, Recognition > Free Recall.',
+    'VL 10: Grundlage für Nielsens „Wiedererkennen statt Erinnern“.',
+    '20 s–Min., 30–100 ms.', ['Gedächtnis', 'Multiple-Choice']),
+
+  mkMciQ('mci-211', 'Wahrnehmung & Kognition', 'Mittel', 'mc', 'Primacy-Recency-Effekt (Ebbinghaus)',
+    'Was passiert beim Primacy-Recency-Effekt (U-Kurve), wenn direkt nach einer Wortliste eine Zwischenaufgabe folgt?',
+    ['Der Recency-Effekt (letzte Items) verschwindet, der Primacy-Effekt bleibt erhalten',
+     'Der Primacy-Effekt verschwindet',
+     'Beide Effekte verdoppeln sich',
+     'Alle Wörter werden vergessen'],
+    0, 'Recency-Effekt verschwindet bei Zwischenaufgabe.',
+    'VL 10: UX-Beispiel iPad Air 2 Landingpage (wichtigste Infos an Anfang & Ende).',
+    'Recency = KZG-empfindlich.', ['Gedächtnis', 'Multiple-Choice']),
+
+  mkMciQ('mci-212', 'Wahrnehmung & Kognition', 'Mittel', 'mc', 'Chunking nach George A. Miller (1956)',
+    'Wie viele Chunks fasst das KZG nach Miller (1956) und wie lange dauert das Lernen eines Chunks?',
+    ['5–9 Chunks (7 ± 2) auf Basis subjektiven Vorwissens; Lernen eines Chunks dauert 5–10 s (Haltbarkeit: 1 Chunk 70–226 s, 3 Chunks 5–34 s)',
+     '100 Chunks; Lernen dauert 0,1 s',
+     'Genau 2 Chunks ohne Vorwissen',
+     '50 Chunks für 24 Stunden'],
+    0, '7 ± 2 Chunks; Lernen 5–10 s.',
+    'VL 10: Subjektives Vorwissen bestimmt, was ein Chunk ist.',
+    '7 ± 2 Chunks.', ['Gedächtnis', 'Multiple-Choice']),
+
+  mkMciQ('mci-213', 'User Research', 'Leicht', 'mc', 'Storyboard Dreischritt (Üb 09)',
+    'Welcher Dreischritt strukturiert ein gutes Storyboard in Übung 09?',
+    ['Kontext → Handlung → Konsequenz (inkl. Mealicious / Public Transit)',
+     'Code → Test → Deploy',
+     'Farbe → Schrift → Schatten',
+     'Preis → Rabatt → Kauf'],
+    0, 'Kontext → Handlung → Konsequenz.',
+    'Üb 09: Inkl. Tool-Tipp Storyboarder und Kritik Formal vs. Inhaltlich.',
+    'Kontext, Handlung, Konsequenz.', ['Storyboard', 'Multiple-Choice']),
+
+  mkMciQ('mci-214', 'User Research', 'Mittel', 'mc', 'Public Transit Storyboard: Formal vs. Content',
+    'Nach welchen zwei Dimensionen wird das „Public Transit Storyboard“ in Üb 09 bewertet?',
+    ['Formal (vermittelt die Zeichnung die Idee klar?) und Content (taugt die Anwendungsidee inhaltlich?)',
+     'Dateigröße und Auflösung',
+     'Anzahl der Farben und Schriftarten',
+     'Nur nach Zeichenstil'],
+    0, 'Formal vs. Content.',
+    'Üb 09: Reine Feature-Poster ohne Handlungsfolge sind „No Storyboard“.',
+    'Formal & Content.', ['Storyboard', 'Multiple-Choice']),
+
+  mkMciQ('mci-215', 'Prototyping & Evaluation', 'Leicht', 'mc', 'Crazy 8s Methode (Üb 10)',
+    'Wie funktioniert die Sketching-Methode „Crazy 8s“ aus Übung 10?',
+    ['8 verschiedene Layout-/Ideenskizzen in 8 Minuten (1 Minute pro Skizze) auf einem gefalteten Blatt',
+     '8 Wochen Programmieren ohne Pause',
+     '8 Seiten Projektbericht schreiben',
+     '80 Testpersonen einladen'],
+    0, '8 Skizzen in 8 Minuten.',
+    'Üb 10: Schnelle Divergenz vor der Festlegung auf einen Entwurf.',
+    '8 in 8 Minuten.', ['Prototyping', 'Multiple-Choice']),
+
+  mkMciQ('mci-216', 'Prototyping & Evaluation', 'Mittel', 'mc', 'Gossamer Condor (MacCready 1977)',
+    'Was lehrt der historische Fall Kremer-Preis (1959) & Paul MacCreadys „Gossamer Condor“ (1977) in Üb 10?',
+    ['Rapid Prototyping: Schnelle, einfache, leicht reparierbare Prototypen und häufiges Testen schlagen jahrelanges Planen im Verborgenen',
+     'Nur teure Carbon-Prototypen funktionieren',
+     'Man sollte erst nach 10 Jahren testen',
+     'Flugzeuge brauchen keine Tests'],
+    0, 'Rapid Prototyping & schnelles Iterieren schlagen perfektes Vorausplanen.',
+    'Üb 10: Übertragung auf UI-Paper-Prototyping.',
+    'Rapid Prototyping.', ['Prototyping', 'Multiple-Choice']),
+
+  mkMciQ('mci-217', 'Prototyping & Evaluation', 'Mittel', 'mc', '2D-Prototypen-Matrix (Üb 10)',
+    'Welche zwei Achsen spannen die 2D-Prototypen-Matrix in Übung 10 auf?',
+    ['Fidelity (Low bis High) und Interaktivität / Funktionalität (statisch bis voll funktional)',
+     'Preis und Gewicht',
+     'Alter und Geschlecht',
+     'CPU und GPU'],
+    0, 'Fidelity × Interaktivität.',
+    'Üb 10: Hilft bei der Wahl des passenden Prototyps je Projektphase.',
+    'Fidelity × Interaktivität.', ['Prototyping', 'Multiple-Choice']),
+
+  mkMciQ('mci-218', 'Prototyping & Evaluation', 'Mittel', 'mc', 'Nielsens 10 Heuristiken (Game-Beispiele)',
+    'Welche Heuristik nach Nielsen ist verletzt, wenn ein Spiel keine Lebensanzeige oder keinen Ladebalken zeigt?',
+    ['Sichtbarkeit des Systemstatus (Visibility of System Status)',
+     'Ästhetik und minimalistisches Design',
+     'Hilfe und Dokumentation',
+     'Flexibilität und Effizienz'],
+    0, 'Sichtbarkeit des Systemstatus.',
+    'Üb 10: Alle 10 Nielsen-Heuristiken anhand konkreter Game-Beispiele.',
+    'Systemstatus sichtbar machen.', ['Heuristische Evaluation', 'Multiple-Choice']),
+
+  mkMciQ('mci-219', 'Prototyping & Evaluation', 'Mittel', 'mc', 'Discount Usability Engineering Kritik',
+    'Welche Kritik wird in Übung 10 an „Discount Usability Engineering“ (z.B. nur 4–5 Tester) geäußert?',
+    ['Kleine Stichproben finden zwar viele grobe Probleme (~85 %), übersehen aber seltene/domänenspezifische Fehler und ersetzen keine quantitative Validierung',
+     'Es ist viel zu teuer',
+     'Es dauert mindestens 2 Jahre',
+     'Es funktioniert nur bei Spielen'],
+    0, 'Findet grobe Probleme schnell, ersetzt aber keine tiefgehende/quantitative Evaluation.',
+    'Üb 10: Aufgabe 10.1 testet Paper-Prototypen mit 4–5 Nutzern.',
+    'Grenzen kleiner Stichproben.', ['Usability Testing', 'Multiple-Choice']),
+
+  mkMciQ('mci-220', 'Prototyping & Evaluation', 'Leicht', 'mc', 'Aufgabe 10.1: Paper-Prototyp Test',
+    'Wie viele Testpersonen sieht Aufgabe 10.1 in Übung 10 für den Test des Paper-Prototyps vor?',
+    ['4–5 Nutzer', '1 Nutzer', '50 Nutzer', '100 Nutzer'],
+    0, '4–5 Nutzer.',
+    'Üb 10: Schnelles qualitatives Feedback am Papierprototyp.',
+    '4–5 Tester.', ['Usability Testing', 'Multiple-Choice']),
+
+  mkMciQ('mci-221', 'Barrierefreiheit & Praxis', 'Mittel', 'mc', 'iPad Air 2 Landingpage (Primacy-Recency)',
+    'Wie nutzt das UX-Beispiel „iPad Air 2 Landingpage“ (VL 10) den Primacy-Recency-Effekt?',
+    ['Die stärksten Kernbotschaften stehen ganz am Anfang (Primacy) und ganz am Ende (Recency) der Seite',
+     'Alle Infos stehen nur im Footer',
+     'Es gibt gar keinen Text',
+     'Wichtige Infos werden in der Mitte versteckt'],
+    0, 'Kernbotschaften am Anfang und Ende platzieren.',
+    'VL 10: Direkte UX-Anwendung von Ebbinghaus’ U-Kurve.',
+    'Anfang & Ende.', ['Gedächtnis', 'Multiple-Choice']),
+
+  mkMciQ('mci-222', 'Motorik & Interaktion', 'Mittel', 'mc', 'Mac-Finder-Untermenü (VL 09)',
+    'Welche beiden Gesetze kombiniert die Gesamtzeit im Mac-Finder-Untermenü (VL 09)?',
+    ['Vertikales Fitts’ Law und horizontales Steering Law',
+     'Nur Hick-Hyman-Gesetz',
+     'Nur Moore’s Law',
+     'Nur Weber-Fechner-Gesetz'],
+    0, 'Vertikales Fitts’ Law + horizontales Steering Law.',
+    'VL 09: Horizontales Steuern durch den schmalen Menüeintrag dominiert oft.',
+    'Fitts + Steering.', ['Steering Law', 'Multiple-Choice']),
+
+  // ==================== 9. Vertiefung: Eyetracking-Visualizer, Research, Gesetze & Heuristiken (mci-223 .. mci-230) ====================
+  mkMciQ('mci-223', 'Eyetracking & Expertise', 'Mittel', 'text', 'EyeTrackingVisualizer Setup & Datenexport',
+    'Welche zentralen Schritte umfasst die Einrichtung und Nutzung des EyeTrackingVisualizer (Python / WebGazer) laut Installations-Guides (Windows/macOS)?',
+    [], null,
+    '1. Python-Umgebung (bzw. WebGazer lokal) mit Abhängigkeiten (OpenCV, MediaPipe/PyQt) einrichten und Webcam-Zugriff freigeben. 2. Kalibrierung durchführen (Fixationspunkte ansehen). 3. Stimulus laden, Blickdaten (Fixationen, Sakkaden, Koordinaten x/y, Zeitstempel) aufzeichnen und als CSV/Heatmap/Gaze-Plot exportieren.',
+    'Eye_Tracking_Visualizer_Installation_Guide_Windows.docx & macOS_Student_Guide.docx: Webcam-Kalibrierung ist Voraussetzung für valide x/y-Blickkoordinaten.',
+    'Webcam-Kalibrierung + Stimulus + CSV/Heatmap-Export.', ['Eyetracking', 'Visualizer', 'Setup'],
+    ['kalibrierung', 'webcam', 'fixation', 'sakkade', 'heatmap', 'csv']),
+
+  mkMciQ('mci-224', 'Eyetracking & Expertise', 'Mittel', 'mc', 'Heatmap vs. Gaze Plot (Scanpath)',
+    'Wann eignet sich ein Gaze Plot (Scanpath) besser als eine aggregierte Heatmap?',
+    ['Wenn die zeitliche Reihenfolge der Fixationen (1, 2, 3 …) und Sakkadenpfade eines Nutzers analysiert werden soll',
+     'Wenn ausschließlich die durchschnittliche Klickrate über 100 Nutzer gemessen wird',
+     'Wenn keine Zeitstempel vorliegen',
+     'Wenn nur Farbenblindheit getestet wird'],
+    0, 'Wenn die zeitliche Reihenfolge der Fixationen und Sakkadenpfade analysiert werden soll.',
+    'VL 05–07 / EyeTrackingVisualizer: Heatmaps aggregieren Verweildauer räumlich; Gaze Plots zeigen Sequenz und Sprungweite.',
+    'Sequenz vs. räumliche Aggregation.', ['Eyetracking', 'Visualizer', 'Multiple-Choice']),
+
+  mkMciQ('mci-225', 'User Research', 'Mittel', 'text', 'Affinity Map & Empathy Map kombinieren',
+    'Wie greifen Affinity Map (Üb 3) und Empathy Map (Üb 4) im User-Centered Design ineinander, und wie vermeidet man dabei Confirmation Bias?',
+    [], null,
+    'Affinity Map: Beobachtungen/Ideen einzeln auf Zettel schreiben, still clustern und priorisieren (verhindert Gruppendenken und Confirmation Bias). Empathy Map: Verdichtet Nutzerperspektive in 6 Feldern (Denken & Fühlen, Hören, Sehen, Sagen & Tun, Pain, Gain). Kombination: Affinity-Cluster speisen die Pain/Gain- und Verhaltensfelder der Empathy Map.',
+    'Üb 3 & Üb 4: Erst unvoreingenommen clustern (Affinity), dann Perspektivwechsel strukturieren (Empathy).',
+    'Einzelzettel → Clustern → 6 Felder der Empathy Map.', ['Affinity Map', 'Empathy Map', 'User Research'],
+    ['cluster', 'confirmation bias', 'pain', 'gain', 'perspektivwechsel']),
+
+  mkMciQ('mci-226', 'User Research', 'Mittel', 'mc', 'Persona-Typen & Storyboard-Struktur',
+    'Welche drei Elemente bilden laut Übung 09 die Grundstruktur eines Storyboards, und welche Rolle spielt die „Non-Persona“ nach Alan Cooper?',
+    ['Kontext → Handlung → Konsequenz; Non-Persona grenzt explizit aus, für wen das System NICHT entwickelt wird',
+     'Farbe → Schrift → Logo; Non-Persona ist der wichtigste zahlende Kunde',
+     'Code → Test → Deployment; Non-Persona ist ein automatischer Bot',
+     'Preis → Rabatt → Kauf; Non-Persona ist der Projektmanager'],
+    0, 'Kontext → Handlung → Konsequenz; Non-Persona grenzt die Zielgruppe negativ ab.',
+    'Üb 08 & Üb 09: Storyboards zeigen Nutzung im Kontext (kein reines UI-Clickthrough). Non-Personas verhindern Feature-Creep.',
+    '3-Schritt-Story + negative Zielgruppenabgrenzung.', ['Personas', 'Storyboard', 'User Research', 'Multiple-Choice']),
+
+  mkMciQ('mci-227', 'Motorik & Interaktion', 'Schwer', 'text', 'Fitts’ Law Berechnung (ADAS / Touch)',
+    'Berechne den Index of Difficulty (ID) und die Bewegungszeit MT nach Fitts’ Law für ein Ziel mit Abstand D = 240 px, Breite W = 40 px, a = 100 ms, b = 150 ms/bit.',
+    [], null,
+    'ID = log2(D/W + 1) = log2(240/40 + 1) = log2(7) ≈ 2,807 bit. MT = a + b · ID = 100 + 150 · 2,807 ≈ 521,1 ms.',
+    'VL 08 & Üb Gesetze: Immer erst D/W + 1 berechnen, dann log2 ziehen, dann mit b multiplizieren und a addieren.',
+    'Formel: MT = a + b · log2(D/W + 1).', ['Fitts Law', 'Berechnung', 'Motorik'],
+    ['log2', '2,807', '521', 'id']),
+
+  mkMciQ('mci-228', 'Motorik & Interaktion', 'Mittel', 'mc', 'Hick-Hyman vs. Steering Law',
+    'Worin unterscheiden sich Hick-Hyman Law und Steering Law mathematisch und inhaltlich?',
+    ['Hick-Hyman wächst logarithmisch mit der Anzahl der Alternativen n (Entscheidungszeit); Steering Law wächst linear mit W/H (Pfadlänge / Kanalhöhe)',
+     'Beide wachsen exponentiell mit der Bildschirmauflösung',
+     'Hick-Hyman misst nur Pixelabstände, Steering Law misst nur Farben',
+     'Steering Law ist logarithmisch, Hick-Hyman ist konstant'],
+    0, 'Hick-Hyman: logarithmisch mit n (Entscheidung); Steering Law: linear mit W/H (Kanalsteuerung).',
+    'VL 08 & Üb Gesetze: RT = a + b·log2(n) vs. T = a + b·(W/H).',
+    'Logarithmisch (Auswahl) vs. Linear (Tunnel/Kanal).', ['Hick-Hyman', 'Steering Law', 'Motorik', 'Multiple-Choice']),
+
+  mkMciQ('mci-229', 'Prototyping & Evaluation', 'Leicht', 'mc', 'Crazy 8s & Marvel „Hide Hotspot Hints“',
+    'Warum aktiviert man bei klickbaren Lo-Fi/Mid-Fi-Prototypen in Marvel für Usability-Tests die Option „Hide hotspot hints“?',
+    ['Damit Testpersonen echte Affordances und Navigation prüfen, statt nur auf blau blinkende Klick-Hinweise zu klicken',
+     'Damit der Prototyp schneller lädt',
+     'Damit keine Screenshots mehr nötig sind',
+     'Damit automatisch ein SUS-Score berechnet wird'],
+    0, 'Damit echte Affordances und Navigation getestet werden, nicht das Finden blauer Hotspot-Blitze.',
+    'Üb 05 & Üb 10: Hotspot-Hints verfälschen das Suchverhalten im Usability-Test.',
+    'Realistischer Test ohne Klick-Hilfen.', ['Prototyping', 'Marvel', 'Usability Test', 'Multiple-Choice']),
+
+  mkMciQ('mci-230', 'Prototyping & Evaluation', 'Mittel', 'text', 'Nielsen 10 Heuristiken & ISO 9241-110',
+    'Nenne 4 der 10 Usability-Heuristiken nach Jakob Nielsen und ordne zwei davon einem passenden Dialogprinzip der DIN EN ISO 9241-110 zu.',
+    [], null,
+    'Beispiele (Nielsen): 1. Sichtbarkeit des Systemstatus, 2. Übereinstimmung System & reale Welt, 3. Nutzerkontrolle & Freiheit (Undo/Redo), 4. Konsistenz & Standards, 5. Fehlervermeidung, 6. Wiedererkennen statt Erinnern. Zuordnung: Nutzerkontrolle & Freiheit ↔ Steuerbarkeit / Fehlertoleranz (ISO 9241-110); Konsistenz & Standards ↔ Erwartungskonformität (ISO 9241-110).',
+    'Üb 10 & VL Interaktionsdesign: Heuristische Evaluation (idealerweise 3–5 Evaluatoren unabhängig) prüft gegen Nielsens 10 Regeln.',
+    'Status, Kontrolle, Konsistenz, Fehlervermeidung ↔ ISO 9241-110.', ['Nielsen Heuristiken', 'ISO 9241-110', 'Evaluation'],
+    ['sichtbarkeit', 'konsistenz', 'steuerbarkeit', 'erwartungskonformitaet', 'fehlertoleranz'])
 ];
+
+// ==================== Enrichment-Pass (Architektur-Vertrag §2) ====================
+(function enrichMciExercises() {
+  const DEFAULT_MISTAKES = {
+    'Grundlagen & ISO': [
+      'Effektivität (Zielerreichung) mit Effizienz (Ressourcenaufwand) verwechseln.',
+      'Usability (ISO 9241-11: während Nutzung) mit UX (ISO 9241-210: vor/während/nach Nutzung) gleichsetzen.'
+    ],
+    'Wahrnehmung & Kognition': [
+      'Wahrnehmung und Erkennung gleichsetzen (gegenbeispiel: visuelle Agnosie / Dr. P.).',
+      'Chunking-Vorteil auch bei zufälligen Reizen annehmen (nur bei sinnvoller Struktur!).'
+    ],
+    'Auge, Farbe & Täuschungen': [
+      'Stäbchen (125 Mio., SW/Dämmerung) und Zapfen (7 Mio., Farbe/Fovea) verwechseln.',
+      'Farbe als alleinigen Informationsträger nutzen (8 % der Männer sind farbfehlsichtig).'
+    ],
+    'Eyetracking & Expertise': [
+      'Heatmaps (aggregiert) und Gaze Plots (zeitliche Sequenz) verwechseln.',
+      'Fehlende Kalibrierung beim EyeTrackingVisualizer ignorieren.'
+    ],
+    'Motorik & Interaktion': [
+      'Bei Fitts’ Law die Zielbreite W nicht in Bewegungsrichtung messen.',
+      'Steering Law (linear: W/H) mit Fitts’ Law (logarithmisch: log2(D/W+1)) verwechseln.'
+    ],
+    'User Research': [
+      'Suggestivfragen im Fragebogen stellen oder Confirmation Bias beim Clustern zulassen.',
+      'Storyboard als reines UI-Clickthrough ohne Nutzungskontext zeichnen.'
+    ],
+    'Prototyping & Evaluation': [
+      'In Marvel „Hide hotspot hints“ vergessen → Testpersonen klicken nur auf blaue Blitze.',
+      'Heuristische Evaluation mit nur 1 Evaluator durchführen (Empfehlung: 3–5).'
+    ],
+    'Barrierefreiheit & Praxis': [
+      'WCAG-Kontrastverhältnis AA (≥ 4,5:1 für normalen Text) unterschreiten.',
+      'Redundante Kodierung (Farbe + Icon + Text) vergessen.'
+    ]
+  };
+
+  MCI_EXERCISES.forEach((q) => {
+    const exp = q.explanation || '';
+    const refMatch = exp.match(/^([^:]+):/);
+    if (!q.sourceRef) {
+      q.sourceRef = refMatch ? refMatch[1].trim() : `MCI · ${q.section}`;
+    }
+    if (!q.examRelevance) {
+      q.examRelevance = q.difficulty === 'Schwer' ? 'high' : (q.difficulty === 'Mittel' ? 'high' : 'medium');
+    }
+    if (!q.difficultyLevel) {
+      q.difficultyLevel = q.difficulty === 'Leicht' ? 1 : (q.difficulty === 'Schwer' ? 3 : 2);
+    }
+    if (!q.type) {
+      const isCalc = /berechne|formel|ms|log2|sus-score/i.test(q.title + ' ' + q.description);
+      q.type = q.qType === 'mc' ? 'mc' : (isCalc ? 'calc' : 'text');
+    }
+    if (!Array.isArray(q.hints) || !q.hints.length) {
+      q.hints = [
+        q.hint || 'Siehe MCI-Lernzettel & Vorlesungsfolien.',
+        `Bezug: ${q.sourceRef}`,
+        q.qType === 'mc' ? 'Schließe zuerst offensichtlich falsche Alternativen aus.' : 'Nutze präzise Fachbegriffe und ggf. Zahlenwerte/Formeln.'
+      ];
+    }
+    if (!q.workedSolution) {
+      q.workedSolution = `${q.sampleAnswer || ''}${exp ? '\nBegründung: ' + exp : ''}`.trim();
+    }
+    if (!Array.isArray(q.commonMistakes) || !q.commonMistakes.length) {
+      q.commonMistakes = DEFAULT_MISTAKES[q.section] || [
+        'Fachbegriffe ungenau abgrenzen oder Nutzungskontext vergessen.'
+      ];
+    }
+  });
+})();
 
 function mciById(id) {
   const found = MCI_EXERCISES.find(q => q.id === id);
@@ -1921,14 +2368,14 @@ SubjectRegistry.register({
   hero: {
     cheatsheetTitle: 'MCI & Usability Engineering — Lernzettel (Prof. Dr. Essig)',
     cheatsheetSub: 'ISO 9241-11/110/210, Wahrnehmung & Auge, Eyetracking, Expertise, Hick/Fitts/Steering Law, Research, Prototyping & WCAG.',
-    exercisesTitle: 'MCI & UX — 192 Übungsaufgaben mit Tags',
-    exercisesSub: 'Übungs- und Anwendungsfragen direkt aus Vorlesungen 1–8, den Übungsfolien (Üb 3–8) & Praxisprojekten.',
+    exercisesTitle: 'MCI & UX — 230 Übungsaufgaben mit Tags',
+    exercisesSub: 'Übungs- und Anwendungsfragen direkt aus Vorlesungen 1–10, den Übungsfolien (Üb 3–10, Gesetze) & Praxisprojekten.',
     examsTitle: 'MCI — Keine Testate / Klausur',
     examsSub: 'In MCI gibt es keine Klausur oder Testate — nutze die Übungsblätter und Aufgaben aus den Übungsfolien.',
     klausurenTitle: 'MCI — Keine Klausur',
     klausurenSub: 'In MCI gibt es keine Klausur — Leistungsnachweis über Übungen & Praxisprojekte.',
-    sheetsTitle: 'MCI — 6 Übungsblätter (Üb 3–8 & Projekte)',
-    sheetsSub: 'Direkt passend zu den Übungsfolien: Affinity/Empathy Map, Marvel, Fragebogen, Personas/Storyboards & Praxisprojekte.',
+    sheetsTitle: 'MCI — 9 Übungsblätter (Üb 3–10, Gesetze & Projekte)',
+    sheetsSub: 'Direkt passend zu den Übungsfolien: Affinity/Empathy Map, Marvel, Fragebogen, Personas, Interaktionsgesetze, Storyboard, Sketching & Praxisprojekte.',
     projectsTitle: 'MCI — Praxis- & Methoden-Fokus',
     projectsSub: 'Schwerpunkte aus Vorlesungen & Übungsfolien: Gesetze (Hick, Fitts, Steering, Mach, SUS), Kognition, Research & WCAG.',
   },
@@ -1936,7 +2383,7 @@ SubjectRegistry.register({
   getExercises: () => MCI_EXERCISES,
   getFlashcards: () => (typeof MCI_FLASHCARDS !== 'undefined' ? MCI_FLASHCARDS : []),
   getExerciseSections: () => [
-    { id: 'all', label: 'Alle (192)', icon: '📚' },
+    { id: 'all', label: 'Alle (230)', icon: '📚' },
     { id: 'Grundlagen & ISO', label: 'Grundlagen & ISO', icon: '🏛️' },
     { id: 'Wahrnehmung & Kognition', label: 'Wahrnehmung', icon: '🧠' },
     { id: 'Auge, Farbe & Täuschungen', label: 'Auge & Farbe', icon: '👁️' },
@@ -1955,6 +2402,9 @@ SubjectRegistry.register({
     { id: 'mci-s3', tabLabel: 'Üb 05', title: 'Übung 05: Prototyping mit Canva, Lunacy & Marvel', summary: '390×844 px Export, Hotspots, Screen Timer, Hide Hotspot Hints & KaLi-App.', tasks: ['mci-162','mci-163','mci-164','mci-177','mci-187'].map(mciById) },
     { id: 'mci-s4', tabLabel: 'Üb 07', title: 'Übung 07: Fragebogengestaltung & Pretest', summary: '5 Fragetypen, Suggestivfragen, Ja-Sage-Tendenz, Likert-Visualisierung & 5–8 TN.', tasks: ['mci-146','mci-147','mci-148','mci-149','mci-156','mci-157','mci-173'].map(mciById) },
     { id: 'mci-s5', tabLabel: 'Üb 08', title: 'Übung 08: Personas & Storyboards', summary: 'Alan Cooper, Primär/Sekundär/Non-Persona, Zeit×Interaktion & „No Storyboard“.', tasks: ['mci-150','mci-151','mci-152','mci-153','mci-154','mci-155','mci-192'].map(mciById) },
+    { id: 'mci-s7', tabLabel: 'Üb Gesetze', title: 'Übungsblatt: Motorische Interaktionsgesetze', summary: 'Hick-Hyman Museum, Fitts’ Law ADAS, Steering Law Fossilien & Excel-Formel.', pdfUrl: 'slides/mci/mci-ueb-interaktionsgesetze.pdf', tasks: ['mci-198','mci-199','mci-200','mci-201','mci-222'].map(mciById) },
+    { id: 'mci-s8', tabLabel: 'Üb 09', title: 'Übung 09: Storyboarding (Kontext → Handlung → Konsequenz)', summary: 'Mealicious, Public Transit (Formal vs. Content), Storyboarder & „No Storyboard“.', pdfUrl: 'slides/mci/mci-ueb-09-storyboard.pdf', tasks: ['mci-153','mci-154','mci-155','mci-213','mci-214'].map(mciById) },
+    { id: 'mci-s9', tabLabel: 'Üb 10', title: 'Übung 10: Sketching, Paper Prototyping & Heuristiken', summary: 'Crazy 8s, Gossamer Condor, 2D-Matrix, Nielsen 10 Heuristiken & Discount Usability.', pdfUrl: 'slides/mci/mci-ueb-10-prototyp.pdf', tasks: ['mci-215','mci-216','mci-217','mci-218','mci-219','mci-220'].map(mciById) },
     { id: 'mci-s6', tabLabel: 'Projekte', title: 'Praxisprojekte: Lernspiel Museum, KaLi-App & WGFlow', summary: 'Gestufte Hilfestellung, Kamp-Lintfort-App-Kritik & WGFlow-Transparenz.', tasks: ['mci-185','mci-186','mci-188','mci-189','mci-190','mci-191'].map(mciById) },
   ],
   getProjects: () => [

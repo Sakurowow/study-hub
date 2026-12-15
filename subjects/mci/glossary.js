@@ -309,6 +309,106 @@ const MCI_GLOSSARY_TERMS = [
     short: 'Internationale Richtlinien (WCAG) und deutsche Verordnung (BITV 2.0) für barrierefreie digitale Angebote nach den vier POUR-Prinzipien.',
     detail: 'POUR steht für Wahrnehmbar (Perceivable), Bedienbar (Operable), Verständlich (Understandable) und Robust. Konformitätsstufen sind A, AA (gesetzlicher Standard, z.B. Textkontrast ≥ 4,5:1) und AAA. Wichtige MCI-Praxis: Farbenblindheit (8 % Männer, 0,5 % Frauen) durch redundante Kodierung (Icons, Text, Konturen) absichern.',
     example: 'Statusmeldungen dürfen nicht nur über Rot/Grün codiert werden, sondern brauchen zusätzlich Symbole (Häkchen/Warndreieck) und Klartext.'
+  },
+  {
+    id: 'gl-mci-32',
+    subjectId: 'mci',
+    term: 'Woodworth Zwei-Komponenten-Modell & Pie Menu',
+    aliases: ['Woodworth', 'Pie Menu', 'Initialbewegung', 'Zielkorrektur'],
+    category: 'Motorische Gesetze',
+    short: 'Erklärungsmodell für Fitts’ Law aus grober Initialbewegung (D) und präziser Zielkorrektur (W); Pie Menus nutzen dies radial optimal aus.',
+    detail: 'Nach Woodworth besteht jede Zielbewegung aus einer schnellen ballistischen Anfangsphase (dominiert von Distanz D) und einer feedbackgesteuerten Korrekturphase (dominiert von Zielbreite W). Pie Menus (radiale Menüs) schlagen Rectangular und Linear Menus.',
+    example: 'In einem radialen Pie Menu liegt jeder Menüpunkt gleich nah am Cursor und bietet einen großen Zielwinkel.'
+  },
+  {
+    id: 'gl-mci-33',
+    subjectId: 'mci',
+    term: 'Inverse Projektion & Blickwinkelinvarianz',
+    aliases: ['Inverse Projection', 'Verdeckung', 'Rauschen'],
+    category: 'Visuelle Wahrnehmung',
+    short: 'Zentrale Probleme der maschinellen Objekterkennung: Ein 2D-Bild lässt unendlich viele 3D-Interpretationen zu, erschwert durch Verdeckung und Blickwinkelwechsel.',
+    detail: 'Während Menschen Objekte aus neuen Winkeln und bei Teilverdeckung mühelos erkennen, scheitern klassische Algorithmen oft (z.B. Gesichtserkennung am Flughafen < 50 % laut Sinha 2002).',
+    example: 'Ein teilweise verdecktes Verkehrsschild bei Regen stellt autonome Fahrzeuge vor die Herausforderung von Verdeckung und Rauschen.'
+  },
+  {
+    id: 'gl-mci-34',
+    subjectId: 'mci',
+    term: 'Buxton’s Law',
+    aliases: ['Threshold of complexity', 'God’s Law', 'Less is more'],
+    category: 'Grundlagen & Normen',
+    short: 'Spannungsfeld zwischen exponentiell wachsenden technischen Möglichkeiten und flacher menschlicher Kapazität (God’s Law).',
+    detail: 'Ab dem „Threshold of complexity“ überfordert zusätzliche Funktionalität den Menschen, sodass die tatsächliche Nutzbarkeit sinkt („Less is more“).',
+    example: 'Eine überladene TV-Fernbedienung mit 45 Tasten überschreitet den Threshold of complexity.'
+  },
+  {
+    id: 'gl-mci-35',
+    subjectId: 'mci',
+    term: 'Murphy’s Law (MCI)',
+    aliases: ['Fehlertoleranz', 'Backup-Video', 'Hyper Reality'],
+    category: 'Grundlagen & Normen',
+    short: '„Everything that can go wrong, will go wrong“ (1949) — Leitprinzip für fehlertolerante UIs, Eingabevalidierung, Undo und Live-Demo-Absicherung.',
+    detail: 'In der MCI erfordert Murphy’s Law robuste Systeme (Undo, klare Fehlermeldungen) und bei Live-Demos trotz 99 % Tests immer ein Backup-Video.',
+    example: 'Spracherkennung scheitert im Aufzug an Dialekten („Zwei Schotten im Aufzug“) — ohne Fallback-Eingabe ist der Nutzer blockiert.'
+  },
+  {
+    id: 'gl-mci-36',
+    subjectId: 'mci',
+    term: 'Sensorisches Register & Sperling-Experiment',
+    aliases: ['Ikonisches Register', 'Echoisches Register', 'Teilbericht', 'Sperling 1960'],
+    category: 'Kognition & Psychologie',
+    short: 'Ultrakurzzeitspeicher (ikonisch, echoisch, haptisch); Sperling (1960) bewies per Teilbericht die vollständige kurzzeitige Speicherung (Zerfall > 2,5 s).',
+    detail: 'Bei 12 Buchstaben für 50 ms erinnert der Ganzbericht nur 4–5 Items; ein Tonhinweis (Teilbericht) zeigt jedoch, dass alle 12 Buchstaben kurzzeitig im ikonischen Register vorlagen.',
+    example: 'Flüchtige UI-Toasts ohne Persistenz gehen durch den schnellen Zerfall im sensorischen Register verloren.'
+  },
+  {
+    id: 'gl-mci-37',
+    subjectId: 'mci',
+    term: 'Primacy-Recency-Effekt',
+    aliases: ['Ebbinghaus', 'U-Kurve', 'Serieller Positionseffekt'],
+    category: 'Kognition & Psychologie',
+    short: 'Gedächtnisphänomen (Ebbinghaus), bei dem erste (Primacy) und letzte Elemente (Recency) einer Reihe am besten erinnert werden.',
+    detail: 'Folgt direkt nach der Reihe eine Zwischenaufgabe, verschwindet der Recency-Effekt (KZG-empfindlich), während der Primacy-Effekt (LZG) erhalten bleibt.',
+    example: 'Die iPad Air 2 Landingpage platziert die stärksten Kernbotschaften ganz am Anfang und ganz am Ende.'
+  },
+  {
+    id: 'gl-mci-38',
+    subjectId: 'mci',
+    term: 'Chunking (7 ± 2 nach Miller)',
+    aliases: ['George A. Miller', '1956', 'KZG'],
+    category: 'Kognition & Psychologie',
+    short: 'Kapazitätsgrenze des Kurzzeitgedächtnisses von 5–9 Chunks (7 ± 2) auf Basis subjektiven Vorwissens (Miller 1956).',
+    detail: 'Haltbarkeit: 1 Chunk ca. 70–226 s, 3 Chunks ca. 5–34 s; das Lernen eines neuen Chunks dauert ca. 5–10 s.',
+    example: 'Eine Telefonnummer lässt sich als 3er/4er-Blöcke (Chunks) deutlich leichter merken als 10 einzelne Ziffern.'
+  },
+  {
+    id: 'gl-mci-39',
+    subjectId: 'mci',
+    term: 'Crazy 8s & Sketching',
+    aliases: ['Paper Prototyping', 'Skizzieren'],
+    category: 'Prototyping & Evaluation',
+    short: 'Schnelle Ideenfindungs-Methode aus Übung 10: 8 verschiedene Layout-Skizzen in 8 Minuten auf einem gefalteten Blatt.',
+    detail: 'Fördert Divergenz und verhindert frühe Festlegung auf die erstbeste UI-Idee.',
+    example: 'Vor dem Paper-Prototyp skizziert jedes Teammitglied 8 Varianten der Startseite in 8 Minuten.'
+  },
+  {
+    id: 'gl-mci-40',
+    subjectId: 'mci',
+    term: 'Rapid Prototyping (Gossamer Condor)',
+    aliases: ['MacCready 1977', 'Kremer-Preis 1959'],
+    category: 'Prototyping & Evaluation',
+    short: 'Prinzip schneller, günstiger, leicht reparierbarer Prototypen mit häufigen Testzyklen (historisch belegt durch MacCreadys Gossamer Condor 1977).',
+    detail: 'Während aufwendige Konstruktionen jahrelang scheiterten, gewann MacCready den Kremer-Preis durch konsequentes Rapid Prototyping und sofortiges Reparieren nach jedem Test.',
+    example: 'Im UI-Design schlägt ein schneller Papierprototyp am Nachmittag wochenlanges Pixel-Polieren ohne Nutzertest.'
+  },
+  {
+    id: 'gl-mci-41',
+    subjectId: 'mci',
+    term: 'Discount Usability Engineering',
+    aliases: ['4-5 Tester', 'Guerrilla Testing'],
+    category: 'Prototyping & Evaluation',
+    short: 'Kostengünstige, schnelle Usability-Methoden (z.B. Paper-Prototyp-Tests mit 4–5 Nutzern), die grobe Fehler früh aufdecken, aber Grenzen haben.',
+    detail: 'Kritik in Übung 10: Kleine Stichproben finden zwar viele offensichtliche Probleme (~85 %), übersehen aber seltene Fehler und ersetzen keine quantitative Validierung.',
+    example: 'In Aufgabe 10.1 wird der Paper-Prototyp mit 4–5 Nutzern getestet.'
   }
 ];
 

@@ -59,6 +59,11 @@
       const found = all.find(q => q.id === id);
       if (found) orig.push(found);
     }
+    for (let n = 226; n <= 232; n++) {
+      const id = `gdi-${n}`;
+      const found = all.find(q => q.id === id);
+      if (found) orig.push(found);
+    }
     return orig;
   }
 
@@ -67,10 +72,18 @@
       {
         id: 'original-ws26',
         group: 'Original EvaExam',
-        label: 'Original EvaExam-Sammlung (WS 2026/27) — gdi-176..208',
+        label: 'Original EvaExam-Sammlung (WS 2026/27) — alle 5 Termine (40 Fragen)',
         timeMinutes: 45,
-        subtitle: 'Alle Originalaufgaben aus den vier EvaExam-Übungen (19.10., 02.11., 23.11. & 30.11.2026)',
+        subtitle: 'Alle Originalaufgaben aus den fünf EvaExam-Übungen (inkl. 5. Termin Kompression & Grafik)',
         getTasks: () => getOriginalEvaQuestions(),
+      },
+      {
+        id: 'evaexam-5-kompression',
+        group: 'Original EvaExam',
+        label: '5. EvaExam-Termin: Kompression & Grafik (1.1–1.7)',
+        timeMinutes: 15,
+        subtitle: 'Authentischer 15-Minuten-Test: Verlustfreie Kompression, RGB, RLE, Entropie, LZW & SVG',
+        getTasks: () => getAllGdiQuestions().filter(q => /^gdi-22[6-9]$|^gdi-23[0-2]$/.test(q.id)),
       },
       {
         id: 'all-filterable',

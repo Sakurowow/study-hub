@@ -381,6 +381,10 @@ h1, h2, h3 {
 
 [data-theme="metropolis"] #theme-studio-modal .sunset-card,
 [data-theme="metropolis"] #theme-studio-modal .btn-cta,
+[data-theme="metropolis"] #pe-profile-modal-root .sunset-card,
+[data-theme="metropolis"] #pe-profile-modal-root .btn-cta,
+[data-theme="metropolis"] #auth-gate .sunset-card,
+[data-theme="metropolis"] #auth-gate .btn-cta,
 [data-theme="metropolis"] [role="dialog"] .sunset-card,
 [data-theme="metropolis"] [role="dialog"] .btn-cta {
   clip-path: none !important;

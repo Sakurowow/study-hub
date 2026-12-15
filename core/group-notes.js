@@ -1,8 +1,9 @@
 /* =========================================================================
    CORE/GROUP-NOTES.JS — KOLLABORATIVE GRUPPEN-NOTIZEN & HINWEISE
    - Schlankes, standardmaessig eingeklapptes Widget pro Vorlesung / Aufgabe
-   - Synchronisiert ueber Firebase RTDB (${CloudSync.getEndpoint()}/notes/<itemId>.json)
+   - Synchronisiert ueber Firebase RTDB (/profiles/__hub_note_<safeId>__.json)
      mit nahtlosem localStorage-Fallback (study_hub_group_notes_v1)
+   - Klickbare Autoren-Namen oeffnen SocialHub.openUserProfile(authorKey)
    - Tags: Merkhilfe | Klausurfalle | Frage
    ========================================================================= */
 
@@ -55,15 +56,39 @@
     writeLocalStore(store);
   }
 
+  function safeId(raw) {
+    if (typeof global.CloudSync !== 'undefined' && typeof global.CloudSync.safeFirebaseKey === 'function') {
+      return global.CloudSync.safeFirebaseKey(raw);
+    }
+    return String(raw || '')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'default';
+  }
+
+  function safeUserKey(name) {
+    if (typeof global.CloudSync !== 'undefined' && typeof global.CloudSync.userKeyFromName === 'function') {
+      return global.CloudSync.userKeyFromName(name);
+    }
+    return String(name || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'default';
+  }
+
   function normalizeNote(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const text = String(raw.text || '').trim();
     if (!text) return null;
     const tag = VALID_TAGS.includes(raw.tag) ? raw.tag : 'Merkhilfe';
+    const author = String(raw.author || 'Anonym').slice(0, 40);
     return {
       id: String(raw.id || ('gn_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7))),
-      author: String(raw.author || 'Anonym').slice(0, 40),
+      author,
       authorId: raw.authorId ? String(raw.authorId) : '',
+      authorKey: raw.authorKey ? String(raw.authorKey) : safeUserKey(author),
+      matrikelnummer: raw.matrikelnummer ? String(raw.matrikelnummer) : '',
       text: text.slice(0, 1200),
       tag,
       createdAt: raw.createdAt || new Date().toISOString(),
@@ -91,21 +116,30 @@
     }
     const base = String(global.CloudSync.getEndpoint() || '').trim().replace(/\/+$/, '');
     if (!base) return '';
-    return `${base}/notes/${encodeURIComponent(String(itemId))}.json`;
+    const nodeKey = typeof global.CloudSync.noteKey === 'function'
+      ? global.CloudSync.noteKey(itemId)
+      : ('__hub_note_' + safeId(itemId) + '__');
+    return `${base}/profiles/${encodeURIComponent(nodeKey)}.json`;
   }
 
   function getActiveAuthor() {
     if (typeof global.ProfileEngine !== 'undefined' && typeof global.ProfileEngine.getActiveProfile === 'function') {
       const p = global.ProfileEngine.getActiveProfile();
       if (p && p.name) {
-        return { id: String(p.id || ''), name: String(p.name) };
+        return {
+          id: String(p.id || ''),
+          userKey: String(p.userKey || safeUserKey(p.name)),
+          name: String(p.name),
+          matrikelnummer: String(p.matrikelnummer || '')
+        };
       }
     }
-    return { id: 'local_guest', name: 'Gast' };
+    return { id: '', userKey: '', name: 'Nicht angemeldet', matrikelnummer: '' };
   }
 
   function canDeleteNote(note, active) {
     if (!note || !active) return false;
+    if (note.authorKey && active.userKey && note.authorKey === active.userKey) return true;
     if (note.authorId && active.id && note.authorId === active.id) return true;
     if (note.author && active.name && note.author === active.name) return true;
     return false;
@@ -211,10 +245,13 @@
     const cleanText = String(text || '').trim();
     if (!key || !cleanText) return null;
     const author = getActiveAuthor();
+    if (!author.userKey) return null;
     const note = normalizeNote({
       id: 'gn_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
       author: author.name,
       authorId: author.id,
+      authorKey: author.userKey,
+      matrikelnummer: author.matrikelnummer,
       text: cleanText,
       tag: VALID_TAGS.includes(tag) ? tag : 'Merkhilfe',
       createdAt: new Date().toISOString(),
@@ -264,7 +301,7 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                   <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold border ${tagBadgeClass(n.tag)}">${tagIcon(n.tag)} ${escHtml(n.tag)}</span>
-                  <span class="text-[11px] font-semibold text-white truncate">${escHtml(n.author)}</span>
+                  <button type="button" data-gn-author="${escHtml(n.authorKey || safeUserKey(n.author))}" class="text-[11px] font-semibold text-white hover:text-ide-blue hover:underline truncate text-left cursor-pointer" title="Profil öffnen">${escHtml(n.author)}</button>
                   <span class="text-[10px] font-mono text-ide-muted">${escHtml(formatTimestamp(n.createdAt))}</span>
                 </div>
                 ${deletable ? `<button type="button" data-gn-delete="${escHtml(n.id)}" class="text-[11px] text-ide-muted hover:text-ide-red transition px-1.5 py-0.5 rounded hover:bg-ide-red/10 shrink-0" title="Eigene Notiz löschen">✕</button>` : ''}
@@ -373,6 +410,16 @@
       radios.forEach((r) => r.addEventListener('change', syncTagStyles));
       syncTagStyles();
     }
+
+    containerEl.querySelectorAll('[data-gn-author]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const authorKey = btn.getAttribute('data-gn-author');
+        if (authorKey && typeof global.SocialHub !== 'undefined' && typeof global.SocialHub.openUserProfile === 'function') {
+          global.SocialHub.openUserProfile(authorKey);
+        }
+      });
+    });
 
     containerEl.querySelectorAll('[data-gn-delete]').forEach((btn) => {
       btn.addEventListener('click', async () => {

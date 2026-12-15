@@ -36,11 +36,28 @@ const ZEICHENZAEHLER_ORIGINAL = {
   methodName: 'zaehleZeichen',
   returnType: 'int',
   mode: 'method',
+  difficulty: 'Leicht',
+  difficultyLevel: 1,
+  type: 'code',
+  sourceRef: 'Probeklausur (Richter) · Aufgabe 3 (Zeichenzaehler.java)',
+  examRelevance: 'high',
   signature: 'public static int zaehleZeichen(String s, char c)',
   title: 'Aufgabe 3 (Original-Probeklausur): Zeichenzaehler',
   description: 'Vervollständige in der Klasse Zeichenzaehler die Methode zaehleZeichen(String s, char c). Sie gibt zurück, wie häufig das Zeichen c exakt in s vorkommt.',
   mainRequirement: 'Nutze main() zum Testen ("Hallo Welt", \'l\' -> 3; "Heute scheint die Sonne", \'s\' -> 1).',
   hint: 'Schleife i = 0..s.length()-1 und if (s.charAt(i) == c) count++;.',
+  hints: [
+    'Initialisiere int count = 0; vor der Schleife.',
+    'Durchlaufe s mit for (int i = 0; i < s.length(); i++) und vergleiche s.charAt(i) == c.',
+    'Exakter Vergleich (Case-Sensitive): Groß- und Kleinbuchstaben nicht zusammenzählen.'
+  ],
+  workedSolution: '1. Zähler int count = 0 anlegen.\n2. Mit for (int i = 0; i < s.length(); i++) jedes Zeichen prüfen.\n3. Bei s.charAt(i) == c den Zähler erhöhen.\n4. count zurückgeben.',
+  commonMistakes: [
+    's.length() als Attribut s.length ohne Klammern geschrieben.',
+    'Case-Insensitive verglichen (toLowerCase), obwohl exakt verlangt ist.',
+    'Ergebnis per System.out.println ausgegeben statt per return zurückgeliefert.'
+  ],
+  tags: ['Klausur', 'Strings', 'Schleifen', 'Methoden'],
   exampleStdin: 'Hallo Welt\nl',
   template: `public class Zeichenzaehler {\n    public static int zaehleZeichen(String s, char c) {\n        // Lösung hier\n        return 0;\n    }\n    public static void main(String[] args) {\n        System.out.println(zaehleZeichen("Hallo Welt", 'l'));\n        System.out.println(zaehleZeichen("Heute scheint die Sonne", 's'));\n    }\n}`,
   solution: `public class Zeichenzaehler {\n    public static int zaehleZeichen(String s, char c) {\n        int count = 0;\n        for (int i = 0; i < s.length(); i++) {\n            if (s.charAt(i) == c) count++;\n        }\n        return count;\n    }\n    public static void main(String[] args) {\n        System.out.println(zaehleZeichen("Hallo Welt", 'l'));\n        System.out.println(zaehleZeichen("Heute scheint die Sonne", 's'));\n    }\n}`,
@@ -56,6 +73,11 @@ const BANK_TASK_ORIGINAL = {
   id: 'klausur-bank-original',
   className: 'Bank',
   mode: 'harness',
+  difficulty: 'Schwer',
+  difficultyLevel: 3,
+  type: 'code',
+  sourceRef: 'Probeklausur (Richter) · Aufgabe 4 (Bank.java & Guthabenkonto.java)',
+  examRelevance: 'high',
   forbidArrayList: true,
   providedCode: KONTO_PROVIDED_CODE,
   signature: 'class Bank (toString, getKonto, ueberweisen, bilanzsumme, abrechnen, risikoKonten) + class Guthabenkonto extends Konto',
@@ -63,6 +85,19 @@ const BANK_TASK_ORIGINAL = {
   description: 'Die Klasse Konto ist bereits bereitgestellt (getNummer, getGuthaben, getDispo, zubuchen, abbuchen, toString).\nImplementiere in Bank:\na) toString(): alle Konten untereinander\nb) getKonto(int nummer): Konto-Objekt oder null\nc) ueberweisen(int sender, int empfaenger, double betrag): boolean\nd) bilanzsumme(): Summe aller Guthaben\ne) abrechnen(): +2% bei positivem, -10% bei negativem Guthaben\nf) risikoKonten(): Konto[] mit negativem Guthaben & mehr als halbem Dispo ausgeschöpft\ng) Guthabenkonto extends Konto (Dispo immer 0).',
   mainRequirement: 'ACHTUNG wie in der Klausur: Methoden geben Ergebnisse per return zurück (nichts ausgeben!). Keine ArrayList nutzen!',
   hint: 'Für ueberweisen: prüfe ob sender != null, empfaenger != null und sender.getGuthaben() + sender.getDispo() >= betrag. Für risikoKonten: g < 0 && (-g) > k.getDispo() / 2.0.',
+  hints: [
+    'In ueberweisen(sender, empfaenger, betrag) zuerst getKonto() für beide Nummern aufrufen und auf != null prüfen.',
+    'In abrechnen() bei negativem Guthaben g < 0 den Zinsbetrag (-g) * 0.10 abbuchen.',
+    'In risikoKonten() zuerst zählen oder ein temporäres Konto[] anlegen und mit Arrays.copyOf(tmp, c) exakt zuschneiden (keine ArrayList!).'
+  ],
+  workedSolution: '1. getKonto sucht linear über this.konten und liefert null falls nicht gefunden.\n2. ueberweisen prüft s != null && e != null && betrag >= 0 && s.getGuthaben() + s.getDispo() >= betrag.\n3. abrechnen verzweigt nach g > 0 (+2% zubuchen) vs. g < 0 (10% von -g abbuchen).\n4. risikoKonten filtert g < 0 && (-g) > dispo / 2.0 in ein passgenaues Konto[].\n5. Guthabenkonto ruft super(guthaben, 0.0) auf.',
+  commonMistakes: [
+    'ArrayList verwendet (in SOOP-Klausur ausdrücklich verboten!).',
+    'NullPointerException in ueberweisen wenn getKonto(...) null liefert.',
+    'Vorzeichenfehler in risikoKonten: g < 0, daher ist -g der ausgeschöpfte Betrag.',
+    'super(guthaben, 0.0) in Guthabenkonto vergessen.'
+  ],
+  tags: ['Klausur', 'OOP', 'Vererbung', 'Arrays'],
   exampleStdin: '',
   template: `import java.util.Arrays;\n\npublic class Bank {\n    Konto[] konten;\n    public Bank() { this.konten = new Konto[0]; }\n    public Bank(Konto[] konten) { this.konten = konten; }\n\n    public String toString() { return ""; }\n    public Konto getKonto(int nummer) { return null; }\n    public boolean ueberweisen(int sender, int empfaenger, double betrag) { return false; }\n    public double bilanzsumme() { return 0.0; }\n    public void abrechnen() {}\n    public Konto[] risikoKonten() { return new Konto[0]; }\n}\n\nclass Guthabenkonto extends Konto {\n    public Guthabenkonto() { super(0.0, 0.0); }\n    public Guthabenkonto(double guthaben) { super(guthaben, 0.0); }\n}`,
   solution: `import java.util.Arrays;\n\npublic class Bank {\n    Konto[] konten;\n    public Bank() { this.konten = new Konto[0]; }\n    public Bank(Konto[] konten) { this.konten = konten; }\n\n    public String toString() {\n        String s = "";\n        for (int i = 0; i < this.konten.length; i++) s += this.konten[i].toString();\n        return s;\n    }\n    public Konto getKonto(int nummer) {\n        for (int i = 0; i < this.konten.length; i++) {\n            if (this.konten[i].getNummer() == nummer) return this.konten[i];\n        }\n        return null;\n    }\n    public boolean ueberweisen(int sender, int empfaenger, double betrag) {\n        Konto s = getKonto(sender);\n        Konto e = getKonto(empfaenger);\n        if (s == null || e == null || betrag < 0) return false;\n        if (s.getGuthaben() + s.getDispo() >= betrag) {\n            s.abbuchen(betrag);\n            e.zubuchen(betrag);\n            return true;\n        }\n        return false;\n    }\n    public double bilanzsumme() {\n        double sum = 0.0;\n        for (int i = 0; i < this.konten.length; i++) sum += this.konten[i].getGuthaben();\n        return sum;\n    }\n    public void abrechnen() {\n        for (int i = 0; i < this.konten.length; i++) {\n            double g = this.konten[i].getGuthaben();\n            if (g > 0) this.konten[i].zubuchen(g * 0.02);\n            else if (g < 0) this.konten[i].abbuchen((-g) * 0.10);\n        }\n    }\n    public Konto[] risikoKonten() {\n        Konto[] tmp = new Konto[this.konten.length];\n        int c = 0;\n        for (int i = 0; i < this.konten.length; i++) {\n            double g = this.konten[i].getGuthaben();\n            if (g < 0 && (-g) > this.konten[i].getDispo() / 2.0) tmp[c++] = this.konten[i];\n        }\n        return Arrays.copyOf(tmp, c);\n    }\n}\n\nclass Guthabenkonto extends Konto {\n    public Guthabenkonto() { super(0.0, 0.0); }\n    public Guthabenkonto(double guthaben) { super(guthaben, 0.0); }\n}`,
@@ -148,6 +183,8 @@ function build20Probeklausuren() {
     title: s.title,
     description: s.desc,
     timeMinutes: 90,
+    examRelevance: 'high',
+    aidsBanner: '90 Min · 1 Seite A4 (beidseitig handschriftlich) · Kein ArrayList in Array-Aufgaben!',
     tasks: s.tasks,
   }));
 }
@@ -205,6 +242,8 @@ function expandProbeklausurenTo40(base20) {
     title: s.title,
     description: s.desc,
     timeMinutes: 90,
+    examRelevance: 'high',
+    aidsBanner: '90 Min · 1 Seite A4 (beidseitig handschriftlich) · Kein ArrayList in Array-Aufgaben!',
     tasks: s.tasks,
   }));
 
