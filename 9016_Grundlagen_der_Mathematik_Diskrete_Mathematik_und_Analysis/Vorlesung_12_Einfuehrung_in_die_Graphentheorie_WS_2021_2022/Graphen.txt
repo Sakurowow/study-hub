@@ -1,0 +1,3 @@
+Graphen mit MAXIMA:
+
+http://maxima.sourceforge.net/docs/manual/de/maxima_50.html

@@ -1,0 +1,10 @@
+# Eclipse
+/bin/
+.classpath
+.project
+
+# default Package ausschließen
+/src/*.java
+
+# MacOS
+**/.DS_Store

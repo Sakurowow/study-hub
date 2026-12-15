@@ -12,7 +12,5 @@ Zusatz/
 *.mht
 *.zip
 *.7z
-*.docx
-*.pptx
 .DS_Store
 Thumbs.db
