@@ -1826,5 +1826,35 @@ const GLOSSARY_TERMS = [
     "short": "A/B-Testing vergleicht zwei Live-Varianten quantitativ an echten Nutzern; Heuristische Evaluation prüft ein UI qualitativ durch Experten.",
     "detail": "A/B-Tests zeigen WAS besser funktioniert (z.B. höhere Conversion-Rate), aber nicht WARUM. Heuristische Evaluation findet viele Usability-Mängel günstig vor dem Launch.",
     "example": "50% der Besucher sehen einen grünen Button (A), 50% einen blauen (B)."
+  },
+  {
+    "id": "gl-gdi-ext-11",
+    "subjectId": "gdi",
+    "term": "Hexspeak & Magic Numbers",
+    "aliases": ["0xCAFEBABE", "0xDEAD", "0xBEEF"],
+    "category": "Zahlensysteme",
+    "short": "Lesbare Wörter aus Hexadezimalziffern (A–F, 0, 1) zur Kennzeichnung von Dateiformaten oder Speicherbereichen.",
+    "detail": "Hexspeak nutzt die Ziffern 0–9 und A–F als Buchstaben (z.B. 0xC0DE, 0xF00D, 0xDEAD, 0xBEEF). Bekannte Magic Number: 0xCAFEBABE am Anfang jeder Java-.class-Datei.",
+    "example": "0x10000 - 0x4111 = 0xBEEF."
+  },
+  {
+    "id": "gl-gdi-ext-12",
+    "subjectId": "gdi",
+    "term": "RAMDAC & Farbpalette",
+    "aliases": ["Indexed Color", "Raster-Interrupt", "Temporal Dithering"],
+    "category": "Computergrafik",
+    "short": "Hardware-Einheit (RAM + Digital-Analog-Wandler), die Paletten-Indizes aus dem Video-RAM in RGB-Signale übersetzt.",
+    "detail": "Bei indizierten Farben speichert jedes Pixel nur einen kleinen Index (z.B. 4 Bit für 16 Farben), während die Palette volle Farbwerte hält. Mehr Farben sind per Raster-Interrupt (zeilenweiser Palettenwechsel) oder Temporal Dithering möglich.",
+    "example": "256×192 Pixel @ 4 Bit (24.576 B) + 16×12-Bit-Palette (24 B) = 24.600 Bytes."
+  },
+  {
+    "id": "gl-gdi-ext-13",
+    "subjectId": "gdi",
+    "term": "Entropie (/dev/zero vs. /dev/urandom)",
+    "aliases": ["Shannon-Entropie", "Komprimierbarkeit"],
+    "category": "Kompression",
+    "short": "Maß für den Informationsgehalt bzw. die Zufälligkeit einer Datenquelle; bestimmt die Grenze verlustfreier Kompression.",
+    "detail": "Gleichförmige Daten (/dev/zero) haben minimale Entropie und lassen sich extrem stark komprimieren. Echte Zufallsdaten (/dev/urandom) haben maximale Entropie — gzip vergrößert sie durch Header/Footer sogar.",
+    "example": "head -c 10000 /dev/urandom | gzip | wc -c liefert > 10.000 Bytes."
   }
 ];

@@ -304,6 +304,46 @@ const EGOV_GLOSSARY_TERMS = [
     short: 'Schlüsselkennzahlen des D21 eGovernment MONITOR 2025 zur tatsächlichen Inanspruchnahme und Akzeptanz digitaler Verwaltungsangebote.',
     detail: 'Die digitale Nutzungslücke misst den Anteil der Bürger mit Verwaltungsbedarf, die ihr Anliegen komplett offline erledigen: 2025 liegt sie in Deutschland bei 33 % (Österreich 21 %, Schweiz 18 %; Wohnsitzummeldung 58 % vs. Einkommensteuer 15 %). Bei „Digital Only“ (Verwaltungsleistungen künftig ausschließlich digital) zeigen sich 68 % in Deutschland offen (34 % selbstverständlich, 34 % mit Bedenken; nur 9 % klare Ablehnung). Leitbild bleibt dennoch „Digital für alle“ statt „Digital um jeden Preis“.',
     example: 'Während 85 % die Einkommensteuer online erledigen, bleibt bei der Wohnsitzummeldung trotz digitalem Bedarf eine Nutzungslücke von 58 %.'
+  },
+  {
+    id: 'gl-egov-31',
+    subjectId: 'egov',
+    term: 'E-Partizipation',
+    aliases: ['Elektronische Bürgerbeteiligung', 'Digital Participation'],
+    category: 'E-Partizipation & Open Gov',
+    short: 'Elektronisch unterstützte Beteiligung von Bürgerinnen und Bürgern an politischen und planerischen Entscheidungsprozessen.',
+    detail: 'E-Partizipation ergänzt klassische Präsenzformate (z.B. Bürgerversammlungen) um zeit- und ortsunabhängige Online-Dialoge, Umfragen oder formelle Stellungnahmen. Zentrale Herausforderungen sind Digital Divide, Manipulationsschutz (Bots/Mehrfachteilnahme), Barrierefreiheit und die Vermeidung von Scheinpartizipation.',
+    example: 'Bürgerinnen und Bürger geben über ein Online-Portal Ideen zur Neugestaltung eines Stadtparks ab oder reichen Stellungnahmen zu einem Bebauungsplan ein.'
+  },
+  {
+    id: 'gl-egov-32',
+    subjectId: 'egov',
+    term: 'Open Government',
+    aliases: ['Offenes Regierungs- und Verwaltungshandeln'],
+    category: 'E-Partizipation & Open Gov',
+    short: 'Leitbild einer offenen, transparenten, partizipativen und kooperativen öffentlichen Verwaltung.',
+    detail: 'Open Government ruht auf drei Säulen: Transparenz (u.a. Open Data, nachvollziehbares Verwaltungshandeln), Partizipation (E-Partizipation, Bürgerbeteiligung) und Kooperation (Zusammenarbeit zwischen Verwaltung, Zivilgesellschaft, Wissenschaft und Wirtschaft).',
+    example: 'Eine Kommune veröffentlicht Haushaltsdaten auf Open.NRW und bindet Bürger über Beteiligung.NRW frühzeitig in Planungsprozesse ein.'
+  },
+  {
+    id: 'gl-egov-33',
+    subjectId: 'egov',
+    term: 'Beteiligung.NRW',
+    aliases: ['Beteiligungsportal NRW'],
+    category: 'E-Partizipation & Open Gov',
+    short: 'Zentrales Landesportal Nordrhein-Westfalens für formelle und informelle digitale Bürgerbeteiligungsverfahren.',
+    detail: 'Beteiligung.NRW stellt Kommunen und Landesbehörden in NRW eine einheitliche, datenschutzkonforme Plattform bereit, um sowohl informelle Dialoge und Online-Umfragen als auch gesetzlich geregelte formelle Verfahren (z.B. Bauleitplanung) digital durchzuführen.',
+    example: 'Eine NRW-Kommune nutzt Beteiligung.NRW sowohl für eine informelle Umfrage zum Stadtpark als auch für die formelle Auslegung eines neuen Wohngebiets.'
+  },
+  {
+    id: 'gl-egov-34',
+    subjectId: 'egov',
+    term: 'Formelle vs. Informelle Bürgerbeteiligung',
+    aliases: ['Formelle Beteiligung', 'Informelle Beteiligung', 'TÖB'],
+    category: 'E-Partizipation & Open Gov',
+    short: 'Unterscheidung zwischen gesetzlich vorgeschriebenen Verfahren mit festen Fristen (formell) und freiwilligen Dialogformaten (informell).',
+    detail: 'Informelle Beteiligung (z.B. Bürgerdialog, Online-Umfrage) ist freiwillig und flexibel gestaltbar; Fokus liegt auf Usability, Barrierefreiheit und Reichweite. Formelle Beteiligung (z.B. Bauleitplanung inkl. Trägern öffentlicher Belange / TÖB) unterliegt strengen gesetzlichen Vorgaben zu Fristen, Eingangsbestätigungen, E-Akte/DMS-Speicherung, Datenschutz und revisionsfähiger Abwägungsdokumentation.',
+    example: 'Online-Umfrage zur Parkgestaltung (informell) vs. digitale Stellungnahmen von Bürgern und TÖB zum Bebauungsplan eines neuen Wohngebiets (formell).'
   }
 ];
 

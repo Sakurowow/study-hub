@@ -105,6 +105,18 @@ const EGOV_CARDS = [
       'GoBD (inkl. Unveränderbarkeit) & Revisionssicherheit (Verfahrensdoku!)\n' +
       'Aktenplan: Hauptgr. → Gruppe → Untergr. → Betreff → Akte → Vorgang → Dokument\n' +
       'Piesold (2020): 6 Schritte zur E-Akte (⚠ ohne Evaluation = 5 Schritte!)'
+  },
+  {
+    badge: 'Partizipation',
+    badgeColor: 'green',
+    title: 'E-Partizipation, Open Government & Beteiligung.NRW',
+    htmlBefore: '<strong>Open Government</strong> verbindet Transparenz, Partizipation & Kooperation. In NRW bietet <strong>Beteiligung.NRW</strong> eine zentrale Plattform für informelle und formelle Verfahren.',
+    code:
+      'Informell (z.B. Stadtpark): Bürgerdialog / Umfrage · Usability, Barrierefreiheit,\n' +
+      '  Datensparsamkeit, Schutz vor Mehrfachteilnahme & Digital Divide\n' +
+      'Formell (z.B. Wohngebiet/Bauleitplanung): TÖB-Stellungnahmen · Fristen,\n' +
+      '  Eingangsbestätigung, E-Akte/DMS & revisionsfähige Abwägung\n' +
+      '⚠ Risiken: Bots/Fake-Beiträge, Digital Divide & Scheinpartizipation!'
   }
 ];
 
@@ -1546,7 +1558,93 @@ const EGOV_EXERCISES = [
     [], [], [['68', 'offen'], ['beratung', 'telefon', 'anlaufstelle', 'inklusion', 'analog']],
     'Zwar sind 68 % offen für Digital Only, doch fordern viele schnelle Hilfe, Telefonberatung, persönliche Anlaufstellen und einfache Sprache; zudem bleiben rechtliche Inklusionspflichten (Art. 3 GG, § 3a VwVfG) bestehen.',
     'Digitale Exzellenz funktioniert nur inklusiv und mit verlässlichen Unterstützungsangeboten.',
-    '68 % Offenheit + Unterstützungsbedarf + Inklusion.', ['D21 MONITOR 2025', 'Fazit', 'Freitext'])
+    '68 % Offenheit + Unterstützungsbedarf + Inklusion.', ['D21 MONITOR 2025', 'Fazit', 'Freitext']),
+
+  /* === 8. E-PARTIZIPATION & OPEN GOV (201–212) === */
+  mkEgovQ('egov-201', 'E-Partizipation & Open Gov', 'Leicht', 'mc',
+    'Säulen von Open Government',
+    'Welche drei Säulen bilden das Leitbild „Open Government“?',
+    ['Transparenz, Partizipation und Kooperation', 'Hardware, Software und Cloud', 'Bund, Länder und Kommunen', 'E-Akte, XRechnung und De-Mail'],
+    [0], [], 'Transparenz, Partizipation und Kooperation',
+    'Open Government verbindet offene Daten/Transparenz, Bürgerbeteiligung und Zusammenarbeit mit Zivilgesellschaft/Wirtschaft.',
+    'T-P-K.', ['E-Partizipation', 'Open Government', 'Multiple-Choice']),
+  mkEgovQ('egov-202', 'E-Partizipation & Open Gov', 'Leicht', 'mc',
+    'Landesportal in NRW',
+    'Welches zentrale Landesportal stellt NRW Kommunen für formelle und informelle digitale Bürgerbeteiligung bereit?',
+    ['Beteiligung.NRW', 'Open.NRW', 'Servicekonto.NRW', 'ELSTER.NRW'],
+    [0], [], 'Beteiligung.NRW',
+    'Beteiligung.NRW ist das zentrale Beteiligungsportal des Landes Nordrhein-Westfalen.',
+    'Beteiligung + NRW.', ['E-Partizipation', 'Beteiligung.NRW', 'Multiple-Choice']),
+  mkEgovQ('egov-203', 'E-Partizipation & Open Gov', 'Mittel', 'mc',
+    'Informelle vs. formelle Beteiligung',
+    'Welches Szenario aus VL 09 beschreibt ein FORMELLES digitales Beteiligungsverfahren?',
+    ['Bauleitplanung für ein neues Wohngebiet inkl. Stellungnahmen von Bürgern und TÖB', 'Freiwillige Online-Umfrage zur Neugestaltung eines Stadtparks', 'Unverbindlicher Ideenwettbewerb für ein Stadtfest', 'Social-Media-Abstimmung über ein Logo'],
+    [0], [], 'Bauleitplanung für ein neues Wohngebiet inkl. TÖB',
+    'Formelle Verfahren (z.B. Bauleitplanung) sind gesetzlich geregelt und erfordern Fristenkontrolle sowie revisionsfähige Abwägung.',
+    'Gesetzlich geregeltes Verfahren.', ['E-Partizipation', 'Formell', 'Multiple-Choice']),
+  mkEgovQ('egov-204', 'E-Partizipation & Open Gov', 'Mittel', 'text',
+    'Anforderungen an informelle Online-Umfragen (Stadtpark)',
+    'Nenne mindestens drei zentrale Anforderungen der Verwaltungsinformatik an eine informelle Online-Umfrage (Szenario: Stadtpark).',
+    [], [], [['usability', 'nutzerfreundlich'], ['barrierefrei'], ['datensparsam', 'datenschutz'], ['mehrfachteilnahme', 'digital divide']],
+    'Usability, Barrierefreiheit (Menschen mit Behinderungen), Datensparsamkeit bei personenbezogenen Daten, Schutz gegen Mehrfachteilnahme und Vermeidung von Digital Divide.',
+    'Gute Zugänglichkeit muss mit Datenschutz und Manipulationsschutz verbunden werden.',
+    'Usability, Barrierefreiheit, Datensparsamkeit...', ['E-Partizipation', 'Informell', 'Freitext']),
+  mkEgovQ('egov-205', 'E-Partizipation & Open Gov', 'Mittel', 'text',
+    'Anforderungen an formelle Beteiligung (Wohngebiet)',
+    'Welche speziellen Anforderungen der Verwaltungsinformatik gelten bei formellen Beteiligungsverfahren (Szenario: Neues Wohngebiet / Bauleitplanung)?',
+    [], [], [['e-akte', 'dms', 'speicher'], ['frist', 'eingangsbestätigung'], ['revisions', 'abwägung', 'dokumentation']],
+    'Digitale Speicherung (E-Akte/DMS), Fristen & Eingangsbestätigungen, Datenschutz & Informationssicherheit, revisionsfähige Dokumentation und nachvollziehbare Abwägung.',
+    'Formelle Verfahren müssen einer gerichtlichen Überprüfung standhalten.',
+    'E-Akte/DMS, Fristen, revisionsfähige Dokumentation.', ['E-Partizipation', 'Formell', 'Freitext']),
+  mkEgovQ('egov-206', 'E-Partizipation & Open Gov', 'Leicht', 'mc',
+    'Rolle der TÖB',
+    'Wofür steht die Abkürzung „TÖB“ in formellen Beteiligungsverfahren wie der Bauleitplanung?',
+    ['Träger öffentlicher Belange', 'Technische Öffentliche Behörden', 'Telekommunikations-Öffentlichkeits-Büro', 'Transparenz-Überwachungs-Behörde'],
+    [0], [], 'Träger öffentlicher Belange',
+    'TÖB sind z.B. Fachbehörden, Versorger oder Nachbargemeinden, die neben Bürgern Stellungnahmen abgeben.',
+    'Öffentliche Belange.', ['E-Partizipation', 'Bauleitplanung', 'Multiple-Choice']),
+  mkEgovQ('egov-207', 'E-Partizipation & Open Gov', 'Leicht', 'mc',
+    'Vorteil gegenüber Bürgerversammlungen',
+    'Welchen zentralen Vorteil bietet E-Partizipation gegenüber klassischen Präsenz-Bürgerversammlungen?',
+    ['Zeit- und ortsunabhängige Teilnahme sowie größere Reichweite', 'Abschaffung aller gesetzlichen Fristen', 'Automatische Genehmigung ohne Prüfung', 'Verzicht auf jede Dokumentation'],
+    [0], [], 'Zeit- und ortsunabhängige Teilnahme sowie größere Reichweite',
+    'Digitale Formate senken Einstiegshürden für Berufstätige, Familien und Menschen mit eingeschränkter Mobilität.',
+    'Flexibilität und Reichweite.', ['E-Partizipation', 'Vorteile', 'Multiple-Choice']),
+  mkEgovQ('egov-208', 'E-Partizipation & Open Gov', 'Mittel', 'mc',
+    'Ausschlussrisiko Digital Divide',
+    'Welches Risiko entsteht, wenn Kommunen Bürgerbeteiligung ausschließlich digital anbieten?',
+    ['Digital Divide: Ausschluss von Menschen ohne Internetzugang oder mit geringer Digitalkompetenz', 'Zu hohe Wahlbeteiligung', 'Kostenlose Papierersparnis ohne Nachteile', 'Automatische Erhöhung des Staatsvertrauens'],
+    [0], [], 'Digital Divide (Ausschluss nicht-digitaler Gruppen)',
+    'Rein digitale Angebote schließen Teile der Bevölkerung aus und müssen durch hybride/analoge Kanäle ergänzt werden.',
+    'Digitale Spaltung.', ['E-Partizipation', 'Digital Divide', 'Multiple-Choice']),
+  mkEgovQ('egov-209', 'E-Partizipation & Open Gov', 'Mittel', 'mc',
+    'Manipulationsrisiken bei E-Partizipation',
+    'Welche Manipulationsrisiken müssen bei Online-Dialogen und -Umfragen technisch adressiert werden?',
+    ['Fake-Beiträge, Bots und Mehrfachabstimmungen', 'Nur Stromausfälle', 'Fehlende Druckertinte', 'Zu lange Postlaufzeiten'],
+    [0], [], 'Fake-Beiträge, Bots und Mehrfachabstimmungen',
+    'Schutzmechanismen gegen Bots und Mehrfachteilnahme müssen zugleich datensparsam bleiben.',
+    'Automatisierte Manipulation.', ['E-Partizipation', 'IT-Sicherheit', 'Multiple-Choice']),
+  mkEgovQ('egov-210', 'E-Partizipation & Open Gov', 'Mittel', 'text',
+    'Scheinpartizipation vs. echte Mitbestimmung',
+    'Warum bedeutet digitale Beteiligung nicht automatisch echte demokratische Mitbestimmung?',
+    [], [], [['entscheidung', 'macht', 'rat'], ['scheinpartizipation', 'symbol', 'rückmeldung', 'transparent']],
+    'Die rechtliche Entscheidungsmacht bleibt bei Rat/Verwaltung; ohne transparente Rückmeldung und reale Einbeziehung der Ergebnisse droht bloße Scheinpartizipation.',
+    'Vertrauen entsteht nur, wenn Beiträge sichtbar geprüft und Abwägungen begründet werden.',
+    'Scheinpartizipation & Entscheidungsmacht.', ['E-Partizipation', 'Demokratie', 'Freitext']),
+  mkEgovQ('egov-211', 'E-Partizipation & Open Gov', 'Mittel', 'mc',
+    'Revisionsfähige Dokumentation',
+    'Warum ist eine revisionsfähige Dokumentation bei formellen Beteiligungsverfahren unverzichtbar?',
+    ['Weil Abwägungsentscheidungen und Fristen lückenlos nachweisbar und gerichtlich überprüfbar sein müssen', 'Weil sonst keine E-Mail versendet werden kann', 'Nur für die interne Kantine', 'Um Daten nach 1 Tag zu löschen'],
+    [0], [], 'Lückenlose Nachweisbarkeit und gerichtliche Überprüfbarkeit',
+    'Jede Stellungnahme, Eingangsbestätigung und Abwägung muss unveränderbar in E-Akte/DMS dokumentiert sein.',
+    'Rechtssicherheit.', ['E-Partizipation', 'Revisionssicherheit', 'Multiple-Choice']),
+  mkEgovQ('egov-212', 'E-Partizipation & Open Gov', 'Leicht', 'mc',
+    'Vertrauensbildung durch Verwaltung',
+    'Wie stärkt die Verwaltung bei E-Partizipation nachhaltig das Vertrauen der Bürgerinnen und Bürger?',
+    ['Durch transparente Ergebniskommunikation und nachvollziehbare Begründung von Abwägungen', 'Durch Geheimhaltung aller Ergebnisse', 'Durch Abschaltung der Plattform nach Umfrageende', 'Durch Ignorieren kritischer Beiträge'],
+    [0], [], 'Transparente Ergebniskommunikation und nachvollziehbare Begründung',
+    'Wer sieht, was mit seinem Beitrag passiert ist, gewinnt Vertrauen in das Verfahren.',
+    'Transparenz & Feedback.', ['E-Partizipation', 'Vertrauen', 'Multiple-Choice'])
 ];
 
 function egovById(id) {
@@ -1570,28 +1668,29 @@ SubjectRegistry.register({
   hero: {
     badge: 'HSRW · Modul 1.04 / 9014 · Reintjes / Borbe',
     title: 'Einführung in E-Government',
-    subtitle: '200 quellengestützte Aufgaben, 12 E-Gov-Checks, 6 Probeklausuren, 7 Übungsblätter, 8 Vorlesungen (inkl. Original-PDFs) & 200 Karteikarten.',
+    subtitle: '212 quellengestützte Aufgaben, 13 E-Gov-Checks, 6 Probeklausuren, 8 Übungsblätter, 9 Vorlesungen (inkl. Original-PDFs) & 215 Karteikarten.',
     stats: [
-      { value: '200', label: 'Aufgaben' },
-      { value: '12', label: 'E-Gov-Checks' },
+      { value: '212', label: 'Aufgaben' },
+      { value: '13', label: 'E-Gov-Checks' },
       { value: '6', label: 'Probeklausuren' },
-      { value: '200', label: 'Karteikarten' }
+      { value: '215', label: 'Karteikarten' }
     ]
   },
   getCheatsheetCards: () => EGOV_CARDS,
   getExercises: () => EGOV_EXERCISES,
   getExerciseSections: () => [
-    { id: 'all', label: 'Alle (200)', icon: '📚' },
+    { id: 'all', label: 'Alle (212)', icon: '📚' },
     { id: 'Studium & Grundlagen', label: 'Studium & Grundlagen', icon: '🎓' },
     { id: 'Staat & Verfassung', label: 'Staat & Verfassung', icon: '🏛️' },
     { id: 'Föderalismus & Kommunen', label: 'Föderalismus & Kommunen', icon: '🗺️' },
     { id: 'VwVfG, EGovG & Postfächer', label: 'VwVfG, EGovG & Postfächer', icon: '⚖️' },
     { id: 'OZG, OZG 2.0 & NOOTS', label: 'OZG, OZG 2.0 & NOOTS', icon: '🌐' },
     { id: 'Prozessmanagement & BPMN', label: 'Prozessmanagement & BPMN', icon: '📊' },
-    { id: 'eGov MONITOR & Praxis', label: 'eGov MONITOR & Praxis', icon: '📱' }
+    { id: 'eGov MONITOR 2025 & Praxis', label: 'eGov MONITOR & Praxis', icon: '📱' },
+    { id: 'E-Partizipation & Open Gov', label: 'E-Partizipation & Open Gov', icon: '🗳️' }
   ],
   getExamGroups: () => [
-    { id: 'egov-checks', number: 1, icon: '🏛️', title: 'E-Gov-Checks (25 Min)', subtitle: '12 kompakte Themen-Checks mit je 5–6 Aufgaben' }
+    { id: 'egov-checks', number: 1, icon: '🏛️', title: 'E-Gov-Checks (25 Min)', subtitle: '13 kompakte Themen-Checks mit je 5–6 Aufgaben' }
   ],
   getExamsByGroup: (gid) => (gid === 'egov-checks' ? [
       { id: 'egov-chk-01', title: 'Check 01: How to Study & Grundlagen', subtitle: 'Workload, Prüfungsamt, KI & Verwaltungswissenschaft', timeMinutes: 25, tasks: ['egov-001', 'egov-002', 'egov-003', 'egov-004', 'egov-007', 'egov-008'].map(egovById) },
@@ -1605,7 +1704,8 @@ SubjectRegistry.register({
       { id: 'egov-chk-09', title: 'Check 09: Prozessmanagement-Grundlagen', subtitle: 'Dirks, Prozesslandkarte, Workflows & SMART', timeMinutes: 25, tasks: ['egov-143', 'egov-144', 'egov-145', 'egov-146', 'egov-147', 'egov-148'].map(egovById) },
       { id: 'egov-chk-10', title: 'Check 10: BPMN 2.0 & Kennzahlen', subtitle: 'Ereignisse, Gateways, Pools/Lanes & DLZ', timeMinutes: 25, tasks: ['egov-150', 'egov-151', 'egov-152', 'egov-153', 'egov-154', 'egov-155'].map(egovById) },
       { id: 'egov-chk-11', title: 'Check 11: CIO, DMS, GoBD & E-Akte', subtitle: '4 CIO-Hüte, Aktenplan, Piesold & Revisionssicherheit', timeMinutes: 25, tasks: ['egov-159', 'egov-161', 'egov-162', 'egov-163', 'egov-164', 'egov-165'].map(egovById) },
-      { id: 'egov-chk-12', title: 'Check 12: D21 MONITOR 2025 & Praxis', subtitle: 'Vertrauen, Nutzungslücke, Digital Only & Digihausen', timeMinutes: 25, tasks: ['egov-176', 'egov-177', 'egov-180', 'egov-185', 'egov-191', 'egov-192'].map(egovById) }
+      { id: 'egov-chk-12', title: 'Check 12: D21 MONITOR 2025 & Praxis', subtitle: 'Vertrauen, Nutzungslücke, Digital Only & Digihausen', timeMinutes: 25, tasks: ['egov-176', 'egov-177', 'egov-180', 'egov-185', 'egov-191', 'egov-192'].map(egovById) },
+      { id: 'egov-chk-13', title: 'Check 13: E-Partizipation & Open Government', subtitle: 'Beteiligung.NRW, informelle vs. formelle Verfahren & Risiken', timeMinutes: 25, tasks: ['egov-201', 'egov-202', 'egov-203', 'egov-204', 'egov-205', 'egov-210'].map(egovById) }
   ].map((c, idx) => ({ ...c, number: idx + 1, difficulty: 'Mittel', diffColor: 'yellow', description: c.subtitle })) : []),
   getKlausuren: () => [
     { id: 'egov-kl-01', title: 'Probeklausur 1: Staat, Verfassung & Föderalismus', subtitle: '60 Min · 8 gemischte Klausuraufgaben', timeMinutes: 60, tasks: ['egov-022', 'egov-023', 'egov-024', 'egov-032', 'egov-036', 'egov-054', 'egov-056', 'egov-066'].map(egovById) },
@@ -1622,7 +1722,8 @@ SubjectRegistry.register({
     { id: 'egov-ub-04', tabLabel: 'Üb 04', title: 'Übungsblatt 04: Rechtsgrundlagen 1 (EGovG, BundID & Digital Only)', summary: 'Passend zu Rechtsgrundlagen_Digi_1.pdf', subtitle: 'Passend zu Rechtsgrundlagen_Digi_1.pdf', tasks: ['egov-084', 'egov-089', 'egov-090', 'egov-092', 'egov-097', 'egov-185'].map(egovById) },
     { id: 'egov-ub-05', tabLabel: 'Üb 05', title: 'Übungsblatt 05: Rechtsgrundlagen 2 (OZG 2.0, RegMoG & NOOTS)', summary: 'Passend zu Rechtsgrundl_Digi_2.pdf & NOOTS', subtitle: 'Passend zu Rechtsgrundl_Digi_2.pdf & NOOTS', tasks: ['egov-115', 'egov-118', 'egov-123', 'egov-125', 'egov-128', 'egov-142'].map(egovById) },
     { id: 'egov-ub-06', tabLabel: 'Üb 06', title: 'Übungsblatt 06: Prozessmanagement & BPMN 2.0', summary: 'Passend zu VL 07 & BPMN 2.0 Poster', subtitle: 'Passend zu VL 07 & BPMN 2.0 Poster', tasks: ['egov-145', 'egov-146', 'egov-148', 'egov-151', 'egov-152', 'egov-153'].map(egovById) },
-    { id: 'egov-ub-07', tabLabel: 'Üb 07', title: 'Übungsblatt 07: E-Akte, DMS, CIO & Altklausur-Training', summary: 'Passend zu PM_02.pdf & EGov.pdf', subtitle: 'Passend zu PM_02.pdf & EGov.pdf', tasks: ['egov-012', 'egov-015', 'egov-159', 'egov-161', 'egov-164', 'egov-165'].map(egovById) }
+    { id: 'egov-ub-07', tabLabel: 'Üb 07', title: 'Übungsblatt 07: E-Akte, DMS, CIO & Altklausur-Training', summary: 'Passend zu PM_02.pdf & EGov.pdf', subtitle: 'Passend zu PM_02.pdf & EGov.pdf', tasks: ['egov-012', 'egov-015', 'egov-159', 'egov-161', 'egov-164', 'egov-165'].map(egovById) },
+    { id: 'egov-ub-08', tabLabel: 'Üb 08', title: 'Übungsblatt 08: E-Partizipation & Open Government (Beteiligung.NRW)', summary: 'Passend zu 09_E-Partizipation_26.pdf (Stadtpark vs. Wohngebiet)', subtitle: 'Passend zu 09_E-Partizipation_26.pdf', pdfUrl: 'slides/egov/egov-09-epartizipation.pdf', tasks: ['egov-201', 'egov-203', 'egov-204', 'egov-205', 'egov-208', 'egov-210'].map(egovById) }
   ],
   getProjects: () => [
     { id: 'egov-foc-01', title: 'Klausur-Fokus 1: Verfassungs- & Verwaltungsrecht', subtitle: 'Art. 20, Art. 28, Art. 91c GG, VwVfG & EGovG', tasks: ['egov-023', 'egov-024', 'egov-054', 'egov-066', 'egov-082', 'egov-086', 'egov-092'].map(egovById) },
@@ -1631,3 +1732,100 @@ SubjectRegistry.register({
   ],
   getFlashcards: () => EGOV_FLASHCARDS
 });
+
+/* === SCHEMA-ENRICHMENT (Rückwärtskompatibel für alle 212 Aufgaben) === */
+(function enrichEgovExercises() {
+  const sectionMeta = {
+    'Studium & Grundlagen': {
+      sourceRef: 'VL 01 · Einführung, Verwaltungswissenschaft & Verwaltungsinformatik',
+      examRelevance: 'high',
+      mistakes: [
+        'Verwaltungswissenschaft und reine Verwaltungslehre gleichsetzen.',
+        'Informatik-Anteil in der Verwaltungsinformatik unterschätzen (ca. 70 %).'
+      ]
+    },
+    'Staat & Verfassung': {
+      sourceRef: 'VL 02–03 · Staat, Art. 20 GG & Politisches System (Easton)',
+      examRelevance: 'high',
+      mistakes: [
+        'Ewigkeitsgarantie (Art. 79 Abs. 3 GG) auf alle Grundrechte statt nur Art. 1 & Art. 20 GG beziehen.',
+        'Rechtsstaatsprinzip nur als Grenze statt auch als Auftrag der Verwaltung verstehen.'
+      ]
+    },
+    'Föderalismus & Kommunen': {
+      sourceRef: 'VL 04 · Föderalismus, Art. 28 GG, Art. 91c GG & Konnexität',
+      examRelevance: 'high',
+      mistakes: [
+        'Kommunen staatsrechtlich als dritte Staatsebene bezeichnen (sie sind Teil der Länder!).',
+        'Gemeindeordnung (GO NRW) mit Verfassungsrang verwechseln.'
+      ]
+    },
+    'VwVfG, EGovG & Postfächer': {
+      sourceRef: 'VL 05 · VwVfG (§ 3a, § 35, § 35a), EGovG Bund/NRW & beBPo',
+      examRelevance: 'high',
+      mistakes: [
+        'PDF per E-Mail als gültige E-Rechnung/XRechnung werten.',
+        'De-Mail noch als aktiven Standard annehmen (beendet am 31.08.2024).'
+      ]
+    },
+    'OZG, OZG 2.0 & NOOTS': {
+      sourceRef: 'VL 06 · OZG 2.0, EfA, IT-Planungsrat, RegMoG, NOOTS & eIDAS 2.0',
+      examRelevance: 'high',
+      mistakes: [
+        'Recht auf digitale Verwaltung (OZG 2.0) auch auf Länder-/Kommunalleistungen ausweiten (gilt nur für Bund!).',
+        'NOOTS als zentralen Vorratsspeicher missverstehen (es ist eine Datendrehscheibe ohne Vorratsspeicherung).'
+      ]
+    },
+    'Prozessmanagement & BPMN': {
+      sourceRef: 'VL 07–08 · Prozessmanagement, BPMN 2.0, CIO & E-Akte/DMS',
+      examRelevance: 'high',
+      mistakes: [
+        'Sequenzfluss über Poolgrenzen hinweg zeichnen (nur Nachrichtenfluss erlaubt!).',
+        'Ad-hoc-Workflows als vollständig standardisiert modellierbar ansehen.'
+      ]
+    },
+    'eGov MONITOR 2025 & Praxis': {
+      sourceRef: 'VL 11 · D21 eGovernment MONITOR 2025, KI & Smart City',
+      examRelevance: 'high',
+      mistakes: [
+        'Stufen 1–3 der Phineo-Wirkungstreppe schon als echte Wirkung werten (erst ab Stufe 4!).',
+        'Digital Only mit fehlender Barrierefreiheit verwechseln.'
+      ]
+    },
+    'E-Partizipation & Open Gov': {
+      sourceRef: 'VL 09 · E-Partizipation, Open Government & Beteiligung.NRW',
+      examRelevance: 'medium',
+      mistakes: [
+        'Formelle und informelle Beteiligungsverfahren hinsichtlich Fristen und Rechtsbindung vermischen.',
+        'Scheinpartizipation und Digital Divide als vernachlässigbar einstufen.'
+      ]
+    }
+  };
+
+  if (typeof EGOV_EXERCISES !== 'undefined' && Array.isArray(EGOV_EXERCISES)) {
+    EGOV_EXERCISES.forEach((q) => {
+      const meta = sectionMeta[q.section] || sectionMeta['Studium & Grundlagen'];
+      if (!q.sourceRef) q.sourceRef = meta.sourceRef;
+      if (!q.examRelevance) q.examRelevance = meta.examRelevance;
+      if (!q.difficultyLevel) {
+        q.difficultyLevel = q.difficulty === 'Leicht' ? 1 : (q.difficulty === 'Schwer' ? 3 : 2);
+      }
+      if (!q.type) q.type = q.qType === 'mc' ? 'sc' : 'text';
+      if (!Array.isArray(q.hints) || q.hints.length === 0) {
+        q.hints = [
+          q.hint || 'Prüfe die zentrale Definition oder Rechtsgrundlage aus der Vorlesung.',
+          'Achte auf typische Abgrenzungen (Bund/Land/Kommune, Soll/Muss, formell/informell).'
+        ];
+      }
+      if (!q.workedSolution) {
+        q.workedSolution = q.explanation || q.sampleAnswer || 'Siehe Erläuterung und Musterlösung.';
+      }
+      if (!Array.isArray(q.commonMistakes) || q.commonMistakes.length === 0) {
+        q.commonMistakes = meta.mistakes;
+      }
+      if (!Array.isArray(q.tags)) {
+        q.tags = [q.section];
+      }
+    });
+  }
+})();

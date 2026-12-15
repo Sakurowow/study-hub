@@ -5,6 +5,7 @@
    - Scrubber, ±15s Skip, 1.0x–1.75x Speed & Podcast-Skript-Export
    ========================================================================= */
 const PodcastPlayer = (function () {
+  const KNOWN_LOCAL_MP3S = new Set(['gdi-vl-01', 'gdi-vl-02', 'gdi-vl-03', 'gdi-vl-04', 'gdi-vl-05']);
   let audioEl = null;
   let currentLecture = null;
   let customBlobUrls = {}; // { lectureId: objectUrl }
@@ -67,15 +68,25 @@ const PodcastPlayer = (function () {
     stop();
     currentLecture = lecture;
     const a = ensureAudio();
-    const src = customBlobUrls[lecture.id] || lecture.audioUrl || `audio/${lecture.id}.mp3`;
-    a.src = src;
-    a.playbackRate = playbackRate;
-    syncPlayButton();
+    const src = customBlobUrls[lecture.id] || lecture.audioUrl || (KNOWN_LOCAL_MP3S.has(lecture.id) ? `audio/${lecture.id}.mp3` : '');
+    if (src) {
+      a.src = src;
+      a.playbackRate = playbackRate;
+      syncPlayButton();
+    } else {
+      a.removeAttribute('src');
+      syncPlayButton();
+      setStatus('Kein lokales MP3-Audio hinterlegt — nutze Browser-TTS oder lade eine lokale Datei.');
+    }
   }
 
   function togglePlay() {
     if (!currentLecture) return;
     const a = ensureAudio();
+    if (!a.getAttribute('src')) {
+      showToast('Kein lokales MP3-Audio hinterlegt — nutze Browser-TTS oder lade eine lokale Datei.', 'warn');
+      return;
+    }
     if (a.paused) {
       a.play().catch(() => {
         showToast('Lege eine MP3 unter audio/' + currentLecture.id + '.mp3 ab oder lade sie per Button.', 'warn');

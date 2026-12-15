@@ -251,6 +251,7 @@ LECTURES_BY_SUBJECT['gdi'] = [
     "title": "VL 09: Codierung & Kompression (RLE, Präfixcodes, LZW)",
     "subtitle": "Prof. Dr.-Ing. Ulrich Greveler · gdi_09.pdf",
     "slidesPdf": "slides/gdi/gdi-09.pdf",
+    "extraPdfs": [{ "label": "Übungsblatt 09 (PDF)", "url": "slides/gdi/gdi-ueb-09.pdf" }],
     "durationMin": 7,
     "learningGoals": [
       "Lauflängenkodierung (RLE) mit und ohne Markerbyte sowie 0=256-Regel anwenden",
@@ -280,6 +281,7 @@ LECTURES_BY_SUBJECT['gdi'] = [
     "title": "VL 10: Computergrafik, Farbräume & Grafikformate (GIF, PNG, JPEG, SVG)",
     "subtitle": "Prof. Dr.-Ing. Ulrich Greveler · gdi_10.pdf",
     "slidesPdf": "slides/gdi/gdi-10.pdf",
+    "extraPdfs": [{ "label": "Übungsblatt 10 (PDF)", "url": "slides/gdi/gdi-ueb-10.pdf" }],
     "durationMin": 6,
     "learningGoals": [
       "Rastergrafik vs. Vektorgrafik (SVG/XML/Bézier) vergleichen",

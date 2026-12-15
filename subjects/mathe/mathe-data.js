@@ -76,18 +76,98 @@ u·v = Σ u_i v_i (orthogonal <=> u·v=0) | det([[a,b],[c,d]]) = ad - bc`
   }
 ];
 
-function mkMatheQ(id, sec, diff, type, title, desc, opts, corr, ans, exp, hint, tags, kw) {
+function _inferMatheSourceRef(sec, title) {
+  const mPk = title.match(/Probeklausur(?:\s+Aufg\.?\s*(\d+))?/i);
+  if (mPk) return mPk[1] ? `Original-Probeklausur Prof. Zimmer · Aufg. ${mPk[1]}` : 'Original-Probeklausur Prof. Zimmer';
+  const mUb = title.match(/(?:Übung|Üb)\s*(\d+)(?:,\s*Aufg\.?\s*([\d.a-z]+))?/i);
+  if (mUb) return `Übungsblatt ${mUb[1].padStart(2, '0')}${mUb[2] ? ` · Aufgabe ${mUb[2]}` : ''}`;
+  const mVl = title.match(/VL\s*(\d+)/i);
+  if (mVl) return `Vorlesung ${mVl[1].padStart(2, '0')} · Prof. Zimmer`;
+  if (/Induktion/i.test(title)) return 'VL 05 · Vollständige Induktion (Zusatzmaterial)';
+  if (/Hospital|Basler/i.test(title)) return 'Zusatzmaterial · Grenzwerte & Analysis';
+  if (/Dijkstra/i.test(title)) return 'VL 12 & Projekt · Dijkstra-Algorithmus';
+  if (/Caesar/i.test(title)) return 'Projekt · Caesar-Verschlüsselung (mod 26)';
+  const secMap = {
+    'Logik & Schaltalgebra': 'Skript Kap. 01–03 · Logik & Schaltalgebra',
+    'Mengen, Relationen & Funktionen': 'Skript Kap. 02 & 08 · Mengen, Relationen & Funktionen',
+    'Zahlen, Summen & Induktion': 'Skript Kap. 04–05 · Zahlen, Summen & Induktion',
+    'Algebra & Modulo': 'Skript Kap. 06–07 · Algebraische Strukturen & Modulo',
+    'Folgen, Reihen & Kombinatorik': 'Skript Kap. 09–10 · Folgen, Reihen & Kombinatorik',
+    'Rekursionen, O-Notation & Graphen': 'Skript Kap. 11–12 · Rekursionen, O-Notation & Graphen',
+    'Analysis & Lineare Algebra': 'Skript Exkurs · Analysis & Lineare Algebra'
+  };
+  return secMap[sec] || 'Skript Grundlagen der Mathematik (9016)';
+}
+
+function _inferMatheMistakes(sec, title) {
+  if (/Implikation|Kontraposition/i.test(title)) {
+    return ['Umkehrung (B -> A) mit Kontraposition (¬B -> ¬A) verwechseln', 'A -> B ist NUR falsch bei A=1 und B=0 (nicht bei A=0!)'];
+  }
+  if (/Quantor|verneinen|De Morgan/i.test(title)) {
+    return ['Bei Negation von ∀ wird ∃ (nicht „für kein x“)', 'Striktes < kippt zu ≥, nicht zu >'];
+  }
+  if (/DNF|KNF|Schaltalgebra|Halbaddierer|Volladdierer/i.test(title)) {
+    return ['In DNF Minterme (1-Zeilen), in KNF Maxterme (0-Zeilen, negierte 1en!) verwechseln', 'In Schaltalgebra gilt 1 + 1 = 1 (nicht 2) und Punkt-vor-Strich'];
+  }
+  if (/Modulo|ISBN|EAN|PZN|Restklasse|Fermat|Euler|CRS/i.test(title)) {
+    return ['Negatives Modulo falsch berechnet (Rest muss immer in {0, ..., m-1} liegen, z. B. -61 mod 5 = 4)', 'Bei EAN-13/ISBN-13: |3 - 1| = 2 ist nicht teilerfremd zu 10, daher werden nicht alle Vertauschungen erkannt'];
+  }
+  if (/Induktion/i.test(title)) {
+    return ['Induktionsverankerung (n0) vergessen oder Induktionsannahme im Schritt nicht explizit genutzt'];
+  }
+  if (/O-Notation|Selection|Mergesort|Rekursion|Hanoi/i.test(title)) {
+    return ['Konstante Vorfaktoren oder niedrigere Potenzen in der O-Notation stehen lassen', 'Logarithmusbasis in O(log n) spielt keine Rolle, aber n·log(n) vs. n² nicht verwechseln'];
+  }
+  if (/Graph|Adjazenz|Euler|Hamilton|Dijkstra|Handschlag/i.test(title)) {
+    return ['Schlingen zählen bei Knotengrad und Adjazenzmatrix doppelt (Wert 2)', 'Euler-Kreis (alle Kanten) mit Hamilton-Kreis (alle Knoten) verwechseln'];
+  }
+  if (/Integral|Ableitung|Kurvendiskussion|Hospital|Tangente/i.test(title)) {
+    return ['Innere Ableitung bei Kettenregel vergessen', 'L’Hospital nur bei unbestimmten Ausdrücken 0/0 oder ∞/∞ anwenden'];
+  }
+  const bySec = {
+    'Logik & Schaltalgebra': ['Wahrheitswert-Tabelle der Implikation prüfen', 'Negations-Priorität (¬ bindet am stärksten) beachten'],
+    'Mengen, Relationen & Funktionen': ['Leere Menge ∅ ≠ {0}', 'Injektiv/Surjektiv hängt immer von Definitions- und Zielmenge ab'],
+    'Zahlen, Summen & Induktion': ['Indexgrenzen bei Σ genau zählen (von 0 bis n sind n+1 Summanden)', 'Vorzeichen bei komplexer Division mit i² = -1 prüfen'],
+    'Algebra & Modulo': ['Neutrales Element und Inverses immer auf die konkrete Menge prüfen', 'CRS setzt paarweise teilerfremde Module voraus'],
+    'Folgen, Reihen & Kombinatorik': ['Reihenfolge ja/nein und Zurücklegen ja/nein sauber unterscheiden', 'Startindex k=0 vs. k=1 bei geometrischer Reihe beachten'],
+    'Rekursionen, O-Notation & Graphen': ['Randbedingung t(0) oder t(1) beim Aufrollen einsetzen'],
+    'Analysis & Lineare Algebra': ['Vorzeichen bei Determinante ad - bc und Matrixmultiplikation (nicht kommutativ!) beachten']
+  };
+  return bySec[sec] || ['Vorzeichen und Randfälle am Ende nochmals gegenprüfen'];
+}
+
+function mkMatheQ(id, sec, diff, type, title, desc, opts, corr, ans, exp, hint, tags, kw, extra) {
+  const diffLevel = diff === 'Leicht' ? 1 : (diff === 'Mittel' ? 2 : 3);
+  const firstHint = hint || 'Formel im Lernzettel prüfen.';
+  const isProof = /induktion|beweis|zeige|herleitung/i.test(title);
+  const normType = type === 'mc'
+    ? (Array.isArray(corr) && corr.length > 1 ? 'mc' : 'sc')
+    : (isProof ? 'proof' : 'calc');
+  const highRelev = /Probeklausur|Induktion|DNF|KNF|Quantor|Kontraposition|ISBN|EAN|CRS|Euklid|Modulo|O-Notation|Selection|Mergesort|Adjazenz|Dijkstra|Kurvendiskussion|Hospital|Geometrische Reihe|Binom/i.test(title);
   const obj = {
-    id, section: sec, category: sec, difficulty: diff, kind: 'theory', qType: type, className: 'Mathe',
+    id, section: sec, category: sec, difficulty: diff, difficultyLevel: diffLevel,
+    kind: 'theory', qType: type, type: normType, className: 'Mathe',
     title, description: desc,
     signature: type === 'mc' ? 'Multiple-Choice' : 'Rechen- / Beweisaufgabe',
     mainRequirement: 'Rechne sauber Schritt für Schritt und prüfe Randfälle/Vorzeichen.',
-    hint: hint || 'Formel im Lernzettel prüfen.',
+    hint: firstHint,
+    hints: [
+      firstHint,
+      `Kernprinzip (${sec}): ${exp ? exp.split('.')[0] : ans}.`,
+      `Ergebniskontrolle: Achte auf typische Stolperfallen wie Vorzeichen, Indexgrenzen oder Klammerung.`
+    ],
     options: opts || [],
     correctIndices: Array.isArray(corr) ? corr : (typeof corr === 'number' ? [corr] : []),
-    sampleAnswer: ans, explanation: exp, tags: tags || [sec],
+    sampleAnswer: ans,
+    explanation: exp,
+    workedSolution: `1. Ansatz: ${firstHint}\n2. Rechnung/Begründung: ${exp}\n3. Ergebnis: ${ans}`,
+    commonMistakes: _inferMatheMistakes(sec, title),
+    sourceRef: _inferMatheSourceRef(sec, title),
+    examRelevance: highRelev ? 'high' : 'medium',
+    tags: tags || [sec],
   };
   if (Array.isArray(kw) && kw.length) obj.acceptedKeywords = kw;
+  if (extra && typeof extra === 'object') Object.assign(obj, extra);
   return obj;
 }
 
@@ -316,6 +396,12 @@ const MATHE_EXERCISES = [
   mkMatheQ('m-208', 'Folgen, Reihen & Kombinatorik', 'Schwer', 'text', 'Kombinatorik & Passwörter (Probeklausur Aufg. 8)', '(1) Zeige |P(M)| = 2^n für |M|=n mittels Binomischem Lehrsatz. (2) Wie viele Möglichkeiten gibt es, 4 Rollen aus 15 Personen zu besetzen? (3) Wie viele 7-stellige Passwörter aus genau 6 Kleinbuchstaben (26) und 1 Sonderzeichen (aus 15) gibt es?', [], null, '(1) 2^n = (1+1)^n = Σ_{k=0}^n C(n,k) = |P(M)|; (2) P(15,4) = 32.760; (3) 26^6 · 15 · 7 = 32.436.156.480', '(1) Jede k-elementige Teilmenge zählt C(n,k). (2) 15·14·13·12 = 32.760. (3) 7 Positionen für das Sonderzeichen · 15 Sonderzeichen · 26^6 Buchstabenkombinationen.', ['Kombinatorik', 'Binomischer Lehrsatz', 'Probeklausur'], ['32.760', '32760', '32.436.156.480', '32436156480']),
   mkMatheQ('m-209', 'Rekursionen, O-Notation & Graphen', 'Schwer', 'text', 'Adjazenzmatrix A_G & A_G² (Probeklausur Aufg. 9)', 'Gegeben sei ein ungerichteter Graph G mit 4 Knoten und Kanten {1,2} (Doppelkante), {1,4}, {2,3}, {2,4}. Stelle A_G auf, nenne die Aufstellregeln, berechne A_G², gib (A_G²)_{2,4} an und erkläre allgemein die Bedeutung von (A_G^k)_{ij}.', [], null, 'A_G = [[0,2,0,1],[2,0,1,1],[0,1,0,0],[1,1,0,0]], (A_G²)_{2,4} = 2, (A_G^k)_{ij} = Anzahl der Wege der Länge k von i nach j', 'Eintrag a_{ij} = Anzahl der Kanten zwischen i und j (bei Schlingen doppelt gezählt). In A_G² steht an (2,4): 2·1 + 0·1 + 1·0 + 1·0 = 2 (zwei Wege der Länge 2 von 2 nach 4, nämlich über die Doppelkante zu 1 und weiter zu 4).', 'Doppelkante {1,2} liefert Eintrag 2.', ['Graphen', 'Adjazenzmatrix', 'Probeklausur'], ['(A_G²)_{2,4} = 2', 'Wege der Länge k']),
   mkMatheQ('m-210', 'Folgen, Reihen & Kombinatorik', 'Mittel', 'text', 'Geometrische Reihe mit 1/e (Probeklausur Aufg. 10)', 'Berechne den Grenzwert der unendlichen Reihe Σ_{m=0}^∞ (1/e)^m.', [], null, '1 / (1 - 1/e) = e / (e - 1) ≈ 1,582', 'Geometrische Reihe mit q = 1/e < 1: Σ_{m=0}^∞ q^m = 1 / (1 - q) = 1 / (1 - 1/e) ≈ 1,582.', 'Formel für geometrische Reihe 1/(1-q) mit |q| < 1.', ['Reihen', 'Geometrische Reihe', 'Probeklausur'], ['1,582', '1.582', 'e/(e-1)']),
+  /* ==================== ERGÄNZUNGEN AUS PROJEKTEN & TRANSKRIPTEN (m-211 .. m-215) ==================== */
+  mkMatheQ('m-211', 'Rekursionen, O-Notation & Graphen', 'Mittel', 'text', 'Dijkstra-Algorithmus Schrittfolge (Projekt / VL 12)', 'Gegeben sei ein gerichteter Graph mit Startknoten A und Kanten A->B (4), A->C (2), C->B (1), B->D (5), C->D (8). Bestimme die kürzesten Distanzen von A zu B, C und D mit dem Dijkstra-Algorithmus.', [], null, 'dist(A)=0, dist(C)=2, dist(B)=3 (über A->C->B), dist(D)=8 (über A->C->B->D)', 'Start: d(A)=0, d(B)=∞, d(C)=∞, d(D)=∞. Relaxiere A: d(B)=4, d(C)=2. Wähle Minimum C (2): über C wird d(B)=min(4, 2+1)=3, d(D)=2+8=10. Wähle Minimum B (3): d(D)=min(10, 3+5)=8.', 'Immer den unbesuchten Knoten mit kleinster aktueller Distanz wählen und ausgehende Kanten relaxieren.', ['Graphen', 'Dijkstra'], ['3', '2', '8', 'A->C->B->D'], { type: 'trace' }),
+  mkMatheQ('m-212', 'Rekursionen, O-Notation & Graphen', 'Leicht', 'mc', 'Voraussetzung für Dijkstra (Projekt / VL 12)', 'Warum darf der Standard-Dijkstra-Algorithmus NICHT auf Graphen mit negativen Kantengewichten angewendet werden?', ['Weil einmal als final markierte Knoten später durch negative Kanten doch noch kürzer erreicht werden könnten', 'Weil Dijkstra nur auf Bäumen funktioniert', 'Weil negative Zahlen in der Adjazenzmatrix verboten sind', 'Weil die Laufzeit dann O(1) wird'], 0, 'Final markierte Knoten könnten später verkürzt werden', 'Dijkstra ist ein Greedy-Algorithmus: Er nimmt an, dass Pfadlängen durch weitere Kanten nicht mehr schrumpfen.', 'Greedy-Eigenschaft gilt nur bei w(u,v) ≥ 0.', ['Graphen', 'Dijkstra', 'Multiple-Choice']),
+  mkMatheQ('m-213', 'Algebra & Modulo', 'Leicht', 'text', 'Caesar-Verschlüsselung mod 26 (Projekt / VL 6)', 'Verschlüssele das Wort „MATHE“ mit der Caesar-Chiffre und Verschiebung k = 3 (A=0, B=1, ..., Z=25, c ≡ p + 3 mod 26).', [], null, 'PDWKH', 'M(12)+3=P(15), A(0)+3=D(3), T(19)+3=W(22), H(7)+3=K(10), E(4)+3=H(7) -> PDWKH.', 'Jeden Buchstaben um 3 Positionen im Alphabet verschieben (mod 26).', ['Algebra', 'Modulo', 'Caesar'], ['PDWKH']),
+  mkMatheQ('m-214', 'Zahlen, Summen & Induktion', 'Mittel', 'text', 'Dezimal nach Binär mit Nachkommastellen (Transkript A3XArfgCAEw)', 'Wandle die Dezimalzahl 0,625 mit dem Multiplikationsverfahren in das Dualsystem um.', [], null, '0,101_2', '0,625·2 = 1,25 (Bit 1, Rest 0,25); 0,25·2 = 0,5 (Bit 0, Rest 0,5); 0,5·2 = 1,0 (Bit 1, Rest 0) -> 0,101_2.', 'Nachkommateil wiederholt mit 2 multiplizieren und Vorkommabit ablesen.', ['Zahlensysteme'], ['0,101', '0.101']),
+  mkMatheQ('m-215', 'Analysis & Lineare Algebra', 'Mittel', 'text', 'Regel von L’Hospital bei ∞/∞ (Zusatzmaterial / VL 9)', 'Bestimme den Grenzwert lim_{x->∞} (ln x) / x mithilfe der Regel von L’Hospital.', [], null, '0', 'Typ ∞/∞: Zähler und Nenner ableiten ergibt (1/x) / 1 = 1/x -> 0 für x -> ∞.', 'Zähler und Nenner getrennt ableiten, da ∞/∞ vorliegt.', ['Analysis', 'L\'Hospital'], ['0']),
 ];
 
 function matheById(id) {
@@ -335,7 +421,7 @@ SubjectRegistry.register({
   hero: {
     cheatsheetTitle: 'Grundlagen der Mathematik — Lernzettel (Prof. Zimmer)',
     cheatsheetSub: 'Alle 12 Vorlesungen: Logik, Mengen, Schaltalgebra, Induktion, Modulo, Gruppen/Körper, Relationen, Folgen/Reihen, Kombinatorik, O-Notation, Graphen & Analysis.',
-    exercisesTitle: 'Mathe — 210 Übungsaufgaben mit Tags',
+    exercisesTitle: 'Mathe — 215 Übungsaufgaben mit Tags',
     exercisesSub: 'Alle Prüfungsthemen aus den 12 Vorlesungen & 9 Übungsblättern mit Rechenweg & Musterlösung.',
     examsTitle: 'Mathe — 12 Kurz-Checks (25 Min)',
     examsSub: 'Je 5–6 Aufgaben passend zu den 12 Vorlesungen von Prof. Dr. Frank Zimmer.',
@@ -350,7 +436,7 @@ SubjectRegistry.register({
   getExercises: () => MATHE_EXERCISES,
   getFlashcards: () => (typeof MATHE_FLASHCARDS !== 'undefined' ? MATHE_FLASHCARDS : []),
   getExerciseSections: () => [
-    { id: 'all', label: 'Alle (210)', icon: '📚' },
+    { id: 'all', label: 'Alle (215)', icon: '📚' },
     { id: 'Logik & Schaltalgebra', label: 'Logik & Schaltalgebra', icon: '⚡' },
     { id: 'Mengen, Relationen & Funktionen', label: 'Mengen & Funktionen', icon: '🔗' },
     { id: 'Zahlen, Summen & Induktion', label: 'Zahlen & Induktion', icon: '🔢' },

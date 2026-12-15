@@ -261,6 +261,7 @@ LECTURES_BY_SUBJECT['mci'] = [
     id: 'mci-vl-08',
     number: 8,
     slidesPdf: 'slides/mci/mci-vl-08.pdf',
+    extraPdfs: [{ label: 'Üb Interaktionsgesetze (PDF)', url: 'slides/mci/mci-ueb-interaktionsgesetze.pdf' }],
     title: 'VL 08: Motorische Gesetze — Hick-Hyman Law, Fitts’ Law & Steering Law',
     subtitle: 'Prof. Dr. Kai Essig · MCI_UE_Lecture_8_Final.pdf (47 Folien)',
     durationMin: 9,
@@ -293,5 +294,78 @@ LECTURES_BY_SUBJECT['mci'] = [
       'Bei der Mac-Menüleiste wird log2(D/∞ + 1) = log2(1) = 0 — übrig bleibt genau die Grundzeit a = 50 ms (NICHT 0 ms!).'
     ],
     podcastScript: 'In Vorlesung acht lernst du die drei wichtigsten quantitativen Gesetze der MCI — und alle drei sind absolute Rechen-Favoriten für Prüfungen. Erstens das Hick-Hyman-Gesetz: Die Entscheidungszeit RT gleich a plus b mal Logarithmus zur Basis zwei von n, typischerweise mit a gleich fünfzig und b gleich einhundertfünfzig Millisekunden. Je mehr gleichzeitige Optionen wie auf einer überladenen Fernbedienung, desto höher der Cognitive Load — und Übung senkt die Steigung b. Zweitens Fitts’ Law für gezielte Bewegungen zu einem bereits erkannten Ziel: MT gleich a plus b mal log zwei von D durch W plus eins. Deshalb sind größere Buttons mit Textlabel besser als winzige Icons, und deshalb schlägt die macOS-Menüleiste am oberen Bildschirmrand das Windows-Menü: Weil der Cursor am Rand stoppt, geht W gegen unendlich, der Logarithmus wird null, und übrig bleiben exakt fünfzig Millisekunden gegenüber rund dreihunderteinundzwanzig Millisekunden bei zwanzig Pixeln Menühöhe. Drittens das Steering Law für enge Korridore wie kaskadierende Untermenüs: T gleich a plus b mal W durch H. Achtung bei den Variablen: Hier ist W die Pfadlänge und H die Kanalhöhe, und die Zeit wächst linear statt logarithmisch — genau deshalb ist horizontales Navigieren durch lange schmale Untermenüs so fehleranfällig.'
+  },
+  {
+    id: 'mci-vl-09',
+    number: 9,
+    slidesPdf: 'slides/mci/mci-vl-09.pdf',
+    extraPdfs: [
+      { label: 'Üb Interaktionsgesetze (PDF)', url: 'slides/mci/mci-ueb-interaktionsgesetze.pdf' },
+      { label: 'Üb 09 Storyboard (PDF)', url: 'slides/mci/mci-ueb-09-storyboard.pdf' }
+    ],
+    title: 'VL 09: Farbunterscheidung, Motorische Modelle (Woodworth/Pie Menu) & Einstieg Intelligente Maschinen',
+    subtitle: 'Prof. Dr. Kai Essig · MCI_UE_Lecture_9_03_12_26.pdf (62 Folien)',
+    durationMin: 9,
+    learningGoals: [
+      'Hermann-Gitter, Simultankontrast, die 3 Faktoren erschwerter Farbunterscheidung und die 4 HCI-Synthese-Erkenntnisse anwenden',
+      'Grenzen des Hick-Hyman-Gesetzes (logarithmisch vs. linear bei unbekannten/ungeordneten Items) erklären',
+      'Woodworths Zwei-Komponenten-Modell, Pie Menus vs. Rectangular/Linear Menus und Steering Law im Mac-Finder-Untermenü beherrschen',
+      'Den Übergang von klassischen GUIs zu intelligenten, autonomen Maschinen und deren Wahrnehmungsherausforderungen einordnen'
+    ],
+    sections: [
+      {
+        heading: 'Farbunterscheidung, Simultankontrast & 4 HCI-Synthese-Erkenntnisse',
+        body: 'Aufbauend auf Hermann-Gitter und Simultankontrast bestimmen drei Faktoren, wie schwer Farben unterscheidbar sind: (1) geringe Sättigung (Colorlessness), (2) kleine/dünne Objekte (Size) und (3) großer räumlicher Abstand (Separation). Die 4 HCI-Synthese-Erkenntnisse fassen das visuelle System zusammen: (1) Information entdecken, (2) richtig interpretieren, (3) Wissen & Erwartungen berücksichtigen, (4) mit echten Nutzern überprüfen — Leitfrage: Nicht nur „Was zeigen wir?“, sondern „Was nehmen Nutzer wahr?“.'
+      },
+      {
+        heading: 'Hick-Hyman-Grenze, Woodworth-Modell, Pie Menus & Steering Law',
+        body: 'Das Hick-Hyman-Gesetz wächst nur bei bekannter, geordneter Struktur logarithmisch (RT = a + b · log2(n)); bei völlig unbekannten oder ungeordneten Items muss der Nutzer linear suchen (lineare Suchzeit!). Fitts’ Law lässt sich über Woodworths Zwei-Komponenten-Modell erklären: (1) grobe, schnelle Initialbewegung (dominiert von Distanz D) und (2) präzise Zielkorrektur per visuellem Feedback (dominiert von Zielbreite W). Bei Menüs schlagen Pie Menus (radiale Anordnung, alle Einträge nah und groß) Rectangular Menus, die wiederum Linear Menus übertreffen. Im Mac-Finder-Untermenü kombiniert die Gesamtzeit vertikales Fitts’ Law mit horizontalem Steering Law.'
+      },
+      {
+        heading: 'Einstieg: Intelligente Maschinen & Autonome Systeme',
+        body: 'Moderne MCI geht über Desktop-GUIs hinaus: Intelligente Maschinen (autonome Fahrzeuge, Roboter) müssen komplexe, dynamische Umwelten wahrnehmen, interpretieren und sicher mit Menschen interagieren.'
+      }
+    ],
+    examTraps: [
+      'Hick-Hyman-Falle: Logarithmisch gilt NUR bei bekannter/geordneter Struktur — bei unbekannten/ungeordneten Items wächst die Suchzeit LINEAR!',
+      'Woodworth-Modell: Phase 1 (Initialbewegung) hängt von D ab, Phase 2 (Zielkorrektur) von W.'
+    ],
+    podcastScript: 'Vorlesung neun vertieft visuelle Richtlinien und motorische Modelle. Merke dir die drei Faktoren erschwerter Farbunterscheidung: geringe Sättigung, kleine oder dünne Objekte und großer Abstand. Die zentrale Leitfrage lautet: Nicht nur was zeigen wir, sondern was nehmen Nutzer wahr? Bei den motorischen Gesetzen gibt es zwei wichtige Präzisierungen: Erstens gilt Hick-Hyman nur bei bekannter oder geordneter Struktur logarithmisch — bei unbekannten Items sucht man linear. Zweitens erklärt Woodworths Zwei-Komponenten-Modell Fitts’ Law über eine grobe Initialbewegung nach Distanz D und eine präzise Zielkorrektur nach Breite W. Deshalb sind Pie Menus schneller als rechteckige und lineare Menüs.'
+  },
+  {
+    id: 'mci-vl-10',
+    number: 10,
+    slidesPdf: 'slides/mci/mci-vl-10.pdf',
+    extraPdfs: [
+      { label: 'Üb 10 Prototyp (PDF)', url: 'slides/mci/mci-ueb-10-prototyp.pdf' }
+    ],
+    title: 'VL 10: Intelligente Maschinen, Buxton’s/Murphy’s Law & Menschliches Gedächtnis',
+    subtitle: 'Prof. Dr. Kai Essig · MCI_UE_Lecture_10_10_12_26.pdf (63 Folien)',
+    durationMin: 10,
+    learningGoals: [
+      'Meilensteine autonomer Systeme (DARPA Challenges 2004/2005/2007, Ernst Dickmanns, HitchBOT, Sami Haddadin) und Wahrnehmungsgrenzen (Inverse Projektion, Verdeckung, Blickwinkelinvarianz) erklären',
+      'Buxton’s Law (Threshold of complexity, God’s Law) und Murphy’s Law (Fehlertoleranz, Undo, Live-Demo-Backup) auf UX-Design anwenden',
+      'Sensorisches Register (Sperling 1960), Kurzzeitgedächtnis (20 s–min, 30–100 ms), Primacy-Recency-Effekt (Ebbinghaus) und Chunking (Miller 1956, 7±2) sicher beherrschen'
+    ],
+    sections: [
+      {
+        heading: 'Intelligente Maschinen & Wahrnehmungsherausforderungen',
+        body: 'Meilensteine autonomer Systeme: DARPA Grand Challenge 2004 (Mojave 240 km, 0 im Ziel, CMU Sandstorm 11,78 km), 2005 (5 im Ziel, Stanley/Stanford 6:54 h), 2007 Urban Challenge (Boss/CMU, Ø 14 mph); Pionier Ernst Dickmanns (1986 UniBwM, 1987 Autobahn ~90 km/h, 1994 PROMETHEUS Paris VaMP & VITA-1/2); soziales Experiment HitchBOT (2014 Kanada/NL/DE erfolgreich, 2015 in Philadelphia zerstört); Sami Haddadin (TUM: Embodiment & First-Order Principle Networks). Wahrnehmungsgrenzen: Gesichtserkennung am Flughafen < 50 % (Sinha 2002), Inverse Projektion (2D-Retinabild → mehrdeutige 3D-Welt), Verdeckung & Rauschen sowie fehlende Blickwinkelinvarianz.'
+      },
+      {
+        heading: 'Moore (1965), Buxton’s Law & Murphy’s Law',
+        body: 'Während technische Versprechen exponentiell wachsen (Moore 1965 / Buxton’s Law), bleibt die menschliche Kapazität (God’s Law) flach → ab dem „Threshold of complexity“ sinkt die Nutzbarkeit („Less is more“). Murphy’s Law (1949 g-Kraft-Experiment: „Everything that can go wrong, will go wrong“) fordert Fehlertoleranz, Eingabevalidierung, Undo, Verständnis für ASR-Probleme („Zwei Schotten im Aufzug“), Warnung vor überladener AR (Hyper Reality) und für Live-Demos: trotz 99 % Tests immer ein Backup-Video bereithalten!'
+      },
+      {
+        heading: 'Gedächtnis: Sperling (1960), KZG, Primacy-Recency & Miller (1956)',
+        body: 'Informationsfluss: Sensorische Register (ikonisch, echoisch, haptisch) → KZG ↔ LZG. George Sperling (1960) zeigte 12 Buchstaben für 50 ms: Ganzbericht liefert nur 4–5 Items, Teilbericht per Tonhöhe beweist aber vollständige Speicherung im ikonischen Register (Zerfall nach > 2,5 s). Das KZG hält Infos 20 s bis wenige Minuten (Recognize-and-act-Zyklus 30–100 ms; Recognition leichter als Free Recall). Primacy-Recency-Effekt (Ebbinghaus, U-Kurve): Anfang und Ende werden besser erinnert; Recency verschwindet bei Zwischenaufgabe (UX-Beispiel: iPad Air 2 Landingpage). Chunking (George A. Miller 1956): 5–9 Chunks (7 ± 2) auf Basis subjektiven Vorwissens; Haltbarkeit 1 Chunk 70–226 s, 3 Chunks 5–34 s; Lernen eines Chunks dauert 5–10 s.',
+        formula: 'Sperling (1960): 12 Buchstaben / 50 ms → Ganzbericht 4–5, Zerfall > 2,5 s\nKZG: 20 s – wenige Min. | Recognize-and-act: 30–100 ms | Miller (1956): 7 ± 2 Chunks'
+      }
+    ],
+    examTraps: [
+      'Sperling (1960): Im Teilbericht zeigt sich, dass alle 12 Buchstaben kurzzeitig im sensorischen Register gespeichert waren — der Zerfall erfolgt erst nach > 2,5 s!',
+      'Primacy-Recency-Effekt: Eine Ablenkung/Zwischenaufgabe direkt nach der Liste zerstört den Recency-Effekt (letzte Items), nicht den Primacy-Effekt!'
+    ],
+    podcastScript: 'Vorlesung zehn spannt den Bogen von autonomen Fahrzeugen bis zum menschlichen Gedächtnis. Bei intelligenten Maschinen prägen DARPA Grand Challenge, Ernst Dickmanns, HitchBOT und Sami Haddadin die Geschichte — während Inverse Projektion, Verdeckung und Blickwinkelinvarianz die Wahrnehmung erschweren. Buxton’s Law warnt vor dem Threshold of complexity: Weniger ist mehr. Und Murphy’s Law erinnert an Fehlertoleranz, Undo und Backup-Videos bei Live-Demos. Beim Gedächtnis solltest du drei Klassiker kennen: Sperlings Teilbericht-Experiment von neunzehnhundertsechzig mit zwölf Buchstaben für fünfzig Millisekunden, den Primacy-Recency-Effekt nach Ebbinghaus sowie George Millers sieben plus minus zwei Chunks von neunzehnhundertsechsundfünfzig.'
   }
 ];
