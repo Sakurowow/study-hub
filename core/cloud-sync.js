@@ -319,7 +319,7 @@
   function sendBeaconPatch(nodeKey, patchObj) {
     if (!isConfigured()) return false;
     const key = safeFirebaseKey(nodeKey);
-    const cached = subCache.get(key);
+    const cached = (subscriptions.get(key) && subscriptions.get(key).data);
     const base = (cached && typeof cached === 'object' && !Array.isArray(cached)) ? cached : {};
     const merged = Object.assign({}, base, patchObj || {});
     writeLocalNodeCache(key, merged);
@@ -347,10 +347,10 @@
   function setAtSegments(root, segments, value, isPatch) {
     if (segments.length === 0) {
       if (isPatch && value && typeof value === 'object' && !Array.isArray(value)) {
-        const base = (root && typeof root === 'object' && !Array.isArray(root)) ? cloneJson(root) : {};
+        let base = (root && typeof root === 'object' && !Array.isArray(root)) ? cloneJson(root) : {};
         Object.keys(value).forEach((k) => {
           if (k.indexOf('/') !== -1) {
-            setAtSegments(base, k.split('/').filter(Boolean), value[k], false);
+            base = setAtSegments(base, k.split('/').filter(Boolean), value[k], false);
           } else if (value[k] === null) {
             delete base[k];
           } else {
@@ -377,7 +377,7 @@
       }
       Object.keys(value).forEach((k) => {
         if (k.indexOf('/') !== -1) {
-          setAtSegments(cur[last], k.split('/').filter(Boolean), value[k], false);
+          cur[last] = setAtSegments(cur[last], k.split('/').filter(Boolean), value[k], false);
         } else if (value[k] === null) {
           delete cur[last][k];
         } else {
@@ -400,7 +400,10 @@
       return;
     }
     if (!parsed || typeof parsed !== 'object') return;
-    const segments = String(parsed.path || '/').split('/').filter(Boolean);
+    let segments = String(parsed.path || '/').split('/').filter(Boolean);
+    if (isSharedHubKey(entry.key) && segments[0] === 'data') {
+      segments = segments.slice(1);
+    }
     const rawUpdated = setAtSegments(entry.data, segments, parsed.data, eventType === 'patch');
     entry.data = unwrapNodePayload(entry.key, rawUpdated);
     emitSubCallbacks(entry);
@@ -516,6 +519,7 @@
     let entry = subscriptions.get(key);
     if (!entry) {
       entry = {
+        key: key,
         callbacks: new Set(),
         es: null,
         pollTimer: null,
@@ -969,6 +973,21 @@
     patchNode,
     deleteNode,
     sendBeaconPatch,
+    deleteProfileCompletely: async function deleteProfileCompletely(userKey) {
+      const safeKey = safeFirebaseKey(userKey);
+      if (!safeKey) return { ok: false, reason: 'invalid_key' };
+      const inboxKey = dmInboxKey(safeKey);
+      writeLocalNodeCache(safeKey, null);
+      writeLocalNodeCache(inboxKey, null);
+      if (!isConfigured()) return { ok: true, offline: true };
+      await Promise.all([
+        deleteNode(safeKey).catch(() => {}),
+        deleteNode(inboxKey).catch(() => {}),
+        patchNode(directoryKey(), { [safeKey]: null }).catch(() => {}),
+        patchNode(presenceKey(), { [safeKey]: null }).catch(() => {}),
+      ]);
+      return { ok: true };
+    },
     subscribe,
     broadcastUpdate,
     pushProfile,

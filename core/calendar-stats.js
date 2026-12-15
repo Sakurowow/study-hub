@@ -275,7 +275,7 @@
         type: dl.type === 'evaexam' ? 'EvaExam' : mappedType,
         subjectId: mappedSubj,
         rawSubjectId: dl.subjectId,
-        date: dl.date,
+        date: dl.date || dl.endDate || dl.startDate,
         time: dl.time || '',
         durationMinutes: null,
         location: dl.location || '',
@@ -342,7 +342,7 @@
           '<div class="font-bold text-ide-text">📋 Prüfungsregeln (Prüfungsausschuss)</div>' +
           '<div>• <strong>Erscheinen:</strong> ' + escHtml(rules.arrival || '') + '</div>' +
           '<div>• <strong>Ausweis:</strong> ' + escHtml(rules.identification || '') + '</div>' +
-          '<div>• <strong>Geräte:</strong> ' + escHtml(rules.belongingsAndDevices || '') + '</div>' +
+          '<div>• <strong>Geräte:</strong> ' + (Array.isArray(rules.belongingsAndDevices) ? rules.belongingsAndDevices.map(function (x) { return escHtml(x); }).join(' · ') : escHtml(rules.belongingsAndDevices || '')) + '</div>' +
         '</div>';
     }
 

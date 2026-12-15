@@ -814,10 +814,10 @@
           '</div>' +
           '<form id="pe-migrate-form" class="space-y-3">' +
             (needsName
-              ? '<div><label class="block text-xs text-ide-muted mb-1">Name *</label><input id="pe-mig-name" type="text" required minlength="2" maxlength="40" value="' + escHtml(profile.name === 'Mein Profil' ? '' : profile.name) + '" placeholder="z.B. Alex Weber" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" /></div>'
+              ? '<div><label class="block text-xs text-ide-muted mb-1">Name *</label><input id="pe-mig-name" type="text" required minlength="2" maxlength="40" value="' + escHtml(profile.name === 'Mein Profil' ? '' : profile.name) + '" placeholder="Name" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" /></div>'
               : '') +
             (needsMatrikel
-              ? '<div><label class="block text-xs text-ide-muted mb-1">Matrikelnummer *</label><input id="pe-mig-matrikel" type="text" inputmode="numeric" required pattern="\\d{4,12}" placeholder="z.B. 29104" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text font-mono" /></div>'
+              ? '<div><label class="block text-xs text-ide-muted mb-1">Matrikelnummer *</label><input id="pe-mig-matrikel" type="text" inputmode="numeric" required pattern="\\d{4,12}" placeholder="Matrikelnummer" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text font-mono" /></div>'
               : '') +
             (needsPin
               ? '<div class="grid grid-cols-2 gap-2.5">' +
@@ -1106,7 +1106,6 @@
                       (isAct ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-ide-blue/20 text-ide-blue font-bold shrink-0">AKTIV</span>' : '') +
                     '</div>' +
                     '<div class="text-xs text-ide-muted truncate">' +
-                      (item.matrikelnummer ? 'Matr. ' + escHtml(item.matrikelnummer) + ' · ' : '') +
                       'Level ' + escHtml(item.level || 1) +
                       (item.streak ? ' · 🔥 ' + item.streak + 'd' : '') +
                     '</div>' +
@@ -1124,11 +1123,11 @@
           '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
             '<div>' +
               '<label class="block text-xs text-ide-muted mb-1">Name *</label>' +
-              '<input id="pe-new-name" type="text" required minlength="2" maxlength="40" placeholder="z.B. Max Mustermann" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text focus:outline-none focus:border-ide-blue" />' +
+              '<input id="pe-new-name" type="text" required minlength="2" maxlength="40" placeholder="Name" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text focus:outline-none focus:border-ide-blue" />' +
             '</div>' +
             '<div>' +
               '<label class="block text-xs text-ide-muted mb-1">Matrikelnummer *</label>' +
-              '<input id="pe-new-matrikel" type="text" inputmode="numeric" required pattern="\\d{4,12}" placeholder="z.B. 29104" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text font-mono focus:outline-none focus:border-ide-blue" />' +
+              '<input id="pe-new-matrikel" type="text" inputmode="numeric" required pattern="\\d{4,12}" placeholder="Matrikelnummer" class="w-full px-3 py-2 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text font-mono focus:outline-none focus:border-ide-blue" />' +
             '</div>' +
           '</div>' +
           '<div>' +
@@ -1184,7 +1183,7 @@
               '<button type="button" id="pe-save-name" class="px-3 py-1.5 rounded-lg bg-ide-blue text-[#0d0f17] text-xs font-bold shrink-0">Speichern</button>' +
             '</div>' +
             '<div class="flex gap-2">' +
-              '<input id="pe-edit-status" type="text" maxlength="100" value="' + escHtml(active.statusText || '') + '" placeholder="Statusspruch (z.B. Bereite SOOP vor...)" class="flex-1 px-3 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-text" />' +
+              '<input id="pe-edit-status" type="text" maxlength="100" value="' + escHtml(active.statusText || '') + '" placeholder="Status" class="flex-1 px-3 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-xs text-ide-text" />' +
               '<button type="button" id="pe-save-status" class="px-3 py-1.5 rounded-lg bg-ide-elevated border border-ide-border text-ide-text text-xs font-semibold shrink-0">Status</button>' +
             '</div>' +
           '</div>' +
@@ -1192,7 +1191,7 @@
             '<div class="text-xs font-semibold text-ide-text">' + (active.pinHash ? '4-stellige PIN ändern' : '4-stellige PIN festlegen') + '</div>' +
             (active.pinHash ? '<input id="pe-old-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Alte PIN" class="w-full px-3 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' : '') +
             '<div class="flex gap-2">' +
-              '<input id="pe-set-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue 4-stellige PIN" class="flex-1 px-3 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
+              '<input id="pe-set-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN" class="flex-1 px-3 py-1.5 rounded-lg bg-ide-bg border border-ide-border text-sm text-ide-text" />' +
               '<button type="button" id="pe-save-pin" class="px-3 py-1.5 rounded-lg bg-ide-purple text-white text-xs font-semibold shrink-0">PIN setzen</button>' +
             '</div>' +
             '<div id="pe-pin-msg" class="text-xs hidden"></div>' +
@@ -1211,6 +1210,7 @@
           (state.profiles.length > 1
             ? '<button type="button" id="pe-delete-prof" class="w-full py-2 rounded-xl bg-ide-red/10 hover:bg-ide-red/20 border border-ide-red/40 text-ide-red text-xs font-semibold">🗑️ Lokales Profil entfernen</button>'
             : '') +
+          '<button type="button" id="pe-delete-prof-complete" class="w-full py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/60 text-red-400 text-xs font-bold">🗑️ Profil endgültig löschen (Lokal &amp; Cloud)</button>' +
         '</div>';
     }
 
@@ -1346,6 +1346,38 @@
       });
       document.getElementById('pe-lock-now').addEventListener('click', lockCurrentProfile);
       document.getElementById('pe-logout-settings').addEventListener('click', logout);
+      var delCompleteBtn = document.getElementById('pe-delete-prof-complete');
+      if (delCompleteBtn) {
+        delCompleteBtn.addEventListener('click', async function () {
+          var pin = window.prompt('Zur Bestätigung bitte deine 4-stellige PIN eingeben:');
+          if (pin === null) return;
+          if (active.pinHash) {
+            var check = await verifyAndUpgradePin(active, String(pin).trim());
+            if (!check.ok) {
+              window.alert('Falsche PIN. Löschvorgang abgebrochen.');
+              return;
+            }
+          }
+          if (!window.confirm('Profil "' + active.name + '" wirklich ENDGÜLTIG lokal und aus der Cloud löschen? Dies kann nicht rückgängig gemacht werden.')) {
+            return;
+          }
+          var uKey = active.userKey || active.id;
+          if (typeof global.CloudSync !== 'undefined' && typeof global.CloudSync.deleteProfileCompletely === 'function') {
+            await global.CloudSync.deleteProfileCompletely(uKey);
+          }
+          state.profiles = state.profiles.filter(function (p) { return p.id !== active.id; });
+          state.activeProfileId = null;
+          saveState(true);
+          if (typeof global.SocialHub !== 'undefined' && typeof global.SocialHub.stopPresence === 'function') {
+            try { global.SocialHub.stopPresence(); } catch (_) {}
+          }
+          closeProfileModal();
+          openProfileGate();
+          if (typeof global.showToast === 'function') {
+            global.showToast('Profil endgültig gelöscht.', 'success');
+          }
+        });
+      }
       document.getElementById('pe-export-btn').addEventListener('click', function () {
         var exportObj = Object.assign({}, active);
         delete exportObj.pinHash;
@@ -1507,7 +1539,6 @@
                   '<div class="min-w-0 flex-1">' +
                     '<div class="text-xs font-semibold text-ide-text truncate">' + escHtml(entry.name) + '</div>' +
                     '<div class="text-[10px] text-ide-muted truncate">' +
-                      (entry.matrikelnummer ? escHtml(entry.matrikelnummer) + ' · ' : '') +
                       'Lv.' + escHtml(entry.level) +
                     '</div>' +
                   '</div>' +
@@ -1525,9 +1556,9 @@
         directoryHtml +
         '<form id="ag-login-form" class="space-y-2.5 pt-2 border-t border-ide-border">' +
           '<div class="text-[11px] font-semibold text-ide-muted uppercase tracking-wider">Direkt-Login (Name oder Matrikelnummer)</div>' +
-          '<input id="ag-login-ident" type="text" required placeholder="Name oder Matrikelnummer (z.B. 29104)" class="w-full px-3 py-2 text-sm" />' +
+          '<input id="ag-login-ident" type="text" required placeholder="Name oder Matrikelnummer" class="w-full px-3 py-2 text-sm" />' +
           '<div class="flex gap-2 modal-input-row">' +
-            '<input id="ag-login-pin" type="password" inputmode="numeric" maxlength="4" required placeholder="4-stellige PIN" class="flex-1 px-3 py-2 text-sm font-mono tracking-widest" />' +
+            '<input id="ag-login-pin" type="password" inputmode="numeric" maxlength="4" required placeholder="PIN" class="flex-1 px-3 py-2 text-sm font-mono tracking-widest" />' +
             '<button type="submit" class="px-4 py-2 text-xs font-extrabold shrink-0">Einloggen</button>' +
           '</div>' +
           '<div id="ag-login-err" class="text-xs text-ide-red hidden"></div>' +
@@ -1539,11 +1570,11 @@
         '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
           '<div>' +
             '<label class="block text-[11px] text-ide-muted mb-1">Name *</label>' +
-            '<input id="ag-reg-name" type="text" required minlength="2" maxlength="40" placeholder="Vor- &amp; Nachname" class="w-full px-3 py-2 text-sm" />' +
+            '<input id="ag-reg-name" type="text" required minlength="2" maxlength="40" placeholder="Name" class="w-full px-3 py-2 text-sm" />' +
           '</div>' +
           '<div>' +
             '<label class="block text-[11px] text-ide-muted mb-1">Matrikelnummer *</label>' +
-            '<input id="ag-reg-matrikel" type="text" inputmode="numeric" required pattern="\\d{4,12}" placeholder="z.B. 29104" class="w-full px-3 py-2 text-sm font-mono" />' +
+            '<input id="ag-reg-matrikel" type="text" inputmode="numeric" required pattern="\\d{4,12}" placeholder="Matrikelnummer" class="w-full px-3 py-2 text-sm font-mono" />' +
           '</div>' +
         '</div>' +
         '<div>' +

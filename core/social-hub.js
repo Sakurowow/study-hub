@@ -566,7 +566,80 @@
     return list;
   }
 
-  async function createBoardPost(category, title, body, pinned) {
+  var boardPendingImageData = '';
+
+  function isSafeImageDataUrl(val) {
+    return typeof val === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(val);
+  }
+
+  function compressImageToDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+        reject(new Error('Bitte eine Bilddatei auswählen.'));
+        return;
+      }
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Bild konnte nicht gelesen werden.')); };
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onerror = function () { reject(new Error('Ungültiges Bildformat.')); };
+        img.onload = function () {
+          var maxDim = 1280;
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          var dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          var approxBytes = Math.round((dataUrl.length - (dataUrl.indexOf(',') + 1)) * 0.75);
+          if (approxBytes > 450 * 1024) {
+            reject(new Error('Bild ist nach Komprimierung größer als 450 KB.'));
+            return;
+          }
+          resolve(dataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openImageLightbox(src) {
+    if (!isSafeImageDataUrl(src)) return;
+    var existing = document.getElementById('sh-image-lightbox');
+    if (existing) existing.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'sh-image-lightbox';
+    overlay.className = 'fixed inset-0 z-[9999] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4';
+    overlay.innerHTML =
+      '<button type="button" id="sh-lightbox-close" aria-label="Schließen" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-ide-surface/90 border border-ide-border text-ide-text text-lg font-bold flex items-center justify-center hover:bg-ide-elevated">×</button>' +
+      '<img src="' + escHtml(src) + '" alt="Vollbild" class="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl" />';
+    function close() {
+      document.removeEventListener('keydown', onKey);
+      overlay.remove();
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') close();
+    }
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay || e.target.id === 'sh-lightbox-close') close();
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(overlay);
+  }
+
+  async function createBoardPost(category, title, body, pinned, imageData) {
     var user = getActiveUser();
     if (!user || !hasCloud()) return;
     var postId = 'post_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
@@ -587,6 +660,9 @@
       reactions: {},
       replies: {}
     };
+    if (isSafeImageDataUrl(imageData)) {
+      payload.imageData = imageData;
+    }
     boardMap[postId] = payload;
     refreshCommunityPartial('board');
     await global.CloudSync.patchNode(global.CloudSync.boardKey(), { [postId]: payload });
@@ -681,7 +757,7 @@
               ? replies.map(function (r) {
                   return '<div class="rounded-xl bg-ide-bg/80 border border-ide-border/70 px-3 py-2 text-xs space-y-1">' +
                     '<div class="flex items-center justify-between gap-2">' +
-                      '<button type="button" data-sh-user="' + escHtml(r.authorKey) + '" class="font-semibold text-ide-text hover:text-ide-blue hover:underline text-left">' + escHtml(r.authorName) + (r.matrikelnummer ? ' <span class="text-[10px] font-mono text-ide-muted">(' + escHtml(r.matrikelnummer) + ')</span>' : '') + '</button>' +
+                      '<button type="button" data-sh-user="' + escHtml(r.authorKey) + '" class="font-semibold text-ide-text hover:text-ide-blue hover:underline text-left">' + escHtml(r.authorName) + '</button>' +
                       '<span class="text-[10px] text-ide-muted">' + escHtml(formatRelativeTime(r.createdAt)) + '</span>' +
                     '</div>' +
                     '<div class="text-ide-text/90 whitespace-pre-wrap break-words">' + escHtml(r.body) + '</div>' +
@@ -703,7 +779,6 @@
               '<div class="min-w-0">' +
                 '<div class="flex items-center gap-1.5 flex-wrap">' +
                   '<button type="button" data-sh-user="' + escHtml(p.authorKey) + '" class="text-xs font-bold text-ide-text hover:text-ide-blue hover:underline">' + escHtml(p.authorName) + '</button>' +
-                  (p.matrikelnummer ? '<span class="text-[10px] font-mono text-ide-muted">#' + escHtml(p.matrikelnummer) + '</span>' : '') +
                   '<span class="text-[10px] text-ide-muted">· ' + escHtml(formatRelativeTime(p.createdAt)) + '</span>' +
                 '</div>' +
                 '<div class="flex items-center gap-1.5 mt-0.5 flex-wrap">' +
@@ -719,6 +794,9 @@
           '</div>' +
           '<h4 class="text-sm font-bold text-ide-text">' + escHtml(p.title) + '</h4>' +
           '<p class="text-xs text-ide-text/90 leading-relaxed whitespace-pre-wrap break-words">' + escHtml(p.body) + '</p>' +
+          (isSafeImageDataUrl(p.imageData)
+            ? '<div class="pt-1"><img src="' + escHtml(p.imageData) + '" alt="Anhang" data-sh-lightbox="1" class="max-h-72 object-contain rounded-xl border border-ide-border cursor-zoom-in" /></div>'
+            : '') +
           '<div class="flex flex-wrap items-center justify-between gap-2 pt-1">' +
             '<div class="flex flex-wrap items-center gap-1.5">' + reactionsHtml + '</div>' +
             '<button type="button" data-sh-toggle-replies="' + escHtml(p.id) + '" class="text-[11px] font-semibold text-ide-muted hover:text-ide-text">' +
@@ -751,6 +829,11 @@
     container.querySelectorAll('[data-sh-del-post]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         deleteBoardPost(btn.getAttribute('data-sh-del-post'));
+      });
+    });
+    container.querySelectorAll('img[data-sh-lightbox]').forEach(function (img) {
+      img.addEventListener('click', function () {
+        openImageLightbox(img.getAttribute('src'));
       });
     });
     container.querySelectorAll('[data-sh-toggle-replies]').forEach(function (btn) {
@@ -959,7 +1042,7 @@
             '<option value="">Kommiliton:in wählen...</option>' +
             dirList.map(function (k) {
               var u = resolveUserSummary(k);
-              return '<option value="' + escHtml(k) + '">' + escHtml(u.name + (u.matrikelnummer ? ' (' + u.matrikelnummer + ')' : '')) + '</option>';
+              return '<option value="' + escHtml(k) + '">' + escHtml(u.name) + '</option>';
             }).join('') +
           '</select>' +
         '</div>'
@@ -1211,7 +1294,6 @@
                 '<span class="w-2 h-2 rounded-full shrink-0 ' + (u.online ? 'bg-ide-green' : 'bg-ide-muted/50') + '"></span>' +
                 '<button type="button" data-sh-user="' + escHtml(u.userKey) + '" class="text-sm font-bold text-ide-text hover:text-ide-blue truncate text-left">' + escHtml(u.name) + '</button>' +
               '</div>' +
-              '<div class="text-[11px] font-mono text-ide-muted">' + (u.matrikelnummer ? 'Matr. ' + escHtml(u.matrikelnummer) : '@' + escHtml(u.userKey)) + '</div>' +
               '<div class="flex flex-wrap items-center gap-1.5 mt-1.5">' +
                 '<span class="px-2 py-0.5 rounded-md bg-ide-bg border border-ide-border text-[10px] font-semibold text-ide-cyan">Lv. ' + escHtml(u.level) + '</span>' +
                 '<span class="px-2 py-0.5 rounded-md bg-ide-bg border border-ide-border text-[10px] font-semibold text-ide-yellow">🔥 ' + escHtml(u.streak) + 'd</span>' +
@@ -1356,11 +1438,20 @@
                   '<select id="sh-post-cat" class="px-3 py-2 rounded-xl bg-ide-bg border border-ide-border text-xs text-ide-text">' +
                     BOARD_CATEGORIES.slice(1).map(function (c) { return '<option value="' + escHtml(c) + '">' + escHtml(c) + '</option>'; }).join('') +
                   '</select>' +
-                  '<input id="sh-post-title" type="text" required maxlength="120" placeholder="Titel des Beitrags..." class="sm:col-span-2 px-3 py-2 rounded-xl bg-ide-bg border border-ide-border text-xs text-ide-text" />' +
+                  '<input id="sh-post-title" type="text" required maxlength="120" placeholder="Titel" class="sm:col-span-2 px-3 py-2 rounded-xl bg-ide-bg border border-ide-border text-xs text-ide-text" />' +
                 '</div>' +
-                '<textarea id="sh-post-body" rows="3" required maxlength="2000" placeholder="Teile eine Ankündigung, Lernfrage, Lerngruppen-Suche oder Klausur-Tipp..." class="w-full px-3 py-2 rounded-xl bg-ide-bg border border-ide-border text-xs text-ide-text"></textarea>' +
-                '<div class="flex items-center justify-between gap-2">' +
-                  '<label class="inline-flex items-center gap-2 text-xs text-ide-muted cursor-pointer"><input id="sh-post-pin" type="checkbox" class="rounded" /> <span>📌 Beitrag anpinnen</span></label>' +
+                '<textarea id="sh-post-body" rows="3" required maxlength="2000" placeholder="Beitrag" class="w-full px-3 py-2 rounded-xl bg-ide-bg border border-ide-border text-xs text-ide-text"></textarea>' +
+                '<div id="sh-post-image-err" class="text-[11px] text-ide-red hidden"></div>' +
+                '<div id="sh-post-image-preview-wrap" class="' + (isSafeImageDataUrl(boardPendingImageData) ? '' : 'hidden ') + 'relative inline-block">' +
+                  '<img id="sh-post-image-preview" src="' + (isSafeImageDataUrl(boardPendingImageData) ? escHtml(boardPendingImageData) : '') + '" alt="Vorschau" class="max-h-24 rounded-lg border border-ide-border object-contain" />' +
+                  '<button type="button" id="sh-post-image-remove" aria-label="Bild entfernen" class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-ide-red text-white text-xs font-bold flex items-center justify-center shadow">×</button>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<div class="flex items-center gap-3">' +
+                    '<input id="sh-post-image-input" type="file" accept="image/*" class="hidden" />' +
+                    '<button type="button" id="sh-post-image-btn" class="px-2.5 py-1.5 rounded-lg bg-ide-bg hover:bg-ide-elevated border border-ide-border text-xs text-ide-text">🖼️ Bild anhängen</button>' +
+                    '<label class="inline-flex items-center gap-2 text-xs text-ide-muted cursor-pointer"><input id="sh-post-pin" type="checkbox" class="rounded" /> <span>📌 Anpinnen</span></label>' +
+                  '</div>' +
                   '<button type="submit" class="px-4 py-2 rounded-xl btn-cta text-xs font-bold">Veröffentlichen</button>' +
                 '</div>' +
               '</form>'
@@ -1418,7 +1509,7 @@
       bodyHtml =
         '<div class="space-y-4">' +
           '<div class="flex flex-wrap items-center justify-between gap-2">' +
-            '<input id="sh-dir-search" type="search" value="' + escHtml(dirSearchQuery) + '" placeholder="Name oder Matrikelnummer suchen..." class="flex-1 sm:max-w-xs px-3 py-1.5 rounded-xl bg-ide-surface border border-ide-border text-xs text-ide-text" />' +
+            '<input id="sh-dir-search" type="search" value="' + escHtml(dirSearchQuery) + '" placeholder="Suchen..." class="flex-1 sm:max-w-xs px-3 py-1.5 rounded-xl bg-ide-surface border border-ide-border text-xs text-ide-text" />' +
             '<label class="inline-flex items-center gap-2 text-xs text-ide-muted cursor-pointer px-3 py-1.5 rounded-xl bg-ide-surface border border-ide-border">' +
               '<input id="sh-dir-online-only" type="checkbox" ' + (dirOnlineOnly ? 'checked' : '') + ' />' +
               '<span>Nur Online anzeigen</span>' +
@@ -1466,7 +1557,46 @@
       if (newToggle) {
         newToggle.addEventListener('click', function () {
           boardShowCreate = !boardShowCreate;
+          if (!boardShowCreate) boardPendingImageData = '';
           renderCommunityView(root);
+        });
+      }
+      var imgBtn = document.getElementById('sh-post-image-btn');
+      var imgInput = document.getElementById('sh-post-image-input');
+      var imgRemove = document.getElementById('sh-post-image-remove');
+      var imgWrap = document.getElementById('sh-post-image-preview-wrap');
+      var imgPreview = document.getElementById('sh-post-image-preview');
+      var imgErr = document.getElementById('sh-post-image-err');
+      if (imgBtn && imgInput) {
+        imgBtn.addEventListener('click', function () {
+          imgInput.click();
+        });
+        imgInput.addEventListener('change', async function () {
+          var file = imgInput.files && imgInput.files[0];
+          if (!file) return;
+          if (imgErr) { imgErr.textContent = ''; imgErr.classList.add('hidden'); }
+          try {
+            var dataUrl = await compressImageToDataUrl(file);
+            boardPendingImageData = dataUrl;
+            if (imgPreview) imgPreview.src = dataUrl;
+            if (imgWrap) imgWrap.classList.remove('hidden');
+          } catch (err) {
+            boardPendingImageData = '';
+            if (imgWrap) imgWrap.classList.add('hidden');
+            if (imgErr) {
+              imgErr.textContent = (err && err.message) ? err.message : 'Bild konnte nicht verarbeitet werden.';
+              imgErr.classList.remove('hidden');
+            }
+          }
+          imgInput.value = '';
+        });
+      }
+      if (imgRemove) {
+        imgRemove.addEventListener('click', function () {
+          boardPendingImageData = '';
+          if (imgPreview) imgPreview.src = '';
+          if (imgWrap) imgWrap.classList.add('hidden');
+          if (imgErr) { imgErr.textContent = ''; imgErr.classList.add('hidden'); }
         });
       }
       var bForm = document.getElementById('sh-board-create-form');
@@ -1478,8 +1608,10 @@
           var body = document.getElementById('sh-post-body').value;
           var pinned = document.getElementById('sh-post-pin').checked;
           if (!title.trim() || !body.trim()) return;
+          var imgData = boardPendingImageData;
+          boardPendingImageData = '';
           boardShowCreate = false;
-          await createBoardPost(cat, title, body, pinned);
+          await createBoardPost(cat, title, body, pinned, imgData);
           renderCommunityView(root);
         });
       }
