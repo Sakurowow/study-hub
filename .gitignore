@@ -6,11 +6,8 @@ GDI/
 Notes/
 Zusatz/
 
-# Oversized or non-web source formats (GitHub has a 100 MB file limit)
-*.mp4
-*.one
-*.mht
-*.zip
+# Oversized files (GitHub has a 100 MB file limit)
+9014_Einfuehrung_E-Government/videos/E-Partizipation_1_3.mp4
 *.7z
 .DS_Store
 Thumbs.db
