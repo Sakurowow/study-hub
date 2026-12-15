@@ -9,7 +9,7 @@ Alle 6 aktiven Kurse des WS2026/27 sowie die Dokumente des Prüfungsausschusses 
 | Kurs | Ordner | Dateien gesamt | Dokumente / Archive | Videos (`videos/`) | YouTube-/Video-Links (`youtube_links/youtube_links.md`) | Kursinfos |
 |---|---|---|---|---|---|---|
 | **9011 Grundlagen der Informatik** | `9011_Grundlagen_der_Informatik/` | 30 + `transkripte/` | 28 PDFs | — | 6 YouTube-Links (1/1 Einzelvideo transkribiert; 3 Playlists nicht auflösbar) | `kursinfos.md` |
-| **9012 SOOP** *(Moodle + GitLab)* | `9012_Strukturierte_und_Objektorientierte_Programmierung/` | Moodle + GitLab | 2 Moodle-PDFs (`miniprojekt.pdf`, `testate_ws_2627.pdf`), 6 GitLab-PDFs (`folien/`), `loesungen/` (01–06), `praktikum/`, `vorlesung_quellcode/`, `probeklausur/` | — | — | `kursinfos.md` |
+| **9012 SOOP** *(Moodle + GitLab)* | `9012_Strukturierte_und_Objektorientierte_Programmierung/` | Moodle + GitLab | 2 Moodle-PDFs (`miniprojekt.pdf`, `testate_ws_2627.pdf`), 6 GitLab-PDFs (`folien/`), `uebungen/` (9 MD), `skript/` (18 MD), `loesungen/` (01–06), `praktikum/` (2 MD + Code), `vorlesung_quellcode/`, `probeklausur/` | — | — | `kursinfos.md` |
 | **9013 MCI & Usability Engineering** | `9013_Mensch-Computer_Interaktion_und_Usability_Engineering/` | 27 | 19 PDFs, 5 ZIPs, 2 DOCX | — | — | `kursinfos.md` |
 | **9014 Einführung E-Government** | `9014_Einfuehrung_E-Government/` | 41 + `transkripte/` | 36 Dokumente (PDFs, JPGs) | 1 MP4 (`Video_Einf_hrung.mp4`, lokal 0 Byte) | 24 YouTube-Links (23/23 eindeutige Videos transkribiert) + 6 direkte Moodle-MP4-URLs | `kursinfos.md` |
 | **9015 Betriebswirtschaftslehre** | `9015_Betriebswirtschaftslehre/` | 40 + `transkripte/` | 38 Dokumente (PDFs, PPTX, ODP) | — | 1 YouTube-Link (1/1 transkribiert) | `kursinfos.md` |
@@ -18,7 +18,7 @@ Alle 6 aktiven Kurse des WS2026/27 sowie die Dokumente des Prüfungsausschusses 
 
 ## Hinweise & Übersprungenes
 - **Reine Abgabe-Aufgaben (`mod/assign`):** In allen Kursen übersprungen, sofern keine Lehrmaterialien angehängt waren.
-- **9012 SOOP (Uni-GitLab):** Übungen/Lösungen (`loesungen/`), Praktikum (`praktikum/`), Vorlesungs-Quellcode (`vorlesung_quellcode/`), Probeklausur (`probeklausur/`) und 6 GitLab-PDFs (`folien/`) wurden integriert.
+- **9012 SOOP (Uni-GitLab):** Übungen (`uebungen/`, 9 MD), Skript/Wiki (`skript/`, 18 MD), Lösungen (`loesungen/`), Praktikum (`praktikum/`, inkl. 2 MD), Vorlesungs-Quellcode (`vorlesung_quellcode/`), Probeklausur (`probeklausur/`) und 6 GitLab-PDFs (`folien/`) wurden integriert.
 - **9014 E-Government (große Moodle-MP4s):** `Video_Einf_hrung.mp4` wurde heruntergeladen; die übrigen 5 Moodle-MP4s liefen im Browser-Timeout und sind mit direkter Download-URL in `9014_Einfuehrung_E-Government/youtube_links/youtube_links.md` vermerkt.
 - **GitHub / `.gitignore`:** `.gitignore` schließt `*.mp4` und `*.zip` aus (`*.docx` und `*.pptx` wurden entfernt, damit Dokumente mitversioniert werden; zudem gilt das 100-MB-Limit von GitHub).
 - **Transkripte (`transkripte/`):** Für 9011, 9014, 9015 und 9016 wurden YouTube-Transkripte samt `README.md` erzeugt. In `9014_Einfuehrung_E-Government/transkripte/Video_Einfuehrung.md` liegt ein Platzhalter, da `Video_Einf_hrung.mp4` lokal 0 Byte groß ist und kein lokales Transkriptions-Tool installiert ist.
