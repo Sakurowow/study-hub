@@ -5,10 +5,12 @@
 
 ## Prüfung & Termine
 - **Prüfungsnummer:** `90141` (PO 2026)
-- **Termin:** **03.02.2027** (Hauptprüfung, Prüfungsphase Februar 2027)
-- **Prüfungsform:** **Unbenotetes Testat** (E-Klausur im PC-Pool am Computer)
-- **Aufbau & Bestehen:** **50 Single-Choice-Fragen**, **60 Min.**, je 2 Pkt. (max. 100 Pkt.), bestanden ab **50 Pkt.**; beliebig oft wiederholbar.
+- **Termin:** **03.02.2027** (Hauptprüfung, Prüfungsphase Februar 2027; Beginn: NN — Hinweis: auf Folie 7 von `11_Weihnachtssitzung.pdf` steht als Tippfehler `03.02.2026`)
+- **Räume:** **PC Pool 2 - 4 (`02 01 520/530/535`)**
+- **Prüfungsform:** **Unbenotetes Testat** (`BE/NB`, keine Fehlversuche / beliebig oft wiederholbar, Eva-Exam-Klausur im PC-Pool)
+- **Aufbau & Bestehen:** **50 Single-Choice-Fragen** (immer nur **eine** Antwort richtig, je 2 Pkt., max. 100 Pkt., bestanden ab **50 Pkt.**) **+ 3 Offene Fragen** (lt. Sitzung 11, Folie 14); **60 Min.**
 - **Erlaubte Hilfsmittel:** **keine**
+- **Mitbringen & Regeln:** **Personalausweis und Studiausweis** mitbringen; Taschen/Jacken im Gang oder vorne im Raum; Handys/Smartwatches/-glasses ausschalten und in die Tasche.
 - **Probetestat:** 14 Tage vor der Prüfung auf Moodle (sowie in der Weihnachtsvorlesung am 17.12.2026).
 
 ## Zeiten

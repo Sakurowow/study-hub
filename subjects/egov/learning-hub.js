@@ -12,7 +12,7 @@ window.LEARNING_HUB_DATA['egov'] = {
   examInfo: {
     date: '2027-02-03',
     durationMinutes: 60,
-    format: 'Unbenotetes E-Testat (PC-Pool): 50 Single-Choice-Fragen, je 2 Punkte (max. 100 Pkt.), bestanden ab 50 Punkten.',
+    format: 'Unbenotetes Eva-Exam-Testat (PC Pool 2 - 4: 02 01 520/530/535): 50 Single-Choice-Fragen (immer nur 1 Antwort richtig, je 2 Pkt., max. 100 Pkt., bestanden ab 50 Pkt.) + 3 Offene Fragen. Personalausweis & Studiausweis mitbringen!',
     permittedMaterials: 'Keine Hilfsmittel erlaubt',
     simulatorConfig: {
       enabled: true,
@@ -25,6 +25,7 @@ window.LEARNING_HUB_DATA['egov'] = {
   },
   sourcesUsed: [
     '9014_Einfuehrung_E-Government/kursinfos.md',
+    '9014_Einfuehrung_E-Government/11_Weihnachtssitzung.pdf',
     '9014_Einfuehrung_E-Government/transkripte/Video_Einfuehrung.md',
     'VL 01–12 Skripte & Übungsblätter (Verwaltungswissenschaft, GG, Föderalismus, VwVfG, EGovG Bund/NRW, OZG 2.0, NOOTS, BPMN 2.0, E-Akte, E-Partizipation, KI, Smart City, D21 MONITOR 2025)',
     '24 Video-Transkripte (inkl. BPMN 2.0 Tutorials, E-Akte Bund, Registermodernisierung, De-Mail, E-Partizipation, KI & 5G)'
@@ -530,7 +531,9 @@ window.LEARNING_HUB_DATA['egov'] = {
         pointsPerQuestion: 2,
         passPoints: 50,
         noAids: true,
-        examDate: '2027-02-03'
+        examDate: '2027-02-03',
+        rooms: 'PC Pool 2 - 4 (02 01 520/530/535)',
+        openQuestionsCount: 3
       },
       questionBank: [
         { id: 'sim-01', topic: 'Testat', q: 'Wie viele Single-Choice-Fragen umfasst das E-Testat in Modul 9014?', options: ['30 Fragen', '40 Fragen', '50 Fragen', '60 Fragen'], correct: 2 },

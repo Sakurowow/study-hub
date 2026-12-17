@@ -7,7 +7,7 @@ Quellen: Moodle-Kurse `9011`–`9016` sowie `Informationen des Prüfungsausschus
 | Datum | Nr. | Modul | Prüfungsform & Dauer | Hilfsmittel | Prüfer |
 |---|---|---|---|---|---|
 | **01.02.2027** | `90161` | **Grundlagen der Mathematik** | Klausur (60 Min.) + Projektarbeit inkl. Fachgespräch (50/50); Testat `90162` vorab | Taschenrechner *(laut Prüfungsangebot)* | Prof. Dr. Zimmer / Prof. Dr. Iurgel |
-| **03.02.2027** | `90141` | **Einführung E-Government** | Unbenotetes Testat (E-Klausur im PC-Pool, 50 SC-Fragen, 60 Min., ab 50/100 Pkt.) | Keine | Prof. Dr. Reintjes / Hr. Borbe |
+| **03.02.2027** | `90141` | **Einführung E-Government** | Unbenotetes Testat (PC Pool 2–4: `02 01 520/530/535`, 50 SC-Fragen + 3 Offene Fragen, 60 Min., ab 50/100 Pkt.) | Keine (Perso + Studiausweis mitbringen) | Prof. Dr. Reintjes / Hr. Borbe |
 | **04.02.2027** | `90121` | **SOOP** | Klausur in Präsenz im PC-Pool (90 Min.) + Testat `90122` | 1 Seite A4 beidseitig handschriftlich | Prof. Dr. Richter / Prof. Dr. Greveler |
 | **10.02.2027** | `90151` | **Betriebswirtschaftslehre** | Klausur in Präsenz (120 Min. lt. Prüfungsangebot; 90 Min. lt. Moodle) | Taschenrechner, Lineal | Hr. Borbe / Prof. Dr. Kahl |
 | **15.02.2027** | `90111` | **Grundlagen der Informatik** | Klausur in Präsenz im PC-Pool (90 Min.) | 1 Seite A4 beidseitig handschriftlich | Prof. Dr. Greveler / Prof. Dr. Richter |
