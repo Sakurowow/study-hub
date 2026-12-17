@@ -20,7 +20,7 @@ window.LEARNING_HUB_DATA['egov'] = {
       questionCount: 50,
       passScorePercent: 50,
       mode: 'strict-sc',
-      aidsBanner: 'Keine Hilfsmittel erlaubt · 50 Single-Choice-Fragen · 60 Min. · Bestanden ab 50 Pkt.'
+      aidsBanner: 'Keine Hilfsmittel · PC Pool 2–4 (02 01 520/530/535) · 50 SC-Fragen + 3 Offene · 60 Min. · Bestanden ab 50 Pkt. · Perso + Studiausweis'
     }
   },
   sourcesUsed: [

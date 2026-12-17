@@ -21,6 +21,7 @@
     timerSeconds: 45 * 60,
     timerRunning: false,
     timerInterval: null,
+    randomMixCache: null,
   };
 
   function esc(str) {
@@ -92,11 +93,80 @@
     return orig;
   }
 
+  function getAllEgovQuestions() {
+    if (typeof EGOV_EXERCISES === 'undefined' || !Array.isArray(EGOV_EXERCISES)) return [];
+    return EGOV_EXERCISES.filter(Boolean).map(q => Object.assign({}, q, {
+      points: q.qType === 'mc' ? 2 : 0,
+    }));
+  }
+
+  function getEgovOpenQuestions(count) {
+    const open = getAllEgovQuestions().filter(q => q.qType !== 'mc');
+    return open.slice(0, count || 3).map(q => Object.assign({}, q, {
+      id: `egov-open-${q.id}`,
+      category: 'Offene Fragen (3 Fragen laut Sitzung 11)',
+      difficulty: 'Offene Frage (Freitext)',
+      points: 0,
+    }));
+  }
+
+  function getEgovTestatOriginalTasks() {
+    const hub = window.LEARNING_HUB_DATA && window.LEARNING_HUB_DATA.egov;
+    const bank = hub && hub.specialTools && hub.specialTools['egov-testat-sim'] && Array.isArray(hub.specialTools['egov-testat-sim'].questionBank)
+      ? hub.specialTools['egov-testat-sim'].questionBank
+      : [];
+    let scTasks = [];
+    if (bank.length > 0) {
+      scTasks = bank.slice(0, 50).map(q => ({
+        id: `egov-eva-${q.id}`,
+        category: q.topic || 'E-Government',
+        difficulty: 'Single-Choice (2 Pkt.)',
+        qType: 'mc',
+        description: q.q,
+        options: Array.isArray(q.options) ? q.options : [],
+        correctIndex: q.correct,
+        points: 2,
+        solution: (Array.isArray(q.options) && q.options[q.correct]) ? q.options[q.correct] : '',
+      }));
+    } else {
+      scTasks = getAllEgovQuestions().filter(q => q.qType === 'mc').slice(0, 50);
+    }
+    return scTasks.concat(getEgovOpenQuestions(3));
+  }
+
+  function shuffleCopy(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function getEgovTestatRandomTasks() {
+    if (Array.isArray(state.randomMixCache) && state.randomMixCache.length > 0) {
+      return state.randomMixCache;
+    }
+    const all = getAllEgovQuestions();
+    const sc = shuffleCopy(all.filter(q => q.qType === 'mc')).slice(0, 50);
+    const open = shuffleCopy(all.filter(q => q.qType !== 'mc')).slice(0, 3).map(q => Object.assign({}, q, {
+      id: `egov-rand-open-${q.id}`,
+      category: 'Offene Fragen (3 Fragen laut Sitzung 11)',
+      difficulty: 'Offene Frage (Freitext)',
+      points: 0,
+    }));
+    state.randomMixCache = sc.concat(open);
+    return state.randomMixCache;
+  }
+
   function getExamCatalog() {
     const catalog = [
       {
         id: 'original-ws26',
-        group: 'Original EvaExam',
+        subjectId: 'gdi',
+        group: '9011 GdI (Original EvaExam)',
         label: 'Original EvaExam-Sammlung (WS 2026/27) — alle 5 Termine (40 Fragen)',
         timeMinutes: 45,
         subtitle: 'Alle Originalaufgaben aus den fünf EvaExam-Übungen (inkl. 5. Termin Kompression & Grafik)',
@@ -104,7 +174,8 @@
       },
       {
         id: 'evaexam-5-kompression',
-        group: 'Original EvaExam',
+        subjectId: 'gdi',
+        group: '9011 GdI (Original EvaExam)',
         label: '5. EvaExam-Termin: Kompression & Grafik (1.1–1.7)',
         timeMinutes: 15,
         subtitle: 'Authentischer 15-Minuten-Test: Verlustfreie Kompression, RGB, RLE, Entropie, LZW & SVG',
@@ -112,11 +183,41 @@
       },
       {
         id: 'all-filterable',
-        group: 'Alle Fragen',
+        subjectId: 'gdi',
+        group: '9011 GdI (Alle Fragen)',
         label: 'Alle EvaExam-Fragen (Filterbar nach Kategorie)',
         timeMinutes: 60,
         subtitle: 'Kompletter GdI-Fragenpool im EvaExam-Layout, filterbar nach Themengebiet',
         getTasks: () => getAllGdiQuestions(),
+      },
+      {
+        id: 'egov-testat-original',
+        subjectId: 'egov',
+        isEgovTestat: true,
+        group: '9014 E-Government (EvaExam-Testat)',
+        label: '9014 E-Gov Testat (03.02.2027) — 50 SC + 3 Offene Fragen (60 Min)',
+        timeMinutes: 60,
+        subtitle: 'Original-Format lt. Sitzung 11: PC Pool 2–4 (02 01 520/530/535) · Keine Hilfsmittel · Immer nur 1 SC-Antwort richtig · Bestanden ab 50/100 Pkt. · Perso + Studiausweis!',
+        getTasks: () => getEgovTestatOriginalTasks(),
+      },
+      {
+        id: 'egov-testat-random',
+        subjectId: 'egov',
+        isEgovTestat: true,
+        group: '9014 E-Government (EvaExam-Testat)',
+        label: '9014 E-Gov Probetestat (Zufalls-Mix: 50 SC + 3 Offene, 60 Min)',
+        timeMinutes: 60,
+        subtitle: 'Zufällig gemischtes Probetestat aus dem 200-Fragen-Pool (50 Single-Choice à 2 Pkt. + 3 Offene Fragen)',
+        getTasks: () => getEgovTestatRandomTasks(),
+      },
+      {
+        id: 'egov-all-filterable',
+        subjectId: 'egov',
+        group: '9014 E-Government (EvaExam-Testat)',
+        label: '9014 E-Gov: Alle 200 Fragen (Filterbar nach Kategorie)',
+        timeMinutes: 60,
+        subtitle: 'Kompletter E-Government-Fragenpool im EvaExam-Layout, filterbar nach Themengebiet',
+        getTasks: () => getAllEgovQuestions(),
       },
     ];
 
@@ -125,7 +226,8 @@
         if (!k) return;
         catalog.push({
           id: `klausur:${k.id}`,
-          group: 'EVA-Klausuren (60 Min)',
+          subjectId: 'gdi',
+          group: '9011 GdI — EVA-Klausuren (60 Min)',
           label: `${k.tag || k.id}: ${k.title}`,
           timeMinutes: k.timeMinutes || 60,
           subtitle: k.description || '',
@@ -139,7 +241,8 @@
         if (!e) return;
         catalog.push({
           id: `exam:${e.id}`,
-          group: 'EVA-Checks (25 Min)',
+          subjectId: 'gdi',
+          group: '9011 GdI — EVA-Checks (25 Min)',
           label: `${e.title} (${e.difficulty || 'Check'})`,
           timeMinutes: e.timeMinutes || 25,
           subtitle: e.description || '',
@@ -159,7 +262,7 @@
   function getActiveTasks() {
     const exam = getActiveExam();
     let tasks = exam.getTasks();
-    if (exam.id === 'all-filterable' && state.categoryFilter !== 'all') {
+    if ((exam.id === 'all-filterable' || exam.id === 'egov-all-filterable') && state.categoryFilter !== 'all') {
       tasks = tasks.filter(t => (t.category || t.topic || 'Sonstiges') === state.categoryFilter);
     }
     if (state.onlyWrongMode && state.wrongIds.size > 0) {
@@ -230,7 +333,8 @@
   function resetTimer() {
     stopTimer();
     const exam = getActiveExam();
-    state.timerSeconds = state.timedUebungMode ? 15 * 60 : (exam.timeMinutes || 45) * 60;
+    const timedSec = exam.isEgovTestat ? 60 * 60 : 15 * 60;
+    state.timerSeconds = state.timedUebungMode ? timedSec : (exam.timeMinutes || 45) * 60;
     render(state.rootId);
   }
 
@@ -238,9 +342,10 @@
     state.timedUebungMode = !state.timedUebungMode;
     stopTimer();
     if (state.timedUebungMode) {
+      const exam = getActiveExam();
       state.evaluated = false;
       state.results = {};
-      state.timerSeconds = 15 * 60;
+      state.timerSeconds = exam.isEgovTestat ? 60 * 60 : 15 * 60;
       render(state.rootId);
       toggleTimer();
     } else {
@@ -326,8 +431,9 @@
     }
 
     // Default: text
+    const isOpenCheck = q.points === 0;
     const userStr = normText(ans);
-    if (!userStr) return { passed: false, earned: 0, max };
+    if (!userStr) return { passed: false, earned: 0, max: isOpenCheck ? 0 : max, isOpenCheck };
     const keywords = Array.isArray(q.acceptedKeywords) ? q.acceptedKeywords : (Array.isArray(q.keywords) ? q.keywords : []);
     const sol = normText(q.sampleAnswer || q.solution || q.answer || '');
     let passed = false;
@@ -336,11 +442,15 @@
     } else if (sol) {
       passed = userStr === sol || sol.includes(userStr);
     }
+    if (isOpenCheck) {
+      return { passed, earned: 0, max: 0, isOpenCheck: true };
+    }
     return { passed, earned: passed ? max : 0, max };
   }
 
   function evaluateAll() {
     stopTimer();
+    const exam = getActiveExam();
     const tasks = getActiveTasks();
     const results = {};
     const wrongIds = new Set();
@@ -353,7 +463,7 @@
       if (typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {
         try {
           ProfileEngine.recordEvent('solve', {
-            subjectId: 'gdi',
+            subjectId: exam.subjectId || 'gdi',
             kind: q.qType || 'text',
             passed: res.passed,
           });
@@ -375,6 +485,7 @@
       state.answers = {};
       state.wrongIds = new Set();
       state.flaggedIds = new Set();
+      state.randomMixCache = null;
     } else {
       state.wrongIds.forEach(id => { delete state.answers[id]; });
     }
@@ -512,7 +623,20 @@
     const sheetBg = isPaper ? 'bg-[#f8fafc] text-slate-900 border-slate-300' : 'bg-ide-panel text-ide-text border-ide-border';
     const rowBg = isPaper ? 'bg-white border-slate-200' : 'bg-ide-bg/70 border-ide-border';
 
-    const allCategories = Array.from(new Set(getAllGdiQuestions().map(q => q.category || q.topic || 'Sonstiges'))).sort();
+    const catSource = exam.id === 'egov-all-filterable' ? getAllEgovQuestions() : getAllGdiQuestions();
+    const allCategories = Array.from(new Set(catSource.map(q => q.category || q.topic || 'Sonstiges'))).sort();
+
+    const groupedCatalog = [];
+    const groupMap = new Map();
+    catalog.forEach(c => {
+      const grp = c.group || 'Weitere';
+      if (!groupMap.has(grp)) {
+        const arr = [];
+        groupMap.set(grp, arr);
+        groupedCatalog.push({ group: grp, items: arr });
+      }
+      groupMap.get(grp).push(c);
+    });
 
     root.innerHTML = `
       <div class="rounded-xl overflow-hidden border ${sheetBg} shadow-sm">
@@ -522,7 +646,7 @@
             <span class="px-2 py-0.5 rounded bg-white/15 text-xs font-bold tracking-wider uppercase">EvaExam</span>
             <select aria-label="EvaExam auswählen" onchange="EvaExamPage.selectExam(this.value)"
               class="bg-white/10 border border-white/25 text-white text-xs sm:text-sm rounded-lg px-2.5 py-1.5 max-w-md focus:outline-none">
-              ${catalog.map(c => `<option value="${esc(c.id)}" class="text-slate-900" ${c.id === exam.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
+              ${groupedCatalog.map(g => `<optgroup label="${esc(g.group)}" class="text-slate-900 font-bold">${g.items.map(c => `<option value="${esc(c.id)}" class="text-slate-900 font-normal" ${c.id === exam.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</optgroup>`).join('')}
             </select>
           </div>
 
@@ -535,7 +659,9 @@
             </div>
             <button type="button" onclick="EvaExamPage.startTimedUebung()"
               class="px-2.5 py-1 rounded-lg font-medium ${state.timedUebungMode ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-white/15 hover:bg-white/25'}">
-              ${state.timedUebungMode ? '⏱ 15-Min Übung aktiv' : '⏱ 15-Min Übung'}
+              ${exam.isEgovTestat
+                ? (state.timedUebungMode ? '⏱ 60-Min Testat aktiv' : '⏱ 60-Min Testat')
+                : (state.timedUebungMode ? '⏱ 15-Min Übung aktiv' : '⏱ 15-Min Übung')}
             </button>
             <button type="button" onclick="EvaExamPage.togglePaperMode()"
               class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-medium">
@@ -544,7 +670,7 @@
           </div>
         </div>
 
-        ${exam.id === 'all-filterable' ? `
+        ${(exam.id === 'all-filterable' || exam.id === 'egov-all-filterable') ? `
           <div class="px-4 py-2.5 border-b ${isPaper ? 'bg-slate-100 border-slate-300' : 'bg-ide-elevated border-ide-border'} flex items-center gap-2 text-xs">
             <span class="font-semibold">Kategorie-Filter:</span>
             <select onchange="EvaExamPage.setCategory(this.value)" class="px-2 py-1 rounded border ${isPaper ? 'bg-white border-slate-300 text-slate-900' : 'bg-ide-bg border-ide-border text-ide-text'}">
@@ -619,7 +745,7 @@
                           <div class="font-bold ${res.passed ? 'text-emerald-600' : 'text-rose-600'}">
                             ${res.passed ? '✓ Richtig' : '✗ Nicht vollständig richtig'} (${res.earned} / ${res.max} Pkt)
                           </div>
-                          ${q.solution ? `<div><span class="font-semibold">Lösung:</span> ${esc(q.solution)}</div>` : ''}
+                          ${(q.solution || q.sampleAnswer) ? `<div><span class="font-semibold">${q.points === 0 ? 'Musterlösung:' : 'Lösung:'}</span> ${esc(q.solution || q.sampleAnswer)}</div>` : ''}
                           ${q.explanation ? `<div class="opacity-85"><span class="font-semibold">Erklärung:</span> ${esc(q.explanation)}</div>` : ''}
                         </div>
                       ` : ''}
@@ -635,8 +761,11 @@
           ${state.evaluated ? `
             <div class="flex flex-wrap items-center gap-4 text-sm">
               <span class="font-bold">Ergebnis: ${Math.round(earnedSum * 10) / 10} / ${maxSum} Punkte (${pct}%)</span>
-              <span class="px-2.5 py-0.5 rounded bg-[#0e5c5f] text-white text-xs font-semibold">HSRW Sonderpunkte: ${sonderpunkte}</span>
-              <span class="text-xs opacity-75">(≥40%: 0,5 Pkt · ≥80%: 1,0 Pkt)</span>
+              ${exam.subjectId === 'egov'
+                ? `<span class="px-2.5 py-0.5 rounded ${pct >= 50 ? 'bg-emerald-600' : 'bg-rose-600'} text-white text-xs font-semibold">${pct >= 50 ? 'BESTANDEN (BE)' : 'NICHT BESTANDEN (NB)'}</span>
+                   <span class="text-xs opacity-75">(Bestanden ab 50/100 Pkt. · unbenotet, beliebig oft wiederholbar)</span>`
+                : `<span class="px-2.5 py-0.5 rounded bg-[#0e5c5f] text-white text-xs font-semibold">HSRW Sonderpunkte: ${sonderpunkte}</span>
+                   <span class="text-xs opacity-75">(≥40%: 0,5 Pkt · ≥80%: 1,0 Pkt)</span>`}
             </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="EvaExamPage.restart(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${isPaper ? 'bg-white border-slate-300 hover:bg-slate-50' : 'bg-ide-bg border-ide-border hover:bg-ide-panel'}">Neu starten</button>
@@ -658,12 +787,24 @@
     render,
     selectExam(id) {
       state.selectedExamId = id;
+      state.categoryFilter = 'all';
       state.evaluated = false;
       state.results = {};
       state.onlyWrongMode = false;
       state.wrongIds = new Set();
       state.flaggedIds = new Set();
+      state.randomMixCache = null;
       resetTimer();
+    },
+    openExam(id) {
+      this.selectExam(id || 'egov-testat-original');
+      if (typeof window.switchMainView === 'function') {
+        window.switchMainView('evaexam');
+      }
+      render(state.rootId);
+    },
+    getSelectedExamId() {
+      return state.selectedExamId;
     },
     togglePaperMode() {
       state.paperMode = !state.paperMode;

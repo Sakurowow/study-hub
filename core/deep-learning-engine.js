@@ -1569,6 +1569,9 @@
         '</div>' +
         '<div class="text-xs sm:text-sm font-semibold text-white">' + escHtml(examInfo.format || hub.title) + '</div>' +
         '<div class="text-xs text-ide-yellow">📋 ' + escHtml(simCfg.aidsBanner || examInfo.permittedMaterials || 'Keine Angabe') + '</div>' +
+        (hub.subjectId === 'egov'
+          ? '<div class="pt-1"><button type="button" onclick="if(window.EvaExamPage)EvaExamPage.openExam(\'egov-testat-original\')" class="btn-cta px-4 py-2 text-xs font-bold">Im originalen EvaExam-Bogen öffnen (50 SC + 3 Offene) →</button></div>'
+          : '') +
       '</div>'
     );
 
@@ -2690,8 +2693,11 @@
     return (
       '<div class="sunset-card p-5 space-y-3 border-ide-orange/40">' +
         '<h3 class="font-display text-lg font-bold text-white">' + escHtml((cfg && cfg.title) || 'E-Testat-Simulator') + '</h3>' +
-        '<p class="text-xs sm:text-sm text-ide-muted">Originalsimulation: ' + (c.questionCount || 50) + ' Single-Choice-Fragen in ' + (c.durationMinutes || 60) + ' Minuten · ' + (c.pointsPerQuestion || 2) + ' Punkte pro Frage · Bestanden ab ' + (c.passPoints || 50) + ' Punkten (' + qCount + ' Fragen im Pool).</p>' +
-        '<button type="button" data-dle-action="launch-sim-mode" class="btn-cta px-5 py-2.5 text-xs font-bold">50-SC / 60-Min E-Testat jetzt starten →</button>' +
+        '<p class="text-xs sm:text-sm text-ide-muted">Originalsimulation: ' + (c.questionCount || 50) + ' Single-Choice-Fragen + ' + (c.openQuestionsCount || 3) + ' Offene Fragen in ' + (c.durationMinutes || 60) + ' Minuten (' + escHtml(c.rooms || 'PC Pool 2–4: 02 01 520/530/535') + ') · ' + (c.pointsPerQuestion || 2) + ' Punkte pro SC-Frage · Bestanden ab ' + (c.passPoints || 50) + ' Punkten (' + qCount + ' SC-Fragen im Pool).</p>' +
+        '<div class="flex flex-wrap items-center gap-2">' +
+          '<button type="button" onclick="if(window.EvaExamPage)EvaExamPage.openExam(\'egov-testat-original\')" class="btn-cta px-5 py-2.5 text-xs font-bold">Im EvaExam-Bogen starten (50 SC + 3 Offene) →</button>' +
+          '<button type="button" data-dle-action="launch-sim-mode" class="px-4 py-2.5 rounded-lg border border-ide-border bg-ide-surface hover:bg-ide-elevated text-xs font-semibold text-ide-text">Kompakt-Simulator</button>' +
+        '</div>' +
       '</div>'
     );
   }

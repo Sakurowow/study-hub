@@ -297,6 +297,9 @@ function getSubjectMenuItems(subj) {
     if (subj.id === 'gdi') {
       items.push({ view: 'evaexam', label: 'EvaExam (Alle Tests & Klausuren)' });
     } else {
+      if (subj.id === 'egov') {
+        items.push({ view: 'evaexam', label: 'EvaExam-Testat (50 SC + 3 Offene)' });
+      }
       if (safeSubjList(subj, 'getExamGroups').length > 0) {
         items.push({ view: 'exams', label: subj.navLabels?.exams || 'Kurz-Tests' });
       }
@@ -896,7 +899,12 @@ function switchMainView(view) {
   if (view === 'projects') renderProjectsView();
   if (view === 'pinnwand' && typeof MathePinnwand !== 'undefined') MathePinnwand.render('mathe-pinnwand-root', curSubj ? curSubj.id : 'mathe');
   if (view === 'studio' && typeof MciFigmaStudio !== 'undefined') MciFigmaStudio.render('mci-studio-root');
-  if (view === 'evaexam' && typeof EvaExamPage !== 'undefined') EvaExamPage.render('evaexam-root');
+  if (view === 'evaexam' && typeof EvaExamPage !== 'undefined') {
+    if (curSubj && curSubj.id === 'egov' && typeof EvaExamPage.getSelectedExamId === 'function' && !String(EvaExamPage.getSelectedExamId()).startsWith('egov-')) {
+      EvaExamPage.selectExam('egov-testat-original');
+    }
+    EvaExamPage.render('evaexam-root');
+  }
   if (view === 'community' && typeof SocialHub !== 'undefined' && typeof SocialHub.renderCommunityView === 'function') {
     SocialHub.renderCommunityView();
   }
