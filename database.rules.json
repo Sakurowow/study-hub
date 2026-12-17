@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "profiles": {
+      "$uid": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "hub": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

@@ -313,6 +313,46 @@
     if (source.learnHub && typeof source.learnHub === 'object') {
       out.learnHub = Object.assign({}, source.learnHub, target.learnHub || {});
     }
+    if ((target.stats && typeof target.stats === 'object') || (source.stats && typeof source.stats === 'object')) {
+      var tStats = (target.stats && typeof target.stats === 'object') ? target.stats : {};
+      var sStats = (source.stats && typeof source.stats === 'object') ? source.stats : {};
+      var mergedStats = Object.assign({}, sStats, tStats);
+      var numKeys = [
+        'totalStudySeconds', 'javaCharsTyped', 'semicolonsTyped', 'codeRuns',
+        'mcCorrect', 'mcWrong', 'textChecked', 'javaPassed'
+      ];
+      for (var i = 0; i < numKeys.length; i++) {
+        var nk = numKeys[i];
+        mergedStats[nk] = Math.max(Number(tStats[nk]) || 0, Number(sStats[nk]) || 0);
+      }
+      var arrKeys = ['activeDays', 'lecturesOpened'];
+      for (var j = 0; j < arrKeys.length; j++) {
+        var ak = arrKeys[j];
+        var combined = [];
+        var seen = Object.create(null);
+        var a1 = Array.isArray(tStats[ak]) ? tStats[ak] : [];
+        var a2 = Array.isArray(sStats[ak]) ? sStats[ak] : [];
+        for (var x = 0; x < a1.length; x++) {
+          var v1 = a1[x];
+          if (!seen[v1]) { seen[v1] = true; combined.push(v1); }
+        }
+        for (var y = 0; y < a2.length; y++) {
+          var v2 = a2[y];
+          if (!seen[v2]) { seen[v2] = true; combined.push(v2); }
+        }
+        mergedStats[ak] = combined;
+      }
+      var tHours = (tStats.solvedByHour && typeof tStats.solvedByHour === 'object') ? tStats.solvedByHour : {};
+      var sHours = (sStats.solvedByHour && typeof sStats.solvedByHour === 'object') ? sStats.solvedByHour : {};
+      var mergedHours = Object.assign({}, sHours, tHours);
+      var hourKeys = Object.keys(mergedHours);
+      for (var h = 0; h < hourKeys.length; h++) {
+        var hk = hourKeys[h];
+        mergedHours[hk] = Math.max(Number(tHours[hk]) || 0, Number(sHours[hk]) || 0);
+      }
+      mergedStats.solvedByHour = mergedHours;
+      out.stats = mergedStats;
+    }
     return out;
   }
 
