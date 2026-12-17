@@ -651,7 +651,7 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="px-2.5 py-1 rounded bg-white/15 font-mono">${answeredCount} / ${totalCount} beantwortet</span>
+            <span id="eva-answered-counter" class="px-2.5 py-1 rounded bg-white/15 font-mono">${answeredCount} / ${totalCount} beantwortet</span>
             <div class="flex items-center gap-1 bg-white/10 rounded-lg px-2 py-1">
               <span id="eva-timer-display" class="font-mono font-bold ${state.timedUebungMode && state.timerSeconds <= 120 ? 'text-rose-300' : ''}">${formatTimer(state.timerSeconds)}</span>
               <button type="button" onclick="EvaExamPage.toggleTimer()" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25">${state.timerRunning ? 'Pause' : 'Start'}</button>
@@ -696,7 +696,7 @@
               } else if (answered) {
                 pillCls = 'bg-[#0e5c5f] border-[#0e5c5f] text-white';
               }
-              return `<button type="button" onclick="EvaExamPage.jumpToQuestion('${esc(q.id)}')" class="px-2 py-0.5 rounded border font-mono text-[11px] transition ${pillCls}" title="${flagged ? 'Zur Überprüfung markiert' : (answered ? 'Beantwortet' : 'Offen')}">${numLabel}${flagged ? ' ⚑' : ''}</button>`;
+              return `<button id="eva-nav-${esc(q.id)}" type="button" onclick="EvaExamPage.jumpToQuestion('${esc(q.id)}')" class="px-2 py-0.5 rounded border font-mono text-[11px] transition ${pillCls}" title="${flagged ? 'Zur Überprüfung markiert' : (answered ? 'Beantwortet' : 'Offen')}">${numLabel}${flagged ? ' ⚑' : ''}</button>`;
             }).join('')).join('')}
           </div>
         ` : ''}
@@ -783,6 +783,25 @@
     `;
   }
 
+  function syncLiveProgress(qId) {
+    const tasks = getActiveTasks();
+    const counterEl = document.getElementById('eva-answered-counter');
+    if (counterEl) {
+      const answeredCount = tasks.filter(isAnswered).length;
+      counterEl.textContent = `${answeredCount} / ${tasks.length} beantwortet`;
+    }
+    if (qId && !state.evaluated && !state.flaggedIds.has(qId)) {
+      const q = tasks.find(t => t.id === qId);
+      const pill = document.getElementById(`eva-nav-${qId}`);
+      if (q && pill) {
+        const answered = isAnswered(q);
+        const isPaper = state.paperMode;
+        pill.className = `px-2 py-0.5 rounded border font-mono text-[11px] transition ${answered ? 'bg-[#0e5c5f] border-[#0e5c5f] text-white' : (isPaper ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100' : 'bg-ide-panel border-ide-border text-ide-text hover:bg-ide-elevated')}`;
+        pill.title = answered ? 'Beantwortet' : 'Offen';
+      }
+    }
+  }
+
   window.EvaExamPage = {
     render,
     selectExam(id) {
@@ -816,6 +835,7 @@
     },
     setAnswer(qId, val) {
       state.answers[qId] = val;
+      syncLiveProgress(qId);
     },
     toggleCheckbox(qId, idx, checked) {
       const cur = Array.isArray(state.answers[qId]) ? [...state.answers[qId]] : [];
@@ -825,12 +845,14 @@
         if (pos >= 0) cur.splice(pos, 1);
       }
       state.answers[qId] = cur;
+      syncLiveProgress(qId);
     },
     setMapAnswer(qId, idx, val) {
       if (!state.answers[qId] || typeof state.answers[qId] !== 'object') {
         state.answers[qId] = {};
       }
       state.answers[qId][idx] = val;
+      syncLiveProgress(qId);
     },
     toggleTimer,
     resetTimer,

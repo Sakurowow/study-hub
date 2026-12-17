@@ -900,8 +900,11 @@ function switchMainView(view) {
   if (view === 'pinnwand' && typeof MathePinnwand !== 'undefined') MathePinnwand.render('mathe-pinnwand-root', curSubj ? curSubj.id : 'mathe');
   if (view === 'studio' && typeof MciFigmaStudio !== 'undefined') MciFigmaStudio.render('mci-studio-root');
   if (view === 'evaexam' && typeof EvaExamPage !== 'undefined') {
-    if (curSubj && curSubj.id === 'egov' && typeof EvaExamPage.getSelectedExamId === 'function' && !String(EvaExamPage.getSelectedExamId()).startsWith('egov-')) {
+    const selectedId = typeof EvaExamPage.getSelectedExamId === 'function' ? String(EvaExamPage.getSelectedExamId()) : '';
+    if (curSubj && curSubj.id === 'egov' && !selectedId.startsWith('egov-')) {
       EvaExamPage.selectExam('egov-testat-original');
+    } else if (curSubj && curSubj.id === 'gdi' && selectedId.startsWith('egov-')) {
+      EvaExamPage.selectExam('original-ws26');
     }
     EvaExamPage.render('evaexam-root');
   }

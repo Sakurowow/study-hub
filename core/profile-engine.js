@@ -1578,7 +1578,7 @@
             '<span>Profil aus Verzeichnis wählen</span>' +
             (cloudLoading ? '<span class="text-ide-cyan">Lade Directory…</span>' : '<span>' + entries.length + ' gefunden</span>') +
           '</div>' +
-          '<div class="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1">' +
             entries.map(function (entry) {
               return (
                 '<button type="button" data-ag-pick="' + escHtml(entry.userKey) + '" ' +
@@ -1603,8 +1603,8 @@
       '<div class="space-y-4">' +
         directoryHtml +
         '<form id="ag-login-form" class="space-y-2.5 pt-2 border-t border-ide-border">' +
-          '<div class="text-[11px] font-semibold text-ide-muted uppercase tracking-wider">Direkt-Login (Name oder Matrikelnummer)</div>' +
-          '<input id="ag-login-ident" type="text" required placeholder="Name oder Matrikelnummer" class="w-full px-3 py-2 text-sm" />' +
+          '<div class="text-[11px] font-semibold text-ide-muted uppercase tracking-wider">Direkt-Login</div>' +
+          '<input id="ag-login-ident" type="text" required placeholder="Name / Matrikelnummer" class="w-full px-3 py-2 text-sm" />' +
           '<div class="flex gap-2 modal-input-row">' +
             '<input id="ag-login-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" required placeholder="PIN" class="flex-1 px-3 py-2 text-sm font-mono tracking-widest" />' +
             '<button type="submit" class="px-4 py-2 text-xs font-extrabold shrink-0">Einloggen</button>' +
