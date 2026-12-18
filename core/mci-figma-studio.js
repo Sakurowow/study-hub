@@ -7,6 +7,12 @@
    ========================================================================= */
 (function () {
   const STORAGE_KEY = 'studyhub_mci_studio_v1';
+  const FIREBASE_BASE = 'https://study-hub-e29a5-default-rtdb.europe-west1.firebasedatabase.app/hub/studios';
+  const COLLAB_COLORS = ['#22d3ee', '#f472b6', '#a78bfa', '#34d399', '#fbbf24', '#fb7185', '#38bdf8'];
+  const PRESENCE_INTERVAL_MS = 15000;
+  const PRESENCE_TTL_MS = 45000;
+  const PUSH_DEBOUNCE_MS = 250;
+  const POLL_FALLBACK_MS = 2500;
 
   const DEVICES = {
     iphone: { label: 'iPhone', w: 390, h: 844 },
@@ -24,6 +30,20 @@
   let showFlows = false;
   let clipboardEl = null;
   let hostContainerId = null;
+  let figcraftFullscreen = false;
+
+  // Real-Time Collaboration state
+  const myClientId = `cli-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const myColor = COLLAB_COLORS[Math.floor(Math.random() * COLLAB_COLORS.length)];
+  let currentRoom = null;
+  let collabStatus = 'idle'; // 'idle' | 'connecting' | 'live' | 'polling' | 'error'
+  let onlineUsers = [];
+  let lastRemoteTs = 0;
+  let pendingRemoteState = null;
+  let pushTimer = null;
+  let eventSource = null;
+  let pollTimer = null;
+  let presenceTimer = null;
 
   const MAX_HISTORY = 30;
   let undoStack = [];
@@ -95,11 +115,462 @@
 
   let project = loadProject();
 
-  function saveProject() {
+  function saveProject(opts = {}) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
     } catch (_) {}
+    if (!opts.skipRemote && currentRoom) {
+      scheduleRemotePush();
+    }
   }
+
+  /* ================= REAL-TIME COLLABORATION (FIREBASE RTDB) ================= */
+  function getUserName() {
+    try {
+      const pe = typeof ProfileEngine !== 'undefined' ? ProfileEngine : window.ProfileEngine;
+      const name = pe?.getActiveProfile?.()?.name;
+      if (name && String(name).trim()) return String(name).trim();
+    } catch (_) {}
+    return 'Gast';
+  }
+
+  function sanitizeRoomCode(code) {
+    return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+  }
+
+  function generateRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let suffix = '';
+    for (let i = 0; i < 4; i++) {
+      suffix += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return `MCI-${suffix}`;
+  }
+
+  function roomUrl(room, path) {
+    return `${FIREBASE_BASE}/${encodeURIComponent(room)}/${path}`;
+  }
+
+  function toArray(val) {
+    if (Array.isArray(val)) return val.filter(Boolean);
+    if (val && typeof val === 'object') {
+      return Object.keys(val)
+        .sort((a, b) => Number(a) - Number(b))
+        .map(k => val[k])
+        .filter(Boolean);
+    }
+    return [];
+  }
+
+  function normalizeProject(raw, preserveActiveIdx = false) {
+    if (!raw || typeof raw !== 'object') return null;
+    const rawScreens = toArray(raw.screens);
+    if (!rawScreens.length) return null;
+    const screens = rawScreens.map((s, idx) => ({
+      id: s.id || uid('scr'),
+      name: s.name || `Screen ${idx + 1}`,
+      elements: toArray(s.elements).map(el => defaultElementProps(el))
+    }));
+    const desiredIdx = preserveActiveIdx ? project.activeScreenIdx : (Number(raw.activeScreenIdx) || 0);
+    return {
+      device: DEVICES[raw.device] ? raw.device : 'iphone',
+      activeScreenIdx: Math.min(Math.max(0, desiredIdx), screens.length - 1),
+      screens
+    };
+  }
+
+  function scheduleRemotePush() {
+    if (!currentRoom) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => {
+      pushTimer = null;
+      pushRoomState();
+    }, PUSH_DEBOUNCE_MS);
+  }
+
+  async function pushRoomState(roomOverride = null) {
+    const room = roomOverride || currentRoom;
+    if (!room) return;
+    const now = Date.now();
+    lastRemoteTs = Math.max(lastRemoteTs, now);
+    const payload = {
+      project,
+      updatedBy: getUserName(),
+      clientId: myClientId,
+      updatedAt: now
+    };
+    try {
+      await fetch(roomUrl(room, 'state.json'), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch (_) {
+      // Keep local work intact if temporarily offline
+    }
+  }
+
+  function applyRemoteState(data, preserveActiveIdx = true) {
+    if (!data || typeof data !== 'object') return false;
+    if (data.clientId === myClientId) return false;
+    const ts = Number(data.updatedAt) || 0;
+    if (ts && ts <= lastRemoteTs) return false;
+    if (dragState) {
+      pendingRemoteState = data;
+      return false;
+    }
+    const normalized = normalizeProject(data.project, preserveActiveIdx);
+    if (!normalized) return false;
+    if (ts) lastRemoteTs = ts;
+    project = normalized;
+    if (selectedId && !findElement(selectedId)) {
+      selectedId = null;
+    }
+    saveProject({ skipRemote: true });
+    renderStudio();
+    return true;
+  }
+
+  async function fetchRoomState(room, preserveActiveIdx = true) {
+    if (!room || room !== currentRoom) return null;
+    try {
+      const res = await fetch(roomUrl(room, 'state.json'), { cache: 'no-store' });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (room !== currentRoom) return null;
+      if (data && typeof data === 'object') {
+        applyRemoteState(data, preserveActiveIdx);
+        return data;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function stopSyncConnections() {
+    if (pushTimer) {
+      clearTimeout(pushTimer);
+      pushTimer = null;
+    }
+    if (eventSource) {
+      try { eventSource.close(); } catch (_) {}
+      eventSource = null;
+    }
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    if (presenceTimer) {
+      clearInterval(presenceTimer);
+      presenceTimer = null;
+    }
+  }
+
+  function startPollingFallback(room) {
+    if (!room || room !== currentRoom) return;
+    if (eventSource) {
+      try { eventSource.close(); } catch (_) {}
+      eventSource = null;
+    }
+    if (pollTimer) clearInterval(pollTimer);
+    collabStatus = 'polling';
+    updateCollabBarDom();
+    pollTimer = setInterval(() => {
+      if (currentRoom !== room) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+        return;
+      }
+      fetchRoomState(room, true);
+    }, POLL_FALLBACK_MS);
+  }
+
+  function startRoomSubscription(room) {
+    if (!room || room !== currentRoom) return;
+    if (eventSource) {
+      try { eventSource.close(); } catch (_) {}
+      eventSource = null;
+    }
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+
+    if (typeof EventSource === 'undefined') {
+      startPollingFallback(room);
+      return;
+    }
+
+    collabStatus = 'connecting';
+    updateCollabBarDom();
+
+    try {
+      const es = new EventSource(roomUrl(room, 'state.json'));
+      eventSource = es;
+
+      es.addEventListener('open', () => {
+        if (eventSource !== es || currentRoom !== room) return;
+        collabStatus = 'live';
+        updateCollabBarDom();
+      });
+
+      es.addEventListener('put', (e) => {
+        if (eventSource !== es || currentRoom !== room) return;
+        if (collabStatus !== 'live') {
+          collabStatus = 'live';
+          updateCollabBarDom();
+        }
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg && msg.path === '/' && msg.data) {
+            applyRemoteState(msg.data, true);
+          } else if (msg && msg.path && msg.path !== '/') {
+            fetchRoomState(room, true);
+          }
+        } catch (_) {}
+      });
+
+      es.addEventListener('patch', () => {
+        if (eventSource !== es || currentRoom !== room) return;
+        fetchRoomState(room, true);
+      });
+
+      es.addEventListener('cancel', () => {
+        if (eventSource !== es || currentRoom !== room) return;
+        startPollingFallback(room);
+      });
+
+      es.addEventListener('auth_revoked', () => {
+        if (eventSource !== es || currentRoom !== room) return;
+        startPollingFallback(room);
+      });
+
+      es.onerror = () => {
+        if (eventSource !== es || currentRoom !== room) return;
+        startPollingFallback(room);
+      };
+    } catch (_) {
+      startPollingFallback(room);
+    }
+  }
+
+  async function sendPresence(room) {
+    if (!room || room !== currentRoom) return;
+    try {
+      await fetch(roomUrl(room, `presence/${encodeURIComponent(myClientId)}.json`), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: getUserName(),
+          color: myColor,
+          ts: Date.now()
+        })
+      });
+    } catch (_) {}
+  }
+
+  async function fetchPresence(room) {
+    if (!room || room !== currentRoom) return;
+    try {
+      const res = await fetch(roomUrl(room, 'presence.json'), { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (room !== currentRoom) return;
+      const now = Date.now();
+      const users = [];
+      if (data && typeof data === 'object') {
+        Object.entries(data).forEach(([id, entry]) => {
+          if (!entry || typeof entry !== 'object') return;
+          const ts = Number(entry.ts) || 0;
+          if (now - ts < PRESENCE_TTL_MS) {
+            users.push({
+              id,
+              name: String(entry.name || 'Gast'),
+              color: entry.color || '#22d3ee',
+              ts,
+              isSelf: id === myClientId
+            });
+          }
+        });
+      }
+      if (!users.some(u => u.id === myClientId)) {
+        users.unshift({ id: myClientId, name: getUserName(), color: myColor, ts: now, isSelf: true });
+      }
+      onlineUsers = users;
+      updateCollabBarDom();
+    } catch (_) {}
+  }
+
+  function removePresence(room, useKeepalive = false) {
+    if (!room) return;
+    try {
+      fetch(roomUrl(room, `presence/${encodeURIComponent(myClientId)}.json`), {
+        method: 'DELETE',
+        keepalive: useKeepalive
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  function startPresence(room) {
+    if (presenceTimer) {
+      clearInterval(presenceTimer);
+      presenceTimer = null;
+    }
+    const tick = () => {
+      if (currentRoom !== room) return;
+      sendPresence(room).then(() => fetchPresence(room));
+    };
+    tick();
+    presenceTimer = setInterval(tick, PRESENCE_INTERVAL_MS);
+  }
+
+  function buildShareUrl(code) {
+    const base = `${location.origin}${location.pathname}`;
+    return `${base}?view=studio&subject=mci&room=${encodeURIComponent(code)}`;
+  }
+
+  function copyShareLink() {
+    if (!currentRoom) return;
+    const url = buildShareUrl(currentRoom);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        toast(`Raum-Link kopiert (${currentRoom})`, 'success');
+      }).catch(() => fallbackCopyText(url));
+    } else {
+      fallbackCopyText(url);
+    }
+  }
+
+  function fallbackCopyText(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast(`Raum-Link kopiert (${currentRoom})`, 'success');
+    } catch (_) {
+      toast(`Link: ${text}`);
+    }
+  }
+
+  async function createRoom() {
+    if (currentRoom) leaveRoom({ silent: true });
+    const code = generateRoomCode();
+    currentRoom = code;
+    lastRemoteTs = 0;
+    pendingRemoteState = null;
+    collabStatus = 'connecting';
+    onlineUsers = [{ id: myClientId, name: getUserName(), color: myColor, ts: Date.now(), isSelf: true }];
+    activeTab = 'offline';
+    renderStudio();
+    await pushRoomState(code);
+    if (currentRoom !== code) return null;
+    startRoomSubscription(code);
+    startPresence(code);
+    toast(`Live-Raum erstellt: ${code}`, 'success');
+    return code;
+  }
+
+  async function joinRoom(roomCode) {
+    const code = sanitizeRoomCode(roomCode);
+    if (!code) {
+      toast('Bitte einen gültigen Raum-Code eingeben.', 'warning');
+      return false;
+    }
+    if (currentRoom === code) {
+      if (activeTab !== 'offline') {
+        activeTab = 'offline';
+        renderStudio();
+      }
+      return true;
+    }
+    if (currentRoom) leaveRoom({ silent: true });
+
+    currentRoom = code;
+    lastRemoteTs = 0;
+    pendingRemoteState = null;
+    collabStatus = 'connecting';
+    onlineUsers = [{ id: myClientId, name: getUserName(), color: myColor, ts: Date.now(), isSelf: true }];
+    activeTab = 'offline';
+    renderStudio();
+
+    const existing = await fetchRoomState(code, false);
+    if (currentRoom !== code) return false;
+    if (!existing) {
+      await pushRoomState(code);
+    }
+    if (currentRoom !== code) return false;
+    startRoomSubscription(code);
+    startPresence(code);
+    toast(`Live-Raum beigetreten: ${code}`, 'success');
+    return true;
+  }
+
+  function leaveRoom(opts = {}) {
+    if (!currentRoom) return;
+    const oldRoom = currentRoom;
+    stopSyncConnections();
+    removePresence(oldRoom, false);
+    currentRoom = null;
+    collabStatus = 'idle';
+    onlineUsers = [];
+    pendingRemoteState = null;
+    lastRemoteTs = 0;
+    if (!opts.silent) {
+      renderStudio();
+      toast(`Live-Raum ${oldRoom} verlassen (lokales Projekt behalten).`);
+    }
+  }
+
+  function renderPresenceHtml() {
+    const count = Math.max(1, onlineUsers.length);
+    const dot = collabStatus === 'polling' ? '🟡' : '🟢';
+    const visibleUsers = onlineUsers.slice(0, 5);
+    const extra = onlineUsers.length - visibleUsers.length;
+    return `
+      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 shrink-0" title="Status: ${collabStatus}">
+        ${dot} Live · ${count} online
+      </span>
+      <div class="flex items-center gap-1 flex-wrap">
+        ${visibleUsers.map(u => `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-ide-bg border border-ide-border text-ide-text" title="${esc(u.name)}${u.isSelf ? ' (Du)' : ''}">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${esc(u.color || '#22d3ee')};"></span>
+            ${esc(u.name)}${u.isSelf ? ' <span class="text-ide-muted">(Du)</span>' : ''}
+          </span>
+        `).join('')}
+        ${extra > 0 ? `<span class="text-[10px] text-ide-muted">+${extra}</span>` : ''}
+      </div>
+    `;
+  }
+
+  function updateCollabBarDom() {
+    const root = document.getElementById(hostContainerId);
+    if (!root) return;
+    const presenceEl = root.querySelector('#mci-collab-presence');
+    if (presenceEl && currentRoom) {
+      presenceEl.innerHTML = renderPresenceHtml();
+    }
+  }
+
+  window.addEventListener('pagehide', () => {
+    if (currentRoom) removePresence(currentRoom, true);
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    const root = document.getElementById(hostContainerId);
+    const wrap = root && root.querySelector('#mci-figcraft-wrap');
+    const isFs = Boolean(document.fullscreenElement && wrap && document.fullscreenElement === wrap);
+    if (figcraftFullscreen !== isFs) {
+      figcraftFullscreen = isFs;
+      const btn = root && root.querySelector('#mci-figcraft-fullscreen');
+      if (btn) btn.textContent = figcraftFullscreen ? '✕ Vollbild beenden' : '⛶ Vollbild';
+    }
+  });
 
   function pushHistory() {
     undoStack.push(JSON.stringify(project));
@@ -621,9 +1092,9 @@
 
     root.innerHTML = `
       <div class="rounded-2xl border overflow-hidden flex flex-col" style="background: var(--bg-surface, #0f172a); border-color: var(--border, rgba(148,163,184,0.2)); min-height: 760px;">
-        <!-- Top Mode Tabs -->
+        <!-- Top Mode Tabs & Live-Raum / Teilen Bar -->
         <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border, rgba(148,163,184,0.2));">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <button type="button" data-mci-tab="figcraft" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${activeTab === 'figcraft' ? 'bg-ide-cyan/20 text-ide-cyan border-ide-cyan/60' : 'bg-ide-bg text-ide-muted border-ide-border hover:text-white'}">
               🎨 FigCraft Live (figcraft.net)
             </button>
@@ -631,23 +1102,51 @@
               📐 Offline MCI Wireframe &amp; Prototyp-Studio
             </button>
           </div>
-          <span class="text-[11px] text-ide-muted">MCI &amp; Usability · Interaktiver Design-Workspace</span>
+          <!-- Live-Raum / Teilen Bar -->
+          <div id="mci-collab-bar" class="flex items-center gap-2 flex-wrap">
+            ${currentRoom ? `
+              <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-ide-cyan/15 text-ide-cyan border border-ide-cyan/50" title="Aktiver Live-Raum">
+                Raum: ${esc(currentRoom)}
+              </span>
+              <button type="button" id="mci-collab-copy" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-ide-border bg-ide-bg text-ide-text hover:text-white hover:border-ide-cyan/50 transition">
+                📋 Link kopieren
+              </button>
+              <div id="mci-collab-presence" class="flex items-center gap-1.5 flex-wrap">
+                ${renderPresenceHtml()}
+              </div>
+              <button type="button" id="mci-collab-leave" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-red-500/40 bg-red-500/10 text-red-300 hover:bg-red-500/20 transition">
+                Raum verlassen
+              </button>
+            ` : `
+              <button type="button" id="mci-collab-create" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-ide-cyan/50 bg-ide-cyan/15 text-ide-cyan hover:bg-ide-cyan/25 transition">
+                🔗 Live-Raum erstellen
+              </button>
+              <div class="flex items-center gap-1">
+                <input id="mci-collab-join-input" type="text" maxlength="24" placeholder="Raum-Code (z.B. MCI-4K9P)" class="px-2.5 py-1 rounded-lg text-xs font-mono uppercase bg-ide-bg border border-ide-border text-ide-text placeholder:text-ide-muted focus:outline-none focus:border-ide-cyan/60 w-44" />
+                <button type="button" id="mci-collab-join-btn" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-ide-border bg-ide-bg text-ide-text hover:text-white hover:border-ide-cyan/50 transition">
+                  Beitreten
+                </button>
+              </div>
+            `}
+          </div>
         </div>
 
         ${activeTab === 'figcraft' ? `
           <!-- TAB 1: FIGCRAFT LIVE -->
-          <div class="flex flex-col flex-1">
+          <div id="mci-figcraft-wrap" class="flex flex-col flex-1 ${figcraftFullscreen ? 'fixed inset-0 z-50 bg-slate-950' : ''}">
             <div class="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 bg-ide-bg/50" style="border-color: var(--border, rgba(148,163,184,0.2));">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">● Upstream Live · storytold/figcraft</span>
+                <button type="button" id="mci-figcraft-reload" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-ide-border bg-ide-bg text-ide-text hover:text-white hover:border-ide-cyan/50 transition">↻ Neu laden</button>
+                <button type="button" id="mci-figcraft-fullscreen" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-ide-border bg-ide-bg text-ide-text hover:text-white hover:border-ide-cyan/50 transition">${figcraftFullscreen ? '✕ Vollbild beenden' : '⛶ Vollbild'}</button>
                 <a href="https://figcraft.net" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-ide-cyan text-slate-950 hover:opacity-90 transition">In neuem Tab öffnen (figcraft.net) ↗</a>
                 <a href="https://github.com/storytold/figcraft/releases" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-ide-border text-ide-text hover:text-white transition">Desktop-App (.exe) &amp; .fig Export (GitHub Releases) ↗</a>
               </div>
             </div>
-            <div class="px-4 py-2 text-xs bg-cyan-500/10 border-b text-cyan-200" style="border-color: var(--border, rgba(148,163,184,0.2));">
-              <strong>Info:</strong> FigCraft unterstützt <code>.figcraft</code> + <code>.fig</code> Import/Export und basiert auf ArtCrafts reinem Rust-WASM-Build. Falls die Einbettung im Browser blockiert ist, nutze den Button <em>„In neuem Tab öffnen“</em> oder wechsle zum <strong>Offline-Studio</strong>.
+            <div class="px-4 py-2 text-xs bg-cyan-500/10 border-b text-cyan-200 flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border, rgba(148,163,184,0.2));">
+              <span><strong>Info:</strong> FigCraft unterstützt <code>.figcraft</code> + <code>.fig</code> Import/Export und basiert auf ArtCrafts reinem Rust-WASM-Build. Falls die Einbettung im Browser blockiert ist (z.B. X-Frame-Options / Tracking-Schutz), öffne <a href="https://figcraft.net" target="_blank" rel="noopener noreferrer" class="underline font-semibold text-ide-cyan">figcraft.net im neuen Tab ↗</a> oder nutze das <strong>Offline MCI Wireframe &amp; Prototyp-Studio</strong> (inkl. Live-Raum Zusammenarbeit).</span>
             </div>
-            <iframe src="https://figcraft.net" title="FigCraft Live" class="w-full flex-1 border-0 bg-slate-950" style="min-height: 620px;" allow="clipboard-read; clipboard-write" allowfullscreen></iframe>
+            <iframe id="mci-figcraft-iframe" src="https://figcraft.net" title="FigCraft Live" class="w-full flex-1 border-0 bg-slate-950" style="min-height: ${figcraftFullscreen ? 'calc(100vh - 96px)' : '620px'};" allow="clipboard-read; clipboard-write; fullscreen" allowfullscreen></iframe>
           </div>
         ` : `
           <!-- TAB 2: OFFLINE STUDIO -->
@@ -873,9 +1372,68 @@
     root.querySelectorAll('[data-mci-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
         activeTab = btn.dataset.mciTab;
+        if (activeTab !== 'figcraft' && figcraftFullscreen) {
+          figcraftFullscreen = false;
+          if (document.fullscreenElement) {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        }
         renderStudio();
       });
     });
+
+    // Live-Raum / Teilen Bar events
+    root.querySelector('#mci-collab-create')?.addEventListener('click', () => {
+      createRoom();
+    });
+    const joinInput = root.querySelector('#mci-collab-join-input');
+    const doJoin = () => {
+      if (!joinInput) return;
+      joinRoom(joinInput.value);
+    };
+    root.querySelector('#mci-collab-join-btn')?.addEventListener('click', doJoin);
+    joinInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        doJoin();
+      }
+    });
+    root.querySelector('#mci-collab-copy')?.addEventListener('click', copyShareLink);
+    root.querySelector('#mci-collab-leave')?.addEventListener('click', () => leaveRoom());
+
+    // Tab 1: FigCraft Live controls
+    if (activeTab === 'figcraft') {
+      root.querySelector('#mci-figcraft-reload')?.addEventListener('click', () => {
+        const iframe = root.querySelector('#mci-figcraft-iframe');
+        if (iframe) {
+          iframe.src = 'https://figcraft.net';
+          toast('FigCraft wird neu geladen…');
+        }
+      });
+      root.querySelector('#mci-figcraft-fullscreen')?.addEventListener('click', () => {
+        const wrap = root.querySelector('#mci-figcraft-wrap');
+        if (!wrap) return;
+        if (document.fullscreenElement === wrap) {
+          document.exitFullscreen?.().catch(() => {
+            figcraftFullscreen = false;
+            renderStudio();
+          });
+        } else if (!figcraftFullscreen && wrap.requestFullscreen) {
+          wrap.requestFullscreen().then(() => {
+            figcraftFullscreen = true;
+            const btn = root.querySelector('#mci-figcraft-fullscreen');
+            if (btn) btn.textContent = '✕ Vollbild beenden';
+          }).catch(() => {
+            figcraftFullscreen = true;
+            renderStudio();
+          });
+        } else {
+          figcraftFullscreen = !figcraftFullscreen;
+          renderStudio();
+        }
+      });
+      return;
+    }
 
     if (activeTab !== 'offline') return;
 
@@ -1166,7 +1724,8 @@
             origX: el.x,
             origY: el.y,
             origW: el.w,
-            origH: el.h
+            origH: el.h,
+            moved: false
           };
           return;
         }
@@ -1195,7 +1754,7 @@
         selectedId = el.id;
         if (!el.locked) {
           pushHistory();
-          dragState = { mode: 'move', el, startX: e.clientX, startY: e.clientY, origX: el.x, origY: el.y };
+          dragState = { mode: 'move', el, startX: e.clientX, startY: e.clientY, origX: el.x, origY: el.y, moved: false };
         }
         renderStudio();
       });
@@ -1207,11 +1766,21 @@
         const el = findElement(selectedId);
         if (!el) return;
         const key = inp.dataset.insp;
+        const selStart = typeof inp.selectionStart === 'number' ? inp.selectionStart : null;
+        const selEnd = typeof inp.selectionEnd === 'number' ? inp.selectionEnd : null;
         el[key] = ['x', 'y', 'w', 'h', 'radius', 'borderWidth', 'fontSize', 'opacity'].includes(key)
           ? Number(inp.value) || 0
           : inp.value;
         saveProject();
         renderStudio();
+        const nextRoot = document.getElementById(hostContainerId);
+        const nextInp = nextRoot && nextRoot.querySelector(`[data-insp="${key}"]`);
+        if (nextInp) {
+          nextInp.focus();
+          if (selStart !== null && typeof nextInp.setSelectionRange === 'function') {
+            try { nextInp.setSelectionRange(selStart, selEnd ?? selStart); } catch (_) {}
+          }
+        }
       });
     });
 
@@ -1252,6 +1821,7 @@
     if (!dragState) return;
     const dx = (e.clientX - dragState.startX) / zoom;
     const dy = (e.clientY - dragState.startY) / zoom;
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) dragState.moved = true;
     const el = dragState.el;
     if (dragState.mode === 'move') {
       el.x = Math.max(0, snap(dragState.origX + dx));
@@ -1290,9 +1860,22 @@
 
   window.addEventListener('mouseup', () => {
     if (dragState) {
+      const didMove = dragState.moved;
       dragState = null;
-      saveProject();
-      renderStudio();
+      if (didMove) {
+        saveProject();
+      } else if (undoStack.length) {
+        undoStack.pop();
+      }
+      if (pendingRemoteState) {
+        const queued = pendingRemoteState;
+        pendingRemoteState = null;
+        if (!applyRemoteState(queued, true)) {
+          renderStudio();
+        }
+      } else {
+        renderStudio();
+      }
     }
   });
 
@@ -1434,6 +2017,9 @@
   window.MciFigmaStudio = {
     render,
     getStudioContext,
-    applyAiActions
+    applyAiActions,
+    createRoom,
+    joinRoom,
+    leaveRoom
   };
 })();

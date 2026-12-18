@@ -587,8 +587,6 @@ function applySubjectLabels() {
   setTxt('projects-hero-sub', subj.hero?.projectsSub || '');
 
   syncSoopPyramidVisibility();
-  const hasPinnwand = subj.id === 'mathe' || subj.id === 'mci' || Boolean(subj.hasPinnwand);
-  document.getElementById('nav-pinnwand')?.classList.toggle('hidden', !hasPinnwand);
   setTxt('sidebar-subject-pill', subj.name || '');
 }
 
@@ -764,7 +762,36 @@ function switchMainView(view) {
     return;
   }
 
-  const curSubj = activeSubject();
+  let curSubj = activeSubject();
+  if (view === 'studio' && (!curSubj || curSubj.id !== 'mci')) {
+    const mciSubj = SubjectRegistry.getById('mci');
+    if (mciSubj) {
+      SubjectRegistry.setActive('mci');
+      state.globalSubjectFilter = 'mci';
+      if (!(state.expandedSubjects instanceof Set)) state.expandedSubjects = new Set();
+      state.expandedSubjects.add('mci');
+      curSubj = activeSubject();
+      renderSubjectSwitcher();
+      applySubjectLabels();
+      updateGlobalBadges();
+    }
+  } else if (view === 'pinnwand') {
+    const curHasPinnwand = Boolean(curSubj && (curSubj.id === 'mathe' || curSubj.id === 'mci' || curSubj.hasPinnwand));
+    if (!curHasPinnwand) {
+      const matheSubj = SubjectRegistry.getById('mathe');
+      if (matheSubj) {
+        SubjectRegistry.setActive('mathe');
+        state.globalSubjectFilter = 'mathe';
+        if (!(state.expandedSubjects instanceof Set)) state.expandedSubjects = new Set();
+        state.expandedSubjects.add('mathe');
+        curSubj = activeSubject();
+        renderSubjectSwitcher();
+        applySubjectLabels();
+        updateGlobalBadges();
+      }
+    }
+  }
+
   if (curSubj) {
     const allowExercises = !curSubj.hideExercises && curSubj.id !== 'mci';
     const hasPinnwand = curSubj.id === 'mathe' || curSubj.id === 'mci' || Boolean(curSubj.hasPinnwand);
@@ -789,7 +816,6 @@ function switchMainView(view) {
         view = 'exercises';
       }
     }
-    if (view === 'pinnwand' && !hasPinnwand) view = 'lectures';
   }
   if (state.mainView === 'workspace' && view !== 'workspace') {
     saveCurrentEditorCode();
@@ -847,7 +873,7 @@ function switchMainView(view) {
   const idleCls = 'w-full px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-2.5 shrink-0 text-ide-muted hover:text-white hover:bg-ide-elevated border border-transparent';
 
   // Top overview buttons in collapsible sidebar
-  ['home', 'learn', 'flashcards', 'calendar', 'stats', 'evaexam', 'community'].forEach(v => {
+  ['home', 'learn', 'flashcards', 'calendar', 'stats', 'evaexam', 'pinnwand', 'studio', 'community'].forEach(v => {
     const btn = document.getElementById(`nav-${v}`);
     if (btn) btn.className = navHighlightView === v ? activeCls : idleCls;
   });
@@ -3528,6 +3554,41 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+let _appBooted = false;
+let _deepLinkConsumed = false;
+
+function handleDeepLinkFromUrl(consume = true) {
+  if (_deepLinkConsumed) return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const view = (params.get('view') || '').trim().toLowerCase();
+    const subject = (params.get('subject') || '').trim().toLowerCase();
+    const room = (params.get('room') || '').trim();
+
+    if (view === 'studio' || (!view && room && room.toUpperCase().startsWith('MCI-'))) {
+      if (consume) _deepLinkConsumed = true;
+      openSubjectView('mci', 'studio');
+      if (room && window.MciFigmaStudio && typeof window.MciFigmaStudio.joinRoom === 'function') {
+        window.MciFigmaStudio.joinRoom(room);
+      }
+      return true;
+    }
+
+    if (view === 'pinnwand') {
+      if (consume) _deepLinkConsumed = true;
+      const targetSubj = (subject && SubjectRegistry.getById(subject)) ? subject : 'mathe';
+      openSubjectView(targetSubj, 'pinnwand');
+      if (room && window.MathePinnwand && typeof window.MathePinnwand.joinRoom === 'function') {
+        window.MathePinnwand.joinRoom(room, targetSubj);
+      }
+      return true;
+    }
+  } catch (e) {
+    console.warn('Deep-link parse error:', e);
+  }
+  return false;
+}
+
 function onProfileActivated(profile) {
   loadStorage();
   if (typeof ThemeEngine !== 'undefined' && ThemeEngine.syncFromProfile) {
@@ -3554,7 +3615,11 @@ function onProfileActivated(profile) {
   }
   updateHeaderNextEvent();
   updateGlobalBadges();
-  switchMainView('home');
+  if (_appBooted) {
+    if (!handleDeepLinkFromUrl(true)) {
+      switchMainView('home');
+    }
+  }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -3589,7 +3654,11 @@ window.addEventListener('DOMContentLoaded', () => {
   switchBottomTab('terminal');
   JavaAutocomplete.init(codeEditorEl, document.getElementById('autocomplete-popup'), document.getElementById('autocomplete-list'));
   if (typeof SmartAssistant !== 'undefined') SmartAssistant.init();
-  switchMainView('home');
+  _appBooted = true;
+  const hasActiveProfile = typeof ProfileEngine === 'undefined' || !ProfileEngine.getActiveProfile || Boolean(ProfileEngine.getActiveProfile());
+  if (!handleDeepLinkFromUrl(hasActiveProfile)) {
+    switchMainView('home');
+  }
 
   setInterval(() => {
     if (!document.hidden && typeof ProfileEngine !== 'undefined' && ProfileEngine.recordEvent) {

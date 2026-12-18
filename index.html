@@ -390,6 +390,18 @@
             </svg>
             <span>EvaExam</span>
           </button>
+          <button id="nav-pinnwand" onclick="switchMainView('pinnwand')" class="nav-btn">
+            <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+            <span class="truncate">Projekt-Pinnwand</span>
+          </button>
+          <button id="nav-studio" onclick="switchMainView('studio')" class="nav-btn">
+            <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/>
+            </svg>
+            <span class="truncate">Design Studio</span>
+          </button>
           <button id="nav-community" onclick="switchMainView('community')" class="nav-btn">
             <svg class="w-[17px] h-[17px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -945,6 +957,16 @@
         <div id="evaexam-root"></div>
       </section>
 
+      <!-- VIEW 7B: PROJEKT-PINNWAND (MATHE / MCI) -->
+      <section id="view-pinnwand" class="hidden space-y-5">
+        <div id="mathe-pinnwand-root"></div>
+      </section>
+
+      <!-- VIEW 7C: DESIGN STUDIO (FIGCRAFT / MCI) -->
+      <section id="view-studio" class="hidden space-y-5">
+        <div id="mci-studio-root"></div>
+      </section>
+
       <!-- VIEW 8: DEEP-LEARNING HUB -->
       <section id="view-learn" class="hidden space-y-5">
         <div id="learn-hub-root"></div>
@@ -1410,7 +1432,7 @@
   <script src="core/profile-engine.js?v=30"></script>
   <script src="core/social-hub.js?v=1"></script>
   <script src="core/calendar-stats.js?v=37"></script>
-  <script src="core/mathe-pinnwand.js?v=39"></script>
+  <script src="core/mathe-pinnwand.js?v=40"></script>
   <script src="core/java-console.js?v=23"></script>
   <script src="core/cheatsheet-enhancer.js?v=17"></script>
   <script src="core/alt-solutions.js?v=17"></script>
@@ -1424,9 +1446,9 @@
   <script src="core/subject-checkers.js?v=37"></script>
   <script src="core/subject-workspaces.js?v=37"></script>
   <script src="core/smart-assistant.js?v=37"></script>
-  <script src="core/mci-figma-studio.js?v=40"></script>
+  <script src="core/mci-figma-studio.js?v=41"></script>
   <script src="core/gemini-bridge.js?v=37"></script>
   <script src="core/evaexam-page.js?v=42"></script>
-  <script src="core/app.js?v=42"></script>
+  <script src="core/app.js?v=43"></script>
 </body>
 </html>

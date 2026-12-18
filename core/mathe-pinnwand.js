@@ -167,6 +167,30 @@
   };
 
   const LINK_COLORS = ['#2de2e6', '#ff4fa0', '#a78bfa', '#38ef7d', '#ffd166', '#ff9e64', '#60a5fa', '#f43f5e'];
+  const FIREBASE_PINNWAND_BASE = 'https://study-hub-e29a5-default-rtdb.europe-west1.firebasedatabase.app/hub/pinnwand';
+  const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const CLIENT_ID = `cli_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  const CLIENT_COLOR = LINK_COLORS[Math.floor(Math.random() * LINK_COLORS.length)];
+  const PRESENCE_TTL_MS = 45000;
+  const PRESENCE_INTERVAL_MS = 15000;
+  const PUSH_DEBOUNCE_MS = 250;
+  const POLL_FALLBACK_MS = 2500;
+
+  const collab = {
+    roomCode: null,
+    subject: null,
+    board: null,
+    peers: [],
+    eventSource: null,
+    sseHealthy: false,
+    pollTimer: null,
+    presenceTimer: null,
+    pushTimer: null,
+    lastAppliedTs: 0,
+    pendingRemotePayload: null,
+    syncStatus: '',
+    joining: false,
+  };
 
   const state = {
     rootId: null,
@@ -344,7 +368,11 @@
     saveData();
   }
 
-  function saveData() {
+  function saveData(shouldSync = true) {
+    if (collab.roomCode && collab.board) {
+      if (shouldSync) scheduleRoomPush();
+      return;
+    }
     try {
       localStorage.setItem(storageKey(), JSON.stringify({
         boards: state.boards,
@@ -356,6 +384,15 @@
   }
 
   function activeBoard() {
+    if (collab.roomCode && collab.board) {
+      const b = collab.board;
+      b.zoom = b.zoom || 1;
+      if (typeof b.panX !== 'number') b.panX = null;
+      if (typeof b.panY !== 'number') b.panY = null;
+      b.cards = b.cards || [];
+      b.links = b.links || [];
+      return b;
+    }
     let b = state.boards.find(x => x.id === state.activeBoardId);
     if (!b && state.boards.length) {
       b = state.boards[0];
@@ -369,6 +406,539 @@
       b.links = b.links || [];
     }
     return b;
+  }
+
+  /* ── Real-Time Collaboration (Firebase RTDB) ─────────────────────────── */
+
+  function getCollabUserName() {
+    try {
+      if (typeof ProfileEngine !== 'undefined' && ProfileEngine.getActiveProfile) {
+        const p = ProfileEngine.getActiveProfile();
+        if (p && p.name) return String(p.name).trim() || 'Gast';
+      }
+    } catch (_) {}
+    return 'Gast';
+  }
+
+  function sanitizeRoomCode(raw) {
+    return String(raw || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
+  }
+
+  function generateRoomCode(subjectId) {
+    const prefix = subjectId === 'mci' ? 'MCI' : 'MAT';
+    let suffix = '';
+    for (let i = 0; i < 4; i++) {
+      suffix += ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)];
+    }
+    return `${prefix}-${suffix}`;
+  }
+
+  function serializeBoardForSync(board) {
+    if (!board) return null;
+    return {
+      id: board.id || uid('board'),
+      title: String(board.title || ''),
+      topic: String(board.topic || ''),
+      cards: (board.cards || []).map(c => ({
+        id: c.id || uid('c'),
+        x: Math.round(Number(c.x) || 0),
+        y: Math.round(Number(c.y) || 0),
+        cat: CATEGORIES[c.cat] ? c.cat : 'note',
+        title: String(c.title ?? ''),
+        text: String(c.text ?? ''),
+        tags: Array.isArray(c.tags) ? c.tags.map(String) : [],
+        url: String(c.url || ''),
+        file: c.file || null,
+        checklist: Array.isArray(c.checklist)
+          ? c.checklist.map(i => ({ text: String(i.text || ''), done: Boolean(i.done) }))
+          : [],
+      })),
+      links: (board.links || []).map(l => ({
+        id: l.id || uid('l'),
+        from: l.from,
+        to: l.to,
+        label: String(l.label || ''),
+        color: l.color || '#2de2e6',
+        dashed: Boolean(l.dashed),
+      })),
+    };
+  }
+
+  function toArray(val) {
+    if (Array.isArray(val)) return val;
+    if (val && typeof val === 'object') return Object.values(val);
+    return [];
+  }
+
+  function normalizeRemoteBoard(raw, prevBoard) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const cards = toArray(src.cards).filter(Boolean).map(c => ({
+      id: c.id || uid('c'),
+      x: typeof c.x === 'number' ? c.x : (Number(c.x) || 0),
+      y: typeof c.y === 'number' ? c.y : (Number(c.y) || 0),
+      cat: CATEGORIES[c.cat] ? c.cat : 'note',
+      title: String(c.title ?? ''),
+      text: String(c.text ?? ''),
+      tags: toArray(c.tags).map(String),
+      url: String(c.url || ''),
+      file: c.file || null,
+      checklist: toArray(c.checklist).filter(Boolean).map(i => ({
+        text: String(i.text || ''),
+        done: Boolean(i.done),
+      })),
+    }));
+    const links = toArray(src.links).filter(Boolean).map(l => ({
+      id: l.id || uid('l'),
+      from: l.from,
+      to: l.to,
+      label: String(l.label || ''),
+      color: l.color || '#2de2e6',
+      dashed: Boolean(l.dashed),
+    })).filter(l => l.from && l.to);
+
+    return {
+      id: src.id || (prevBoard && prevBoard.id) || uid('board'),
+      title: String(src.title || 'Geteiltes Live-Board'),
+      topic: String(src.topic || ''),
+      zoom: prevBoard && typeof prevBoard.zoom === 'number' ? prevBoard.zoom : 1,
+      panX: prevBoard && typeof prevBoard.panX === 'number' ? prevBoard.panX : null,
+      panY: prevBoard && typeof prevBoard.panY === 'number' ? prevBoard.panY : null,
+      viewVersion: prevBoard ? prevBoard.viewVersion : undefined,
+      needsCenter: !prevBoard,
+      cards,
+      links,
+    };
+  }
+
+  function setCollabStatus(text) {
+    collab.syncStatus = text || '';
+    const el = document.getElementById('mp-collab-sync-status');
+    if (el) el.textContent = collab.syncStatus;
+  }
+
+  function getActivePeers() {
+    const now = Date.now();
+    const list = (collab.peers || []).filter(p => p && (now - Number(p.ts || 0) < PRESENCE_TTL_MS));
+    if (!list.some(p => p.clientId === CLIENT_ID)) {
+      list.unshift({ clientId: CLIENT_ID, name: getCollabUserName(), color: CLIENT_COLOR, ts: now });
+    }
+    return list;
+  }
+
+  function renderPresenceHtml() {
+    const peers = getActivePeers();
+    const count = peers.length;
+    const namesTitle = peers.map(p => p.name).join(', ');
+    const chips = peers.slice(0, 5).map(p =>
+      `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ide-bg/90 border border-ide-border text-[11px] text-white" title="${esc(p.name)}"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${esc(p.color || '#2de2e6')}"></span>${esc(p.name)}</span>`
+    ).join('');
+    const extra = peers.length > 5 ? `<span class="text-[11px] text-ide-muted">+${peers.length - 5}</span>` : '';
+    return `
+      <span class="px-2.5 py-1 rounded-xl bg-ide-bg border border-emerald-400/35 text-[11px] font-semibold text-emerald-300" title="${esc(namesTitle)}">
+        🟢 Live · ${count} online
+      </span>
+      ${chips}${extra}
+    `;
+  }
+
+  function updatePresenceDom() {
+    const container = document.getElementById('mp-collab-presence');
+    if (container && collab.roomCode) {
+      container.innerHTML = renderPresenceHtml();
+    }
+  }
+
+  function scheduleRoomPush() {
+    if (!collab.roomCode || !collab.board) return;
+    clearTimeout(collab.pushTimer);
+    setCollabStatus('Synchronisiere...');
+    collab.pushTimer = setTimeout(() => {
+      pushRoomState();
+    }, PUSH_DEBOUNCE_MS);
+  }
+
+  async function pushRoomState() {
+    if (!collab.roomCode || !collab.board) return;
+    const code = collab.roomCode;
+    const now = Date.now();
+    collab.lastAppliedTs = Math.max(collab.lastAppliedTs, now);
+    const payload = {
+      board: serializeBoardForSync(collab.board),
+      subject: state.subjectId || 'mathe',
+      updatedBy: getCollabUserName(),
+      clientId: CLIENT_ID,
+      updatedAt: now,
+    };
+    try {
+      const res = await fetch(`${FIREBASE_PINNWAND_BASE}/${encodeURIComponent(code)}/state.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (collab.roomCode === code) setCollabStatus('Gespeichert ✓');
+    } catch (err) {
+      if (collab.roomCode === code) setCollabStatus('Sync-Fehler');
+    }
+  }
+
+  function applyRemoteStatePayload(payload, draggedCardOverride) {
+    if (!collab.roomCode || !payload || typeof payload !== 'object' || !payload.board) return;
+    if (payload.clientId && payload.clientId === CLIENT_ID) return;
+    const ts = Number(payload.updatedAt) || 0;
+    if (ts && collab.lastAppliedTs && ts <= collab.lastAppliedTs) return;
+
+    if (!draggedCardOverride && (state.dragging || state.linking)) {
+      collab.pendingRemotePayload = payload;
+      return;
+    }
+
+    if (ts) collab.lastAppliedTs = ts;
+    const nextBoard = normalizeRemoteBoard(payload.board, collab.board);
+    if (draggedCardOverride) {
+      const moved = nextBoard.cards.find(c => c.id === draggedCardOverride.id);
+      if (moved) {
+        moved.x = draggedCardOverride.x;
+        moved.y = draggedCardOverride.y;
+      }
+    }
+    collab.board = nextBoard;
+
+    // Update header fields in-place without clobbering active typing or open modals
+    const titleInput = document.getElementById('mp-board-title');
+    if (titleInput && document.activeElement !== titleInput) titleInput.value = nextBoard.title;
+    const topicInput = document.getElementById('mp-board-topic');
+    if (topicInput && document.activeElement !== topicInput) topicInput.value = nextBoard.topic;
+    const countsEl = document.getElementById('mp-board-counts');
+    if (countsEl) countsEl.textContent = `${nextBoard.cards.length} Karten · ${nextBoard.links.length} Verbindungen`;
+
+    if (payload.updatedBy) {
+      setCollabStatus(`Update: ${payload.updatedBy}`);
+    }
+    renderBoardContents();
+  }
+
+  function flushPendingRemoteUpdate(draggedCardOverride) {
+    if (!collab.pendingRemotePayload) return false;
+    const pending = collab.pendingRemotePayload;
+    collab.pendingRemotePayload = null;
+    applyRemoteStatePayload(pending, draggedCardOverride);
+    return true;
+  }
+
+  async function pollRoomStateOnce(code) {
+    if (!collab.roomCode || collab.roomCode !== code) return;
+    try {
+      const res = await fetch(`${FIREBASE_PINNWAND_BASE}/${encodeURIComponent(code)}/state.json`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && collab.roomCode === code) {
+        applyRemoteStatePayload(data);
+      }
+    } catch (_) {}
+  }
+
+  function ensurePollFallback(code) {
+    if (collab.pollTimer) return;
+    collab.pollTimer = setInterval(() => {
+      if (collab.roomCode !== code) return;
+      if (!collab.sseHealthy) {
+        pollRoomStateOnce(code);
+      }
+    }, POLL_FALLBACK_MS);
+  }
+
+  function startRoomSubscription(code) {
+    stopRoomSubscription();
+    const url = `${FIREBASE_PINNWAND_BASE}/${encodeURIComponent(code)}/state.json`;
+    collab.sseHealthy = false;
+
+    if (typeof EventSource !== 'undefined') {
+      try {
+        const es = new EventSource(url);
+        collab.eventSource = es;
+
+        es.onopen = () => {
+          if (collab.roomCode !== code) return;
+          collab.sseHealthy = true;
+        };
+
+        const handleSseMessage = (ev) => {
+          if (collab.roomCode !== code || !ev || !ev.data) return;
+          collab.sseHealthy = true;
+          try {
+            const msg = JSON.parse(ev.data);
+            if (!msg) return;
+            if (msg.path === '/' && msg.data && typeof msg.data === 'object') {
+              applyRemoteStatePayload(msg.data);
+            } else if (msg.path && msg.path !== '/') {
+              // Sub-path patch: fetch clean full state once
+              pollRoomStateOnce(code);
+            }
+          } catch (_) {}
+        };
+
+        es.addEventListener('put', handleSseMessage);
+        es.addEventListener('patch', handleSseMessage);
+
+        es.onerror = () => {
+          if (collab.roomCode !== code) return;
+          collab.sseHealthy = false;
+          ensurePollFallback(code);
+        };
+      } catch (_) {
+        collab.sseHealthy = false;
+      }
+    }
+
+    ensurePollFallback(code);
+  }
+
+  function stopRoomSubscription() {
+    if (collab.eventSource) {
+      try { collab.eventSource.close(); } catch (_) {}
+      collab.eventSource = null;
+    }
+    collab.sseHealthy = false;
+    if (collab.pollTimer) {
+      clearInterval(collab.pollTimer);
+      collab.pollTimer = null;
+    }
+  }
+
+  async function sendPresenceHeartbeat(code) {
+    if (!code || collab.roomCode !== code) return;
+    const entry = {
+      name: getCollabUserName(),
+      color: CLIENT_COLOR,
+      ts: Date.now(),
+    };
+    try {
+      await fetch(`${FIREBASE_PINNWAND_BASE}/${encodeURIComponent(code)}/presence/${encodeURIComponent(CLIENT_ID)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry),
+      });
+    } catch (_) {}
+    await fetchRoomPresence(code);
+  }
+
+  async function fetchRoomPresence(code) {
+    if (!code || collab.roomCode !== code) return;
+    try {
+      const res = await fetch(`${FIREBASE_PINNWAND_BASE}/${encodeURIComponent(code)}/presence.json`);
+      if (!res.ok) return;
+      const raw = await res.json();
+      const now = Date.now();
+      const peers = [];
+      if (raw && typeof raw === 'object') {
+        Object.entries(raw).forEach(([cid, val]) => {
+          if (val && typeof val === 'object' && (now - Number(val.ts || 0) < PRESENCE_TTL_MS)) {
+            peers.push({
+              clientId: cid,
+              name: String(val.name || 'Gast'),
+              color: val.color || '#2de2e6',
+              ts: Number(val.ts) || now,
+            });
+          }
+        });
+      }
+      if (collab.roomCode === code) {
+        collab.peers = peers;
+        updatePresenceDom();
+      }
+    } catch (_) {}
+  }
+
+  function deletePresence(code) {
+    if (!code) return;
+    try {
+      fetch(`${FIREBASE_PINNWAND_BASE}/${encodeURIComponent(code)}/presence/${encodeURIComponent(CLIENT_ID)}.json`, {
+        method: 'DELETE',
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  function startPresence(code) {
+    stopPresence(null);
+    sendPresenceHeartbeat(code);
+    collab.presenceTimer = setInterval(() => {
+      sendPresenceHeartbeat(code);
+    }, PRESENCE_INTERVAL_MS);
+  }
+
+  function stopPresence(codeToDelete) {
+    if (collab.presenceTimer) {
+      clearInterval(collab.presenceTimer);
+      collab.presenceTimer = null;
+    }
+    if (codeToDelete) deletePresence(codeToDelete);
+  }
+
+  async function shareCurrentBoard() {
+    if (collab.joining) return;
+    collab.joining = true;
+    try {
+      if (!state.rootId && document.getElementById('mathe-pinnwand-root')) {
+        state.rootId = 'mathe-pinnwand-root';
+      }
+      if (!state.boards.length || state.loadedKey !== storageKey()) loadData();
+      const current = activeBoard();
+      if (!current) return;
+
+      const code = generateRoomCode(state.subjectId);
+      const snapshot = serializeBoardForSync(current);
+      const now = Date.now();
+      const payload = {
+        board: snapshot,
+        subject: state.subjectId || 'mathe',
+        updatedBy: getCollabUserName(),
+        clientId: CLIENT_ID,
+        updatedAt: now,
+      };
+
+      const res = await fetch(`${FIREBASE_PINNWAND_BASE}/${encodeURIComponent(code)}/state.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      collab.roomCode = code;
+      collab.subject = state.subjectId || 'mathe';
+      collab.board = normalizeRemoteBoard(snapshot, current);
+      collab.lastAppliedTs = now;
+      collab.pendingRemotePayload = null;
+      collab.peers = [{ clientId: CLIENT_ID, name: getCollabUserName(), color: CLIENT_COLOR, ts: now }];
+      collab.syncStatus = 'Live ✓';
+
+      startRoomSubscription(code);
+      startPresence(code);
+      render();
+      toast(`Live-Board erstellt: ${code}`, 'success');
+    } catch (err) {
+      toast('Live-Board konnte nicht erstellt werden. Bitte Verbindung prüfen.', 'error');
+    } finally {
+      collab.joining = false;
+    }
+  }
+
+  async function joinRoom(roomCode, subjectId) {
+    const code = sanitizeRoomCode(roomCode);
+    if (!code) {
+      toast('Bitte einen gültigen Raum-Code eingeben.', 'error');
+      return false;
+    }
+    if (collab.joining) return false;
+    collab.joining = true;
+    try {
+      if (subjectId) state.subjectId = subjectId;
+      if (!state.rootId && document.getElementById('mathe-pinnwand-root')) {
+        state.rootId = 'mathe-pinnwand-root';
+      }
+
+      if (collab.roomCode && collab.roomCode !== code) {
+        leaveRoom({ silent: true, skipRender: true });
+      }
+
+      const res = await fetch(`${FIREBASE_PINNWAND_BASE}/${encodeURIComponent(code)}/state.json`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data || typeof data !== 'object' || !data.board) {
+        toast(`Live-Board "${code}" wurde nicht gefunden.`, 'error');
+        return false;
+      }
+
+      if (!subjectId && data.subject && SUBJECT_CONFIGS[data.subject]) {
+        state.subjectId = data.subject;
+      }
+
+      collab.roomCode = code;
+      collab.subject = state.subjectId || 'mathe';
+      collab.board = normalizeRemoteBoard(data.board, null);
+      collab.lastAppliedTs = Number(data.updatedAt) || 0;
+      collab.pendingRemotePayload = null;
+      collab.peers = [{ clientId: CLIENT_ID, name: getCollabUserName(), color: CLIENT_COLOR, ts: Date.now() }];
+      collab.syncStatus = 'Verbunden ✓';
+
+      startRoomSubscription(code);
+      startPresence(code);
+      render();
+      toast(`Live-Board ${code} beigetreten!`, 'success');
+      return true;
+    } catch (err) {
+      toast('Beitritt zum Live-Board fehlgeschlagen. Bitte Verbindung prüfen.', 'error');
+      return false;
+    } finally {
+      collab.joining = false;
+    }
+  }
+
+  function joinRoomFromInput() {
+    const input = document.getElementById('mp-room-input');
+    const code = input ? input.value : '';
+    joinRoom(code, state.subjectId);
+  }
+
+  function leaveRoom(opts = {}) {
+    const prevCode = collab.roomCode;
+    clearTimeout(collab.pushTimer);
+    collab.pushTimer = null;
+    stopRoomSubscription();
+    stopPresence(prevCode);
+
+    collab.roomCode = null;
+    collab.subject = null;
+    collab.board = null;
+    collab.peers = [];
+    collab.lastAppliedTs = 0;
+    collab.pendingRemotePayload = null;
+    collab.syncStatus = '';
+
+    if (!opts.skipRender) {
+      if (!state.boards.length || state.loadedKey !== storageKey()) loadData();
+      render();
+    }
+    if (prevCode && !opts.silent) {
+      toast(`Live-Board ${prevCode} verlassen — zurück zum lokalen Board.`, 'info');
+    }
+  }
+
+  function copyRoomLink() {
+    if (!collab.roomCode) return;
+    const url = `${location.origin}${location.pathname}?view=pinnwand&subject=${encodeURIComponent(state.subjectId || 'mathe')}&room=${encodeURIComponent(collab.roomCode)}`;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(url)
+        .then(() => toast(`Einladungslink kopiert (${collab.roomCode})!`, 'success'))
+        .catch(() => fallbackCopyText(url));
+    } else {
+      fallbackCopyText(url);
+    }
+  }
+
+  function fallbackCopyText(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast(`Einladungslink kopiert (${collab.roomCode})!`, 'success');
+    } catch (_) {
+      prompt('Einladungslink kopieren:', text);
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', () => {
+      if (collab.roomCode) {
+        deletePresence(collab.roomCode);
+      }
+    });
   }
 
   function createBoardFromTemplate(tplKey, customTitle) {
@@ -418,18 +988,62 @@
     } else if (rootId) {
       state.subjectId = 'mathe';
     }
+    if (collab.roomCode && collab.subject && state.subjectId !== collab.subject) {
+      leaveRoom({ silent: true, skipRender: true });
+    }
     const root = document.getElementById(state.rootId);
     if (!root) return;
-    if (!state.boards.length || state.loadedKey !== storageKey()) loadData();
+    if (!collab.roomCode && (!state.boards.length || state.loadedKey !== storageKey())) loadData();
 
     const templates = getTemplates();
     const board = activeBoard();
+    const inRoom = Boolean(collab.roomCode && collab.board);
     const catPills = Object.entries(CATEGORIES).map(([k, v]) => {
       const active = state.filterCat === k;
       return `<button onclick="MathePinnwand.setFilter('${k}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
         active ? 'text-[#0b0816] font-extrabold' : 'bg-ide-bg/80 text-ide-muted hover:text-white border-ide-border'
       }" style="${active ? `background:${v.color};border-color:${v.color}` : ''}">${v.icon} ${v.label}</button>`;
     }).join('');
+
+    const collabBarHtml = inRoom ? `
+      <div class="w-full pt-2 mt-1 border-t border-ide-border/60 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs font-mono font-bold text-emerald-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            ${esc(collab.roomCode)}
+          </span>
+          <button onclick="MathePinnwand.copyRoomLink()" class="px-2.5 py-1.5 rounded-xl bg-ide-blue/15 hover:bg-ide-blue/25 border border-ide-blue/40 text-xs font-semibold text-ide-blue transition">
+            📋 Link kopieren
+          </button>
+          <div id="mp-collab-presence" class="flex items-center gap-1.5 flex-wrap">
+            ${renderPresenceHtml()}
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="mp-collab-sync-status" class="text-[11px] text-ide-muted font-mono hidden sm:inline">${esc(collab.syncStatus)}</span>
+          <button onclick="MathePinnwand.leaveRoom()" class="px-3 py-1.5 rounded-xl bg-ide-red/15 hover:bg-ide-red/25 border border-ide-red/40 text-xs font-semibold text-ide-red transition">
+            Verlassen
+          </button>
+        </div>
+      </div>
+    ` : `
+      <div class="w-full pt-2 mt-1 border-t border-ide-border/60 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="MathePinnwand.shareCurrentBoard()" class="px-3 py-1.5 rounded-xl bg-ide-blue/15 hover:bg-ide-blue/25 border border-ide-blue/40 text-xs font-bold text-ide-blue transition">
+            🔗 Teilen (Live-Board)
+          </button>
+          <span class="text-[11px] text-ide-muted hidden md:inline">Gemeinsam in Echtzeit an dieser Pinnwand arbeiten</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input id="mp-room-input" type="text" maxlength="20" placeholder="Raum-Code (z.B. ${state.subjectId === 'mci' ? 'MCI' : 'MAT'}-7X2Q)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();MathePinnwand.joinRoomFromInput();}"
+            class="w-40 sm:w-44 bg-ide-bg border border-ide-border rounded-xl px-2.5 py-1 text-xs font-mono uppercase text-white placeholder:normal-case placeholder:font-sans focus:outline-none focus:border-ide-blue" />
+          <button onclick="MathePinnwand.joinRoomFromInput()" class="px-3 py-1.5 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white transition">
+            Beitreten
+          </button>
+        </div>
+      </div>
+    `;
 
     root.innerHTML = `
       <div class="${state.fullscreen ? 'fixed inset-0 z-50 bg-ide-bg p-3 sm:p-5 flex flex-col gap-3' : 'space-y-4'}">
@@ -441,21 +1055,27 @@
               <input id="mp-board-title" type="text" value="${esc(board.title)}"
                 onchange="MathePinnwand.updateBoardMeta('title', this.value)"
                 class="bg-transparent border-b border-transparent hover:border-ide-border focus:border-ide-blue focus:outline-none text-lg sm:text-xl font-extrabold text-white px-1 py-0.5 min-w-[200px]" />
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-ide-blue/15 text-ide-blue border border-ide-blue/30">
+              <span id="mp-board-counts" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-ide-blue/15 text-ide-blue border border-ide-blue/30">
                 ${board.cards.length} Karten · ${board.links.length} Verbindungen
               </span>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <select onchange="MathePinnwand.switchBoard(this.value)" class="bg-ide-bg border border-ide-border rounded-xl px-2.5 py-1.5 text-xs text-white">
-                ${state.boards.map(b => `<option value="${b.id}" ${b.id === board.id ? 'selected' : ''}>${esc(b.title)}</option>`).join('')}
-              </select>
-              <button onclick="MathePinnwand.newBoard()" class="px-2.5 py-1.5 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white">+ Neues Board</button>
-              ${state.boards.length > 1 ? `<button onclick="MathePinnwand.deleteBoard()" class="px-2.5 py-1.5 rounded-xl bg-ide-red/15 hover:bg-ide-red/25 border border-ide-red/35 text-xs font-semibold text-ide-red" title="Board löschen">🗑</button>` : ''}
+              ${inRoom ? `
+                <span class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-xs font-semibold text-emerald-300">
+                  🌐 Geteiltes Live-Board
+                </span>
+              ` : `
+                <select onchange="MathePinnwand.switchBoard(this.value)" class="bg-ide-bg border border-ide-border rounded-xl px-2.5 py-1.5 text-xs text-white">
+                  ${state.boards.map(b => `<option value="${b.id}" ${b.id === board.id ? 'selected' : ''}>${esc(b.title)}</option>`).join('')}
+                </select>
+                <button onclick="MathePinnwand.newBoard()" class="px-2.5 py-1.5 rounded-xl bg-ide-elevated hover:bg-ide-hover border border-ide-border text-xs font-semibold text-white">+ Neues Board</button>
+                ${state.boards.length > 1 ? `<button onclick="MathePinnwand.deleteBoard()" class="px-2.5 py-1.5 rounded-xl bg-ide-red/15 hover:bg-ide-red/25 border border-ide-red/35 text-xs font-semibold text-ide-red" title="Board löschen">🗑</button>` : ''}
+              `}
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <input type="text" value="${esc(board.topic)}" placeholder="Thema / Leitfrage deiner Projektarbeit..."
+            <input id="mp-board-topic" type="text" value="${esc(board.topic)}" placeholder="Thema / Leitfrage deiner Projektarbeit..."
               onchange="MathePinnwand.updateBoardMeta('topic', this.value)"
               class="flex-1 min-w-[220px] bg-ide-bg/80 border border-ide-border rounded-xl px-3 py-1.5 text-xs text-ide-text focus:outline-none focus:border-ide-blue" />
             <select id="mp-tpl-select" onchange="if(this.value){MathePinnwand.applyTemplate(this.value);this.value='';}" class="bg-ide-bg border border-ide-purple/40 rounded-xl px-2.5 py-1.5 text-xs text-ide-purple font-semibold">
@@ -494,6 +1114,8 @@
             </label>
             <button onclick="MathePinnwand.toggleFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-ide-bg hover:bg-ide-hover border border-ide-border text-xs text-white font-semibold">${state.fullscreen ? '🗗' : '⛶'}</button>
           </div>
+
+          ${collabBarHtml}
         </div>
 
         <!-- Category Filter Pills -->
@@ -622,7 +1244,7 @@
       centerOnCards(board);
       board.viewVersion = 2;
       delete board.needsCenter;
-      saveData();
+      saveData(false);
     } else {
       applyStageTransform(board);
     }
@@ -942,24 +1564,43 @@
         const hitEl = document.elementFromPoint(e.clientX, e.clientY);
         const targetCardEl = hitEl ? hitEl.closest('.mp-card') : null;
         const targetId = targetCardEl ? targetCardEl.dataset.cardId : null;
+        let linkMutated = false;
         if (state.linking.mode === 'new' && targetId && targetId !== state.linking.fromCardId) {
           board.links.push({ id: uid('l'), from: state.linking.fromCardId, to: targetId, label: '', color: '#2de2e6', dashed: false });
-          saveData();
-          renderBoardContents();
+          linkMutated = true;
         } else if (state.linking.mode === 'reattach' && targetId && targetId !== state.linking.fixedCardId) {
           const link = board.links.find(l => l.id === state.linking.linkId);
           if (link) {
             link[state.linking.end] = targetId;
-            saveData();
-            renderBoardContents();
+            linkMutated = true;
           }
         }
         state.linking = null;
+        if (linkMutated) {
+          collab.pendingRemotePayload = null;
+          saveData(true);
+          renderBoardContents();
+        } else {
+          flushPendingRemoteUpdate(null);
+        }
       }
       if (state.dragging || state.panning) {
+        const dragInfo = state.dragging;
+        const wasPanning = Boolean(state.panning);
         state.dragging = null;
         state.panning = null;
-        saveData();
+        if (dragInfo && board) {
+          const movedCard = board.cards.find(c => c.id === dragInfo.id);
+          const didMove = Boolean(movedCard && (movedCard.x !== dragInfo.origX || movedCard.y !== dragInfo.origY));
+          if (didMove) {
+            flushPendingRemoteUpdate({ id: movedCard.id, x: movedCard.x, y: movedCard.y });
+            saveData(true);
+          } else {
+            flushPendingRemoteUpdate(null);
+          }
+        } else if (wasPanning) {
+          saveData(false);
+        }
       }
     };
 
@@ -971,6 +1612,7 @@
       }
       state.dragging = null;
       state.panning = null;
+      flushPendingRemoteUpdate(null);
     };
 
     canvas.ondblclick = (e) => {
@@ -1207,11 +1849,16 @@
     },
     applyTemplate(tplKey) {
       if (!confirm('Aktuelles Board durch diese Vorlage ersetzen?')) return;
+      pushUndo();
       const cur = activeBoard();
       const fresh = createBoardFromTemplate(tplKey, cur.title);
       fresh.id = cur.id;
-      const idx = state.boards.findIndex(b => b.id === cur.id);
-      state.boards[idx] = fresh;
+      if (collab.roomCode && collab.board) {
+        collab.board = fresh;
+      } else {
+        const idx = state.boards.findIndex(b => b.id === cur.id);
+        state.boards[idx] = fresh;
+      }
       saveData();
       render();
     },
@@ -1224,6 +1871,7 @@
     insertSymbol,
     updateKatexPreview,
     deleteCard(id) {
+      pushUndo();
       const b = activeBoard();
       b.cards = b.cards.filter(c => c.id !== id);
       b.links = b.links.filter(l => l.from !== id && l.to !== id);
@@ -1236,6 +1884,7 @@
       if (c && c.checklist && c.checklist[idx]) {
         c.checklist[idx].done = !c.checklist[idx].done;
         saveData();
+        renderBoardContents();
       }
     },
     toggleConnectMode() {
@@ -1276,7 +1925,7 @@
       const b = activeBoard();
       b.zoom = 1;
       centerOnCards(b);
-      saveData();
+      saveData(false);
       render();
     },
     zoomBy(delta) {
@@ -1293,7 +1942,7 @@
         b.panX = Math.round(vw / 2 - cx * newZoom);
         b.panY = Math.round(vh / 2 - cy * newZoom);
       }
-      saveData();
+      saveData(false);
       applyStageTransform(b);
       const lbl = document.getElementById('mp-zoom-label');
       if (lbl) lbl.textContent = `${Math.round(b.zoom * 100)}%`;
@@ -1301,6 +1950,12 @@
     setSearch(val) { state.search = val; renderBoardContents(); },
     setFilter(cat) { state.filterCat = cat; render(); },
     toggleFullscreen() { state.fullscreen = !state.fullscreen; render(); },
+    shareCurrentBoard,
+    joinRoom,
+    joinRoomFromInput,
+    leaveRoom,
+    copyRoomLink,
+    getRoomCode() { return collab.roomCode; },
     exportJson() {
       const b = activeBoard();
       const blob = new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' });
@@ -1316,12 +1971,20 @@
         try {
           const parsed = JSON.parse(reader.result);
           if (!parsed || !Array.isArray(parsed.cards)) throw new Error('Ungültiges Format');
-          parsed.id = uid('board');
-          state.boards.push(parsed);
-          state.activeBoardId = parsed.id;
-          saveData();
-          render();
-          toast('Pinnwand-Board importiert!', 'success');
+          if (collab.roomCode && collab.board) {
+            pushUndo();
+            collab.board = normalizeRemoteBoard(parsed, collab.board);
+            saveData(true);
+            render();
+            toast('JSON in Live-Board importiert!', 'success');
+          } else {
+            parsed.id = uid('board');
+            state.boards.push(parsed);
+            state.activeBoardId = parsed.id;
+            saveData();
+            render();
+            toast('Pinnwand-Board importiert!', 'success');
+          }
         } catch (e) {
           toast('Import fehlgeschlagen: ' + e.message, 'error');
         }
