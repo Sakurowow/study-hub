@@ -122,6 +122,7 @@
       kicker: 'Zusammenfassung',
       title: 'Bereit zum Festigen?',
       summary: secs.slice(0, 3).map(s => s.heading),
+      hideExercises: Boolean(subj && subj.hideExercises),
     });
 
     return deck;
@@ -202,7 +203,9 @@
         </div>
         <div class="flex flex-wrap gap-2.5 pt-2">
           <button onclick="if(typeof switchMainView==='function')switchMainView('flashcards')" class="px-4 py-2 rounded-xl text-xs font-extrabold" style="background:${th.accent}; color:#0d0f17;">🗂️ Karteikarten üben</button>
-          <button onclick="if(typeof switchMainView==='function')switchMainView('exercises')" class="px-4 py-2 rounded-xl text-xs font-bold" style="${th.card}">🎯 Aufgaben lösen →</button>
+          ${s.hideExercises
+            ? `<button onclick="if(typeof switchMainView==='function')switchMainView('studio')" class="px-4 py-2 rounded-xl text-xs font-bold" style="${th.card}">🎨 Design Studio →</button>`
+            : `<button onclick="if(typeof switchMainView==='function')switchMainView('exercises')" class="px-4 py-2 rounded-xl text-xs font-bold" style="${th.card}">🎯 Aufgaben lösen →</button>`}
         </div>
       </div>`;
   }

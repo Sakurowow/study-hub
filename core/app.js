@@ -1487,7 +1487,8 @@ function renderProjectsView() {
   const pDrop = document.getElementById('project-dropdown');
   if (pDrop) pDrop.innerHTML = projects.map(p => `<option value="${p.id}" ${p.id === state.activeProjectId ? 'selected' : ''}>${escapeHtml(p.title)}</option>`).join('');
   const cur = projects.find(p => p.id === state.activeProjectId) || projects[0];
-  document.getElementById('project-banner').innerHTML = cur.bannerHtml;
+  const bannerEl = document.getElementById('project-banner');
+  if (bannerEl) bannerEl.innerHTML = (cur && cur.bannerHtml) || '';
   document.getElementById('project-tasks-grid').innerHTML = cur.tasks.map((t, idx) => `
     <div class="rounded-2xl bg-ide-surface border ${state.solvedIds[t.id] ? 'border-ide-green/50' : 'border-ide-border hover:border-ide-cyan/60'} p-4 flex flex-col justify-between gap-3">
       <div class="space-y-1.5">
@@ -3640,10 +3641,6 @@ window.addEventListener('DOMContentLoaded', () => {
   FlashcardsHub.init();
   updateProposalBadge();
   renderSubjectSwitcher();
-  const initialSubj = activeSubject();
-  if (initialSubj && state.expandedSubjects instanceof Set) {
-    state.expandedSubjects.add(initialSubj.id);
-  }
   applySubjectLabels();
   renderSidebarAccordion();
   renderPyramidConfigurator();

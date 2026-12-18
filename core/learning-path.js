@@ -264,9 +264,26 @@
     }
   }
 
+  function getSubject(subjectId) {
+    if (typeof global.SubjectRegistry !== 'undefined' && typeof global.SubjectRegistry.getById === 'function') {
+      return global.SubjectRegistry.getById(subjectId) || null;
+    }
+    return null;
+  }
+
+  function _openView(subjectId, viewName) {
+    if (typeof global.enterSubject === 'function') {
+      global.enterSubject(subjectId, viewName);
+    } else if (typeof global.switchMainView === 'function') {
+      global.switchMainView(viewName);
+    }
+  }
+
   function renderPillsHtml(subjectId, lecture) {
     if (!subjectId || !lecture) return '';
     const prog = getChapterProgress(subjectId, lecture);
+    const subj = getSubject(subjectId);
+    const hideExercises = Boolean(subj && subj.hideExercises);
     const sid = escJsAttr(subjectId);
     const lid = escJsAttr(lecture.id || '');
     const fcKw = escJsAttr(prog.fcKeyword);
@@ -289,12 +306,19 @@
         onclick: `LearningPath._openFlashcards('${sid}', '${fcKw}')`,
         title: prog.cardsDone ? 'Passende Karteikarten geübt' : `Karteikarten zu „${prog.fcKeyword}“ üben`,
       },
-      {
-        label: 'Aufgaben',
-        done: prog.exercisesDone,
-        onclick: `LearningPath._openExercises('${sid}', '${exKw}')`,
-        title: prog.exercisesDone ? 'Passende Aufgabe gelöst' : `Aufgaben zu „${prog.exKeyword}“ öffnen`,
-      },
+      hideExercises
+        ? {
+            label: 'Design Studio',
+            done: prog.exercisesDone,
+            onclick: `LearningPath._openView('${sid}', 'studio')`,
+            title: 'Design Studio öffnen',
+          }
+        : {
+            label: 'Aufgaben',
+            done: prog.exercisesDone,
+            onclick: `LearningPath._openExercises('${sid}', '${exKw}')`,
+            title: prog.exercisesDone ? 'Passende Aufgabe gelöst' : `Aufgaben zu „${prog.exKeyword}“ öffnen`,
+          },
     ];
 
     return `
@@ -364,12 +388,16 @@
         </div>`;
     }
 
+    const subj = getSubject(sid);
+    const hideExercises = Boolean(subj && subj.hideExercises);
     const escSid = escJsAttr(sid);
     const nextAction = targetProg.nextStep === 'lecture'
       ? { label: 'Vorlesung öffnen', onclick: `LearningPath._openLecture('${escSid}', '${escJsAttr(targetLecture.id)}')` }
       : targetProg.nextStep === 'flashcards'
         ? { label: 'Karteikarten üben', onclick: `LearningPath._openFlashcards('${escSid}', '${escJsAttr(targetProg.fcKeyword)}')` }
-        : { label: 'Aufgaben lösen', onclick: `LearningPath._openExercises('${escSid}', '${escJsAttr(targetProg.exKeyword)}')` };
+        : hideExercises
+          ? { label: 'Design Studio', onclick: `LearningPath._openView('${escSid}', 'studio')` }
+          : { label: 'Aufgaben lösen', onclick: `LearningPath._openExercises('${escSid}', '${escJsAttr(targetProg.exKeyword)}')` };
 
     const shortTitle = cleanLectureTitle(targetLecture.title);
     const vlPrefix = targetLecture.number != null ? `VL ${String(targetLecture.number).padStart(2, '0')} · ` : '';
@@ -397,6 +425,7 @@
     _openLecture,
     _openFlashcards,
     _openExercises,
+    _openView,
   };
 
   global.LearningPath = LearningPath;

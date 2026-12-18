@@ -1674,7 +1674,19 @@ SubjectRegistry.register({
       { value: '13', label: 'E-Gov-Checks' },
       { value: '6', label: 'Probeklausuren' },
       { value: '215', label: 'Karteikarten' }
-    ]
+    ],
+    cheatsheetTitle: 'Einführung in E-Government — Lernzettel (Modul 9014)',
+    cheatsheetSub: 'Staat & GG, Föderalismus & Kommunen, VwVfG/EGovG, OZG 2.0 & NOOTS, Prozessmanagement/BPMN 2.0, E-Akte, eGov MONITOR 2025 & E-Partizipation.',
+    exercisesTitle: 'E-Government — 212 Übungsaufgaben mit Tags',
+    exercisesSub: 'Quellengestützte Single-/Multiple-Choice- und Transferfragen aus allen 9 Vorlesungen für Modul 9014 (PC Pool 2–4).',
+    examsTitle: 'E-Government — 13 E-Gov-Checks (25 Min)',
+    examsSub: 'Kompakte Themen-Checks mit je 6 Aufgaben von Verwaltungswissenschaft & GG bis BPMN 2.0 und E-Partizipation.',
+    klausurenTitle: 'E-Government — 6 Probeklausuren (60 Min)',
+    klausurenSub: 'Prüfungsvorbereitung für Modul 9014 (PC Pool 2–4: 50 SC + 3 Offene Fragen, 60 Min.) — 5 Themenklausuren & 1 Gesamtsimulation.',
+    sheetsTitle: 'E-Government — 8 Übungsblätter',
+    sheetsSub: 'Passend zu den Original-Übungen: Grundbegriffe, Digitale Kommune, Digihausen, Rechtsgrundlagen 1–2, BPMN 2.0, E-Akte & E-Partizipation.',
+    projectsTitle: 'E-Government — 3 Klausur-Fokus-Sets',
+    projectsSub: 'Gezielte Schwerpunkte für Modul 9014: Verfassungs-/Verwaltungsrecht, OZG 2.0/NOOTS & BPMN 2.0/E-Akte/D21 MONITOR.'
   },
   getCheatsheetCards: () => EGOV_CARDS,
   getExercises: () => EGOV_EXERCISES,
@@ -1708,12 +1720,12 @@ SubjectRegistry.register({
       { id: 'egov-chk-13', title: 'Check 13: E-Partizipation & Open Government', subtitle: 'Beteiligung.NRW, informelle vs. formelle Verfahren & Risiken', timeMinutes: 25, tasks: ['egov-201', 'egov-202', 'egov-203', 'egov-204', 'egov-205', 'egov-210'].map(egovById) }
   ].map((c, idx) => ({ ...c, number: idx + 1, difficulty: 'Mittel', diffColor: 'yellow', description: c.subtitle })) : []),
   getKlausuren: () => [
-    { id: 'egov-kl-01', title: 'Probeklausur 1: Staat, Verfassung & Föderalismus', subtitle: '60 Min · 8 gemischte Klausuraufgaben', timeMinutes: 60, tasks: ['egov-022', 'egov-023', 'egov-024', 'egov-032', 'egov-036', 'egov-054', 'egov-056', 'egov-066'].map(egovById) },
-    { id: 'egov-kl-02', title: 'Probeklausur 2: Rechtsgrundlagen & E-Rechtsverkehr', subtitle: '60 Min · 8 gemischte Klausuraufgaben', timeMinutes: 60, tasks: ['egov-082', 'egov-083', 'egov-086', 'egov-087', 'egov-092', 'egov-096', 'egov-097', 'egov-100'].map(egovById) },
-    { id: 'egov-kl-03', title: 'Probeklausur 3: OZG, OZG 2.0, RegMoG & NOOTS', subtitle: '60 Min · 8 gemischte Klausuraufgaben', timeMinutes: 60, tasks: ['egov-113', 'egov-115', 'egov-118', 'egov-120', 'egov-123', 'egov-125', 'egov-128', 'egov-131'].map(egovById) },
-    { id: 'egov-kl-04', title: 'Probeklausur 4: Prozessmanagement, BPMN & E-Akte', subtitle: '60 Min · 8 gemischte Klausuraufgaben', timeMinutes: 60, tasks: ['egov-146', 'egov-148', 'egov-150', 'egov-152', 'egov-153', 'egov-159', 'egov-164', 'egov-165'].map(egovById) },
-    { id: 'egov-kl-05', title: 'Probeklausur 5: D21 MONITOR 2025 & Fallstudien', subtitle: '60 Min · 8 gemischte Klausuraufgaben', timeMinutes: 60, tasks: ['egov-175', 'egov-177', 'egov-180', 'egov-181', 'egov-185', 'egov-188', 'egov-191', 'egov-192'].map(egovById) },
-    { id: 'egov-kl-06', title: 'Probeklausur 6: Gesamtsimulation (Altklausur-Mix)', subtitle: '60 Min · 8 Aufgaben quer durch alle Themen', timeMinutes: 60, tasks: ['egov-012', 'egov-024', 'egov-057', 'egov-086', 'egov-118', 'egov-128', 'egov-165', 'egov-200'].map(egovById) }
+    { id: 'egov-kl-01', level: 1, tag: 'PK-1', title: 'Probeklausur 1: Staat, Verfassung & Föderalismus', subtitle: '60 Min · 8 gemischte Klausuraufgaben', description: '60 Min · 8 gemischte Klausuraufgaben zu Grundgesetz (Art. 20, Art. 28 GG), Easton-PAS, Föderalismus & Konnexität.', timeMinutes: 60, tasks: ['egov-022', 'egov-023', 'egov-024', 'egov-032', 'egov-036', 'egov-054', 'egov-056', 'egov-066'].map(egovById) },
+    { id: 'egov-kl-02', level: 2, tag: 'PK-2', title: 'Probeklausur 2: Rechtsgrundlagen & E-Rechtsverkehr', subtitle: '60 Min · 8 gemischte Klausuraufgaben', description: '60 Min · 8 gemischte Klausuraufgaben zu VwVfG (§ 3a, § 35, § 35a), EGovG Bund/NRW, QES, beBPo & BundID.', timeMinutes: 60, tasks: ['egov-082', 'egov-083', 'egov-086', 'egov-087', 'egov-092', 'egov-096', 'egov-097', 'egov-100'].map(egovById) },
+    { id: 'egov-kl-03', level: 3, tag: 'PK-3', title: 'Probeklausur 3: OZG, OZG 2.0, RegMoG & NOOTS', subtitle: '60 Min · 8 gemischte Klausuraufgaben', description: '60 Min · 8 gemischte Klausuraufgaben zu OZG/OZG 2.0, EfA, IT-Planungsrat, RegMoG, IDA & NOOTS.', timeMinutes: 60, tasks: ['egov-113', 'egov-115', 'egov-118', 'egov-120', 'egov-123', 'egov-125', 'egov-128', 'egov-131'].map(egovById) },
+    { id: 'egov-kl-04', level: 4, tag: 'PK-4', title: 'Probeklausur 4: Prozessmanagement, BPMN & E-Akte', subtitle: '60 Min · 8 gemischte Klausuraufgaben', description: '60 Min · 8 gemischte Klausuraufgaben zu Prozessmanagement, BPMN 2.0, CIO-Rollen, DMS, GoBD & E-Akte.', timeMinutes: 60, tasks: ['egov-146', 'egov-148', 'egov-150', 'egov-152', 'egov-153', 'egov-159', 'egov-164', 'egov-165'].map(egovById) },
+    { id: 'egov-kl-05', level: 5, tag: 'PK-5', title: 'Probeklausur 5: D21 MONITOR 2025 & Fallstudien', subtitle: '60 Min · 8 gemischte Klausuraufgaben', description: '60 Min · 8 gemischte Klausuraufgaben zu D21 eGov MONITOR 2025, Digital Only, Wirkungstreppe & Praxis-Fallstudien.', timeMinutes: 60, tasks: ['egov-175', 'egov-177', 'egov-180', 'egov-181', 'egov-185', 'egov-188', 'egov-191', 'egov-192'].map(egovById) },
+    { id: 'egov-kl-06', level: 6, tag: 'PK-6', title: 'Probeklausur 6: Gesamtsimulation (Altklausur-Mix)', subtitle: '60 Min · 8 Aufgaben quer durch alle Themen', description: '60 Min · 8 Aufgaben quer durch alle Themenblöcke als Gesamtsimulation für Modul 9014 (PC Pool 2–4).', timeMinutes: 60, tasks: ['egov-012', 'egov-024', 'egov-057', 'egov-086', 'egov-118', 'egov-128', 'egov-165', 'egov-200'].map(egovById) }
   ],
   getSheets: () => [
     { id: 'egov-ub-01', tabLabel: 'Üb 01', title: 'Übungsblatt 01: Grundbegriffe, D21 & Estland', summary: 'Passend zu EGoV_Ü_GrBVerw.pdf', subtitle: 'Passend zu EGoV_Ü_GrBVerw.pdf', tasks: ['egov-008', 'egov-010', 'egov-068', 'egov-079', 'egov-175', 'egov-180'].map(egovById) },
@@ -1726,9 +1738,27 @@ SubjectRegistry.register({
     { id: 'egov-ub-08', tabLabel: 'Üb 08', title: 'Übungsblatt 08: E-Partizipation & Open Government (Beteiligung.NRW)', summary: 'Passend zu 09_E-Partizipation_26.pdf (Stadtpark vs. Wohngebiet)', subtitle: 'Passend zu 09_E-Partizipation_26.pdf', pdfUrl: 'slides/egov/egov-09-epartizipation.pdf', tasks: ['egov-201', 'egov-203', 'egov-204', 'egov-205', 'egov-208', 'egov-210'].map(egovById) }
   ],
   getProjects: () => [
-    { id: 'egov-foc-01', title: 'Klausur-Fokus 1: Verfassungs- & Verwaltungsrecht', subtitle: 'Art. 20, Art. 28, Art. 91c GG, VwVfG & EGovG', tasks: ['egov-023', 'egov-024', 'egov-054', 'egov-066', 'egov-082', 'egov-086', 'egov-092'].map(egovById) },
-    { id: 'egov-foc-02', title: 'Klausur-Fokus 2: OZG 2.0, NOOTS & EUDI-Wallet', subtitle: 'Reifegradmodell, Recht auf digitale Verwaltung & Datendrehscheibe', tasks: ['egov-115', 'egov-118', 'egov-123', 'egov-125', 'egov-128', 'egov-131', 'egov-142'].map(egovById) },
-    { id: 'egov-foc-03', title: 'Klausur-Fokus 3: BPMN 2.0, E-Akte & D21 MONITOR', subtitle: 'Gateways, Pool-Regel, Piesold-Schritte & Empirie', tasks: ['egov-150', 'egov-152', 'egov-153', 'egov-164', 'egov-165', 'egov-177', 'egov-191'].map(egovById) }
+    {
+      id: 'egov-foc-01',
+      title: 'Klausur-Fokus 1: Verfassungs- & Verwaltungsrecht',
+      subtitle: 'Art. 20, Art. 28, Art. 91c GG, VwVfG & EGovG',
+      bannerHtml: '<strong>Klausur-Tipp:</strong> Kommunen sind staatsrechtlich Teil der Länder (Art. 28 Abs. 2 GG), nicht die „3. Staatsebene“ — und De-Mail endete am 31.08.2024!',
+      tasks: ['egov-023', 'egov-024', 'egov-054', 'egov-066', 'egov-082', 'egov-086', 'egov-092'].map(egovById)
+    },
+    {
+      id: 'egov-foc-02',
+      title: 'Klausur-Fokus 2: OZG 2.0, NOOTS & EUDI-Wallet',
+      subtitle: 'Reifegradmodell, Recht auf digitale Verwaltung & Datendrehscheibe',
+      bannerHtml: '<strong>Merksatz:</strong> Das Recht auf digitale Verwaltung (OZG 2.0) gilt nur für Bundesleistungen, und NOOTS ist eine Datendrehscheibe <em>ohne</em> zentrale Vorratsspeicherung.',
+      tasks: ['egov-115', 'egov-118', 'egov-123', 'egov-125', 'egov-128', 'egov-131', 'egov-142'].map(egovById)
+    },
+    {
+      id: 'egov-foc-03',
+      title: 'Klausur-Fokus 3: BPMN 2.0, E-Akte & D21 MONITOR',
+      subtitle: 'Gateways, Pool-Regel, Piesold-Schritte & Empirie',
+      bannerHtml: '<strong>Praxis-Regel:</strong> In BPMN 2.0 darf ein Sequenzfluss niemals Poolgrenzen überschreiten (nur Nachrichtenfluss!), und bei der Phineo-Wirkungstreppe beginnt echte Wirkung erst ab Stufe 4.',
+      tasks: ['egov-150', 'egov-152', 'egov-153', 'egov-164', 'egov-165', 'egov-177', 'egov-191'].map(egovById)
+    }
   ],
   getFlashcards: () => EGOV_FLASHCARDS
 });

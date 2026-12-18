@@ -425,8 +425,14 @@
     }
     if (geminiPillEl) {
       const hash = (window.location.hash || '').toLowerCase();
-      const view = (typeof currentView === 'string' ? currentView : (window.activeView || '')).toLowerCase();
-      const showGemini = hash.includes('pinnwand') || hash.includes('mci') || hash.includes('studio') ||
+      const view = (typeof state !== 'undefined' && state && typeof state.mainView === 'string'
+        ? state.mainView
+        : (typeof currentView === 'string' ? currentView : (window.activeView || ''))).toLowerCase();
+      const pinnwandVisible = !!(document.getElementById('view-pinnwand') && !document.getElementById('view-pinnwand').classList.contains('hidden'));
+      const studioVisible = !!(document.getElementById('view-studio') && !document.getElementById('view-studio').classList.contains('hidden'));
+      const showGemini = pinnwandVisible || studioVisible ||
+        hash.includes('pinnwand') || hash.includes('mci') || hash.includes('studio') ||
+        view === 'pinnwand' || view === 'studio' ||
         view.includes('pinnwand') || view.includes('mci-studio') || view.includes('design-studio') ||
         !!document.querySelector('[data-view="pinnwand"].active, [data-view="mci-studio"].active');
       geminiPillEl.classList.toggle('hidden', !showGemini);
@@ -554,10 +560,16 @@
     const geminiBtn = document.getElementById('sa-gemini-pill');
     if (geminiBtn) {
       geminiBtn.addEventListener('click', () => {
-        if (window.GeminiPlugin && typeof window.GeminiPlugin.open === 'function') {
-          window.GeminiPlugin.open();
-        } else {
-          window.dispatchEvent(new CustomEvent('studyhub:open-gemini-plugin'));
+        const pinnwandEl = document.getElementById('view-pinnwand');
+        const hash = (window.location.hash || '').toLowerCase();
+        const view = (typeof state !== 'undefined' && state && typeof state.mainView === 'string'
+          ? state.mainView
+          : (typeof currentView === 'string' ? currentView : (window.activeView || ''))).toLowerCase();
+        const target = ((pinnwandEl && !pinnwandEl.classList.contains('hidden')) || view === 'pinnwand' || hash.includes('pinnwand'))
+          ? 'pinnwand'
+          : 'studio';
+        if (window.GeminiBridge && typeof window.GeminiBridge.open === 'function') {
+          window.GeminiBridge.open(target);
         }
       });
     }
